@@ -143,6 +143,7 @@ class Magen_Portal_Legal {
 	/* ---------- public page ---------- */
 
 	public static function shortcode( $atts ) {
+		Magen_Portal_Front::enqueue();
 		$atts = shortcode_atts( array( 'doc' => '' ), $atts );
 		$docs = self::docs();
 		$keys = $atts['doc'] && isset( $docs[ $atts['doc'] ] ) ? array( $atts['doc'] ) : array_keys( $docs );
@@ -201,7 +202,7 @@ class Magen_Portal_Legal {
 	public static function page() {
 		$docs = self::docs();
 		$c    = self::company();
-		$page = (int) get_option( 'magen_portal_legal_page_id' );
+		$page = Magen_Portal::page_id( 'magen_portal_legal_page_id', 'magen_legal' );
 		?>
 		<div class="wrap">
 			<h1>MAGEN Portal · Documentos legales</h1>

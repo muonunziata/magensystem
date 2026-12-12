@@ -25,3 +25,9 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 - **Cron**: los reintentos y la descarga de archivos usan WP-Cron. Si el sitio tiene poco tráfico, crea un cron real del hosting cada 5 minutos a `https://tusitio/wp-cron.php`.
 - **Caché**: excluye de la caché la página del portal y `/wp-json/` (o `?rest_route=`).
 - **IP permitidas** (opcional): pon la IP del otro servidor en cada lado para cerrar aún más la API.
+
+## 3. Portal con la cabecera de Magen Fold (magenfold.com)
+1. Páginas → manda a la **papelera** «Portal de clientes» y «Documentos legales», las que creó el plugin. Así quedan libres sus direcciones.
+2. Wakoo → Exportar / importar → sube `magen-fold-blanco.zip`, marca **Publicar** y **Actualizar** → Importar.
+3. Abre `/portal-clientes/`: ya sale con la cabecera, las banderas y el pie de Magen Fold. El plugin detecta solo la página nueva.
+4. Si tienes caché (LiteSpeed u otra), vacíala.

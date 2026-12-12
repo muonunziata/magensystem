@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Portal
  * Description: Portal de clientes de MAGEN: registro, perfil con «Mis solicitudes», carga privada del informe de laboratorio y conciliación de pagos. Se conecta con MAGEN Hub por una API firmada.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-portal
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_PORTAL_VERSION', '1.0.0' );
+define( 'MAGEN_PORTAL_VERSION', '1.0.1' );
 define( 'MAGEN_PORTAL_FILE', __FILE__ );
 define( 'MAGEN_PORTAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_PORTAL_URL', plugin_dir_url( __FILE__ ) );
@@ -91,7 +91,7 @@ class Magen_Portal {
 	}
 
 	public static function legal_url( $doc = '' ) {
-		$id = (int) get_option( 'magen_portal_legal_page_id' );
+		$id = self::page_id( 'magen_portal_legal_page_id', 'magen_legal' );
 		return $id ? get_permalink( $id ) . ( $doc ? '#' . $doc : '' ) : '';
 	}
 
@@ -145,8 +145,36 @@ class Magen_Portal {
 		return isset( $s[ $key ] ) ? $s[ $key ] : null;
 	}
 
+	/**
+	 * Page that holds a shortcode. If the stored page was trashed or replaced (e.g. by a page designed with
+	 * Elementor/Wakoo that uses the Shortcode widget), the newest published page with the shortcode is used.
+	 */
+	public static function page_id( $option, $tag ) {
+		$id = (int) get_option( $option );
+		if ( $id && 'publish' === get_post_status( $id ) && self::page_has( $id, $tag ) ) {
+			return $id;
+		}
+		global $wpdb;
+		$like  = '%' . $wpdb->esc_like( '[' . $tag ) . '%';
+		$found = (int) $wpdb->get_var( $wpdb->prepare(
+			"SELECT p.ID FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_elementor_data'
+			WHERE p.post_type = 'page' AND p.post_status = 'publish' AND ( p.post_content LIKE %s OR m.meta_value LIKE %s ) ORDER BY p.ID DESC LIMIT 1",
+			$like,
+			$like
+		) );
+		if ( $found && $found !== $id ) {
+			update_option( $option, $found );
+		}
+		return $found ? $found : $id;
+	}
+
+	private static function page_has( $id, $tag ) {
+		$src = (string) get_post_field( 'post_content', $id ) . ' ' . (string) get_post_meta( $id, '_elementor_data', true );
+		return false !== strpos( $src, '[' . $tag );
+	}
+
 	public static function portal_url( $args = array() ) {
-		$id  = (int) get_option( 'magen_portal_page_id' );
+		$id  = self::page_id( 'magen_portal_page_id', 'magen_portal' );
 		$url = $id ? get_permalink( $id ) : home_url( '/' );
 		return $args ? add_query_arg( $args, $url ) : $url;
 	}

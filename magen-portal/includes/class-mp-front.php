@@ -53,7 +53,21 @@ class Magen_Portal_Front {
 
 	public static function assets() {
 		global $post;
-		if ( ! $post || ! preg_match( '/\[magen_(portal|perfil|registro|acceso)/', (string) $post->post_content ) ) {
+		if ( ! $post ) {
+			return;
+		}
+		// The shortcode can sit in the page content or inside an Elementor/Wakoo design (Shortcode widget).
+		$src = (string) $post->post_content . ' ' . (string) get_post_meta( $post->ID, '_elementor_data', true );
+		if ( ! preg_match( '/\[magen_(portal|perfil|registro|acceso|legal)/', $src ) ) {
+			return;
+		}
+		self::enqueue();
+		nocache_headers();
+	}
+
+	/** Also called from the shortcodes, in case the page builder renders them where the check above cannot see them. */
+	public static function enqueue() {
+		if ( wp_style_is( 'magen-portal', 'enqueued' ) ) {
 			return;
 		}
 		wp_enqueue_style( 'magen-portal', MAGEN_PORTAL_URL . 'assets/portal.css', array(), MAGEN_PORTAL_VERSION );
@@ -62,7 +76,6 @@ class Magen_Portal_Front {
 			'maxBytes' => self::max_bytes(),
 			'maxText'  => size_format( self::max_bytes() ),
 		) );
-		nocache_headers();
 	}
 
 	public static function max_bytes() {
@@ -399,6 +412,7 @@ class Magen_Portal_Front {
 	/* ---------- rendering ---------- */
 
 	public static function shortcode() {
+		self::enqueue();
 		if ( ! is_user_logged_in() ) {
 			return self::wrap( self::auth_forms( 'registro' === self::$form || 'register' === self::$form ? 'registro' : 'acceso' ) );
 		}

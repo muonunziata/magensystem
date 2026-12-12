@@ -1,5 +1,11 @@
 # Bitácora
 
+## 12-dic-2026 · versión 1.0.1 (portal con la cabecera de Magen Fold)
+**Qué:** `Magen_Portal::page_id()` busca la página publicada que contiene `[magen_portal]` o `[magen_legal]`, en el contenido o en el diseño de Elementor, cuando la página guardada ya no existe. Los estilos se cargan también si el shortcode está en un diseño de Elementor.
+**Por qué:** muo quiere el portal con la cabecera de Magen Fold; esa página se diseña con Wakoo (paquete magen-fold-blanco) y sustituye a la que crea el plugin.
+**Probado:** WordPress con Elementor 4.0.8 y Wakoo alpha160: se mandaron a la papelera las páginas del plugin, se importó el paquete, las URL `/portal-clientes/` y `/documentos-legales/` se mantienen, y los enlaces del plugin (correos, descargas, política de pagos) apuntan a las páginas nuevas. Registro, perfil y nueva solicitud en escritorio y móvil sin errores.
+**Archivos:** `magen-portal/magen-portal.php`, `includes/class-mp-front.php`, `includes/class-mp-legal.php`.
+
 ## 12-dic-2026 · versión 1.0.0
 **Qué:** se crean los plugins MAGEN Portal y MAGEN Hub, más el blindaje legal del registro pedido por muo.
 **Por qué:** que el cliente nunca entre al sitio del analizador NGS; todo pasa por un portal público y una API privada firmada.
