@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Hub_DB {
 
-	const DB_VERSION = '2';
+	const DB_VERSION = '3';
 
 	private static $json_cols = array( 'files', 'payment', 'payments', 'report', 'history', 'legal' );
 
@@ -35,6 +35,8 @@ class Magen_Hub_DB {
 			phone varchar(60) NOT NULL DEFAULT '',
 			document varchar(60) NOT NULL DEFAULT '',
 			lang varchar(8) NOT NULL DEFAULT '',
+			state varchar(16) NOT NULL DEFAULT '',
+			state_note text NULL,
 			consent_at bigint(20) NOT NULL DEFAULT 0,
 			legal longtext NULL,
 			created datetime NOT NULL,
@@ -144,6 +146,9 @@ class Magen_Hub_DB {
 			'updated'    => $now,
 		);
 		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE portal_user_id = %d", $pid ) );
+		if ( $id && 'anonimizado' === $wpdb->get_var( $wpdb->prepare( "SELECT state FROM $t WHERE id = %d", $id ) ) ) {
+			return $id; // Anonymized clients keep no personal data, whatever arrives.
+		}
 		if ( $id ) {
 			$wpdb->update( $t, $row, array( 'id' => $id ) );
 			return $id;

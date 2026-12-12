@@ -163,6 +163,7 @@ return array(
 	'Este archivo ya no está disponible en el portal.' => 'הקובץ כבר אינו זמין בפורטל.',
 	'Inicia sesión con tu cuenta para descargar este archivo.' => 'היכנסו לחשבון כדי להוריד את הקובץ.',
 	'Ir a mi perfil' => 'מעבר לפרופיל שלי',
+	'Esta cuenta está suspendida. Escríbenos si crees que es un error.' => 'חשבון זה מושעה. כתבו לנו אם לדעתכם מדובר בטעות.',
 	'No se pudo guardar el archivo.' => 'לא ניתן היה לשמור את הקובץ.',
 	'No se pudo preparar la carpeta privada. Avisa al administrador.' => 'לא ניתן היה להכין את התיקייה הפרטית. עדכנו את מנהל האתר.',
 	'No se pudo preparar la carpeta privada.' => 'לא ניתן היה להכין את התיקייה הפרטית.',

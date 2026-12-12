@@ -163,6 +163,7 @@ return array(
 	'Este archivo ya no está disponible en el portal.' => 'Ce fichier n’est plus disponible sur le portail.',
 	'Inicia sesión con tu cuenta para descargar este archivo.' => 'Connectez-vous à votre compte pour télécharger ce fichier.',
 	'Ir a mi perfil' => 'Aller à mon profil',
+	'Esta cuenta está suspendida. Escríbenos si crees que es un error.' => 'Ce compte est suspendu. Écrivez-nous si vous pensez qu’il s’agit d’une erreur.',
 	'No se pudo guardar el archivo.' => 'Le fichier n’a pas pu être enregistré.',
 	'No se pudo preparar la carpeta privada. Avisa al administrador.' => 'Le dossier privé n’a pas pu être préparé. Prévenez l’administrateur.',
 	'No se pudo preparar la carpeta privada.' => 'Le dossier privé n’a pas pu être préparé.',

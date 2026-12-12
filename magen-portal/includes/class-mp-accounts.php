@@ -1,0 +1,205 @@
+<?php
+/**
+ * Client accounts managed from MAGEN Hub: suspend, restore, anonymize (keeps the legal and accounting record)
+ * and delete (with or without the case files). Orders arrive as signed events from the hub.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Magen_Portal_Accounts {
+
+	const META = 'magen_account_state'; // '' (active), 'suspendido', 'anonimizado'.
+
+	public static function init() {
+		add_filter( 'wp_authenticate_user', array( __CLASS__, 'block_login' ), 20 );
+		add_action( 'init', array( __CLASS__, 'kick_out' ), 5 );
+	}
+
+	public static function state( $user_id ) {
+		return (string) get_user_meta( $user_id, self::META, true );
+	}
+
+	public static function block_login( $user ) {
+		if ( $user instanceof WP_User && '' !== self::state( $user->ID ) ) {
+			return new WP_Error( 'magen_suspended', Magen_Portal_I18n::t( 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' ) );
+		}
+		return $user;
+	}
+
+	/** A suspended client that still had a session open is signed out on the next page. */
+	public static function kick_out() {
+		$id = get_current_user_id();
+		if ( $id && '' !== self::state( $id ) ) {
+			wp_destroy_current_session();
+			wp_clear_auth_cookie();
+			wp_set_current_user( 0 );
+		}
+	}
+
+	/** Never touch staff accounts from the hub. */
+	private static function is_client( $user ) {
+		return $user && ! user_can( $user, 'edit_posts' ) && ! user_can( $user, 'manage_options' );
+	}
+
+	/**
+	 * Apply an order from the hub. Payload: op, portal_user_id, delete_files.
+	 *
+	 * @return array|WP_Error
+	 */
+	public static function apply( $p ) {
+		$id   = isset( $p['portal_user_id'] ) ? absint( $p['portal_user_id'] ) : 0;
+		$op   = isset( $p['op'] ) ? sanitize_key( $p['op'] ) : '';
+		$user = $id ? get_userdata( $id ) : null;
+		if ( ! $user ) {
+			// Already gone (deleted here or never existed): nothing to do, and the hub must not retry.
+			return array( 'ok' => true, 'missing' => true );
+		}
+		if ( ! self::is_client( $user ) ) {
+			return new WP_Error( 'staff', 'Esa cuenta es de un administrador o editor del sitio y no se cambia desde el hub.', array( 'status' => 409 ) );
+		}
+		switch ( $op ) {
+			case 'suspend':
+				update_user_meta( $id, self::META, 'suspendido' );
+				self::end_sessions( $id );
+				Magen_Portal_DB::audit( 'account_suspended', 0, 'Usuario #' . $id . ' · desde MAGEN Hub' );
+				break;
+			case 'restore':
+				if ( 'anonimizado' === self::state( $id ) ) {
+					return new WP_Error( 'anonymized', 'Una cuenta anonimizada no se puede reactivar.', array( 'status' => 409 ) );
+				}
+				delete_user_meta( $id, self::META );
+				Magen_Portal_DB::audit( 'account_restored', 0, 'Usuario #' . $id . ' · desde MAGEN Hub' );
+				break;
+			case 'anonymize':
+				self::anonymize( $user );
+				break;
+			case 'delete':
+				self::delete( $user, ! empty( $p['delete_files'] ) );
+				break;
+			default:
+				return new WP_Error( 'bad_op', 'Operación desconocida.', array( 'status' => 400 ) );
+		}
+		return array( 'ok' => true );
+	}
+
+	private static function end_sessions( $id ) {
+		if ( class_exists( 'WP_Session_Tokens' ) ) {
+			WP_Session_Tokens::get_instance( $id )->destroy_all();
+		}
+	}
+
+	/** Delete every stored file of a request (originals, receipts, report) and return the request with the paths emptied. */
+	public static function purge_files( $r ) {
+		$files = (array) $r['files'];
+		foreach ( $files as $i => $f ) {
+			Magen_Portal_Storage::delete_file( isset( $f['path'] ) ? $f['path'] : '' );
+			$files[ $i ]['path']    = '';
+			$files[ $i ]['deleted'] = empty( $f['deleted'] ) ? time() : $f['deleted'];
+		}
+		$pay = (array) $r['payment'];
+		if ( ! empty( $pay['receipt']['path'] ) ) {
+			Magen_Portal_Storage::delete_file( $pay['receipt']['path'] );
+			$pay['receipt']['path'] = '';
+		}
+		$pays = (array) $r['payments'];
+		foreach ( $pays as $i => $op ) {
+			if ( ! empty( $op['receipt']['path'] ) ) {
+				Magen_Portal_Storage::delete_file( $op['receipt']['path'] );
+				$pays[ $i ]['receipt']['path'] = '';
+			}
+		}
+		$rep = (array) $r['report'];
+		if ( ! empty( $rep['path'] ) ) {
+			Magen_Portal_Storage::delete_file( $rep['path'] );
+			$rep['path'] = '';
+		}
+		$dir = trailingslashit( Magen_Portal_Storage::dir() ) . preg_replace( '/[^a-z0-9]/', '', (string) $r['uid'] );
+		if ( is_dir( $dir ) ) {
+			foreach ( (array) glob( $dir . '/*' ) as $left ) {
+				if ( is_file( $left ) && 'index.php' === basename( $left ) ) {
+					@unlink( $left ); // phpcs:ignore
+				}
+			}
+			@rmdir( $dir ); // phpcs:ignore
+		}
+		$r['files']    = $files;
+		$r['payment']  = $pay;
+		$r['payments'] = $pays;
+		$r['report']   = $rep;
+		return $r;
+	}
+
+	/** Remove personal data; keep codes, amounts, references, dates, statuses and the legal acceptance (versions, hashes, dates). */
+	private static function anonymize( $user ) {
+		global $wpdb;
+		$id = (int) $user->ID;
+		foreach ( Magen_Portal_DB::for_user( $id ) as $r ) {
+			$r     = self::purge_files( $r );
+			$files = $r['files'];
+			foreach ( $files as $i => $f ) {
+				$files[ $i ]['name'] = 'archivo-' . ( $i + 1 ) . ( ! empty( $f['ext'] ) ? '.' . $f['ext'] : '' );
+			}
+			$pay = $r['payment'];
+			unset( $pay['holder'] );
+			$pays = $r['payments'];
+			foreach ( $pays as $i => $op ) {
+				unset( $pays[ $i ]['holder'] );
+			}
+			$rep = $r['report'];
+			if ( ! empty( $rep['name'] ) ) {
+				$rep['name'] = 'informe-' . $r['code'] . '.pdf';
+			}
+			Magen_Portal_DB::update( $r['id'], array( 'files' => $files, 'payment' => $pay, 'payments' => $pays, 'report' => $rep, 'notes' => '' ) );
+		}
+		// Legal record: keep what was accepted and when; mask the IP and drop the browser.
+		$acc = get_user_meta( $id, 'magen_legal', true );
+		if ( is_array( $acc ) ) {
+			foreach ( $acc as $k => $a ) {
+				$acc[ $k ]['ip'] = self::mask_ip( isset( $a['ip'] ) ? $a['ip'] : '' );
+				unset( $acc[ $k ]['ua'] );
+			}
+			update_user_meta( $id, 'magen_legal', $acc );
+		}
+		$log = get_user_meta( $id, 'magen_legal_log', true );
+		if ( is_array( $log ) ) {
+			foreach ( $log as $i => $l ) {
+				$log[ $i ]['ip'] = self::mask_ip( isset( $l['ip'] ) ? $l['ip'] : '' );
+			}
+			update_user_meta( $id, 'magen_legal_log', $log );
+		}
+		foreach ( array( 'magen_phone', 'magen_document', 'first_name', 'last_name', 'nickname', 'description' ) as $m ) {
+			delete_user_meta( $id, $m );
+		}
+		$anon = 'anon-' . $id . '@anonimizado.invalid';
+		$wpdb->update( $wpdb->users, array( 'user_login' => 'anon-' . $id, 'user_nicename' => 'anon-' . $id, 'user_email' => $anon, 'display_name' => 'Cliente anonimizado #' . $id, 'user_url' => '', 'user_pass' => wp_hash_password( wp_generate_password( 40, true, true ) ) ), array( 'ID' => $id ) );
+		clean_user_cache( $id );
+		update_user_meta( $id, self::META, 'anonimizado' );
+		self::end_sessions( $id );
+		Magen_Portal_DB::audit( 'account_anonymized', 0, 'Usuario #' . $id . ' · desde MAGEN Hub' );
+	}
+
+	private static function mask_ip( $ip ) {
+		if ( false !== strpos( $ip, ':' ) ) {
+			return implode( ':', array_slice( explode( ':', $ip ), 0, 3 ) ) . '::';
+		}
+		return preg_replace( '/\.\d+$/', '.0', $ip );
+	}
+
+	private static function delete( $user, $delete_files ) {
+		global $wpdb;
+		$id   = (int) $user->ID;
+		$kept = 0;
+		foreach ( Magen_Portal_DB::for_user( $id ) as $r ) {
+			if ( $delete_files ) {
+				self::purge_files( $r );
+			} else {
+				$kept++;
+			}
+			$wpdb->delete( Magen_Portal_DB::t( 'requests' ), array( 'id' => $r['id'] ) );
+		}
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		wp_delete_user( $id );
+		Magen_Portal_DB::audit( 'account_deleted', 0, 'Usuario #' . $id . ' · desde MAGEN Hub · ' . ( $delete_files ? 'archivos borrados' : $kept . ' carpeta(s) de archivos conservadas' ) );
+	}
+}

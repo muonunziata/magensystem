@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Portal
  * Description: Portal de clientes de MAGEN: registro, perfil con «Mis solicitudes», carga privada del informe de laboratorio y conciliación de pagos. Se conecta con MAGEN Hub por una API firmada.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-portal
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_PORTAL_VERSION', '1.3.0' );
+define( 'MAGEN_PORTAL_VERSION', '1.4.0' );
 define( 'MAGEN_PORTAL_FILE', __FILE__ );
 define( 'MAGEN_PORTAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_PORTAL_URL', plugin_dir_url( __FILE__ ) );
@@ -28,6 +28,7 @@ require_once MAGEN_PORTAL_DIR . 'includes/class-mp-api.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-front.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-admin.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-legal.php';
+require_once MAGEN_PORTAL_DIR . 'includes/class-mp-accounts.php';
 
 register_activation_hook( __FILE__, array( 'Magen_Portal', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'Magen_Portal', 'deactivate' ) );
@@ -46,6 +47,7 @@ class Magen_Portal {
 		Magen_Portal_Admin::init();
 		Magen_Portal_Legal::init();
 		Magen_Portal_Storage::init();
+		Magen_Portal_Accounts::init();
 		add_filter( 'cron_schedules', array( __CLASS__, 'cron_schedules' ) );
 		add_action( 'magen_portal_cleanup', array( 'Magen_Portal_Storage', 'auto_delete' ) );
 	}

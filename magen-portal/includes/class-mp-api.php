@@ -86,6 +86,9 @@ class Magen_Portal_API {
 			self::save_config( $p );
 			return array( 'ok' => true );
 		}
+		if ( 'client' === $type ) {
+			return Magen_Portal_Accounts::apply( $p );
+		}
 		$r = ! empty( $p['uid'] ) ? Magen_Portal_DB::get_by_uid( sanitize_key( $p['uid'] ) ) : null;
 		if ( ! $r ) {
 			return new WP_Error( 'not_found', 'Solicitud no encontrada.', array( 'status' => 404 ) );

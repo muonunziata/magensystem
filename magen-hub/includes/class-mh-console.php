@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Hub_Console {
 
-	const VIEWS = array( 'resumen', 'solicitudes', 'pagos', 'analisis', 'solicitud', 'clientes', 'envios', 'auditoria' );
+	const VIEWS = array( 'resumen', 'solicitudes', 'pagos', 'analisis', 'solicitud', 'clientes', 'cliente', 'envios', 'auditoria' );
 
 	public static function init() {
 		add_action( 'parse_request', array( __CLASS__, 'maybe_render' ), 1 );
@@ -76,6 +76,7 @@ class Magen_Hub_Console {
 			'analisis'    => 'En análisis',
 			'solicitud'   => 'Solicitud',
 			'clientes'    => 'Clientes',
+			'cliente'     => 'Cliente',
 			'envios'      => 'Cola de envíos al portal',
 			'auditoria'   => 'Auditoría',
 		);
@@ -137,7 +138,7 @@ class Magen_Hub_Console {
 		<a class="hc-brand" href="<?php echo esc_url( self::url() ); ?>"><span class="hc-logo"><?php echo self::icon( 'dna' ); // phpcs:ignore ?></span><span><strong>MAGEN</strong> Hub</span></a>
 		<nav class="hc-nav">
 			<?php foreach ( $nav as $n ) : ?>
-				<a class="<?php echo ( $view === $n[0] || ( 'solicitud' === $view && 'solicitudes' === $n[0] ) ) ? 'is-on' : ''; ?>" href="<?php echo esc_url( self::url( 'resumen' === $n[0] ? array() : array( 'v' => $n[0] ) ) ); ?>"><?php echo self::icon( $n[2] ); // phpcs:ignore ?><span><?php echo esc_html( $n[1] ); ?></span><?php echo $n[3] ? '<b class="hc-count">' . (int) $n[3] . '</b>' : ''; ?></a>
+				<a class="<?php echo ( $view === $n[0] || ( 'solicitud' === $view && 'solicitudes' === $n[0] ) || ( 'cliente' === $view && 'clientes' === $n[0] ) ) ? 'is-on' : ''; ?>" href="<?php echo esc_url( self::url( 'resumen' === $n[0] ? array() : array( 'v' => $n[0] ) ) ); ?>"><?php echo self::icon( $n[2] ); // phpcs:ignore ?><span><?php echo esc_html( $n[1] ); ?></span><?php echo $n[3] ? '<b class="hc-count">' . (int) $n[3] . '</b>' : ''; ?></a>
 			<?php endforeach; ?>
 		</nav>
 		<div class="hc-side-foot">
@@ -391,6 +392,10 @@ class Magen_Hub_Console {
 			'download_file'     => 'Archivo descargado',
 			'pull_ok'           => 'Archivo recibido del portal',
 			'pull_error'        => 'Error al traer un archivo',
+			'client_suspended'  => 'Cliente suspendido',
+			'client_restored'   => 'Cliente reactivado',
+			'client_anonymized' => 'Cliente anonimizado',
+			'client_deleted'    => 'Cliente eliminado',
 		);
 		return isset( $m[ $a ] ) ? $m[ $a ] : str_replace( '_', ' ', $a );
 	}
@@ -516,7 +521,7 @@ class Magen_Hub_Console {
 				$legal .= '<li>' . esc_html( $k . ' v' . $l['version'] . ' · ' . wp_date( 'd/m/Y', (int) $l['at'] ) ) . '</li>';
 			}
 			$cli .= '<dl class="hc-dl"><dt>Nombre</dt><dd><b>' . esc_html( $c['name'] ) . '</b></dd><dt>Correo</dt><dd><a href="mailto:' . esc_attr( $c['email'] ) . '">' . esc_html( $c['email'] ) . '</a></dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl>'
-				. '<p><a href="' . esc_url( self::url( array( 'v' => 'solicitudes', 'client_id' => $c['id'] ) ) ) . '">Todas sus solicitudes</a></p>';
+				. '<p><a href="' . esc_url( self::url( array( 'v' => 'cliente', 'id' => $c['id'] ) ) ) . '">Ficha del cliente y todas sus solicitudes</a></p>';
 		}
 		if ( $r['notes'] ) {
 			$cli .= '<h3 class="hc-h3">Notas del cliente</h3><p class="hc-note">' . nl2br( esc_html( $r['notes'] ) ) . '</p>';
@@ -575,19 +580,94 @@ class Magen_Hub_Console {
 			. '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Historial</h2></div><ul class="hc-feed">' . $hist . '</ul></div><div class="hc-card"><div class="hc-card-h"><h2>Auditoría del caso</h2></div><ul class="hc-feed">' . $aud . '</ul></div></section>';
 	}
 
+	private static function state_badge( $state ) {
+		$cls = array( '' => 'ok', 'suspendido' => 'warn', 'anonimizado' => 'mute' );
+		return '<span class="hc-pill ' . esc_attr( $cls[ $state ] ?? '' ) . '">' . esc_html( Magen_Hub_Clients::state_label( $state ) ) . '</span>';
+	}
+
+	/** Bulk / single account actions: op selector, typed confirmation for destructive ones, optional file deletion. */
+	private static function account_controls( $single = false ) {
+		$admin = current_user_can( 'manage_options' );
+		$opts  = '<option value="">' . ( $single ? 'Elige una acción…' : 'Acción para los marcados…' ) . '</option>';
+		foreach ( Magen_Hub_Clients::ops() as $k => $o ) {
+			if ( 'manage_options' === $o[1] && ! $admin ) {
+				continue;
+			}
+			$opts .= '<option value="' . esc_attr( $k ) . '" data-word="' . esc_attr( $o[2] ) . '">' . esc_html( $o[0] ) . '</option>';
+		}
+		return '<div class="hc-acct">'
+			. '<select name="op" data-hc-op required>' . $opts . '</select>'
+			. '<input type="text" name="note" placeholder="Motivo interno (opcional, queda en la auditoría)">'
+			. '<label class="hc-acct-files" hidden><input type="checkbox" name="delete_files" value="1" checked> Borrar también sus archivos (originales, comprobantes e informe)</label>'
+			. '<label class="hc-acct-word" hidden>Para confirmar escribe <b data-hc-word></b> <input type="text" name="confirm_word" autocomplete="off"></label>'
+			. '<button class="hc-btn hc-btn-sm">Aplicar</button>'
+			. '</div>'
+			. '<p class="hc-acct-help hc-muted"><b>Suspender</b>: no puede entrar al portal ni enviar solicitudes; se puede reactivar. <b>Anonimizar</b>: borra nombre, correo, teléfono, documento y archivos, pero conserva códigos, pagos y la aceptación legal (versiones y fechas). <b>Eliminar</b>: borra la cuenta y sus solicitudes en el hub y en el portal, también el registro legal; si tienes que guardarlo, anonimiza.</p>';
+	}
+
+	private static function accounts_form_open() {
+		return '<form class="hc-accounts" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
+			. '<input type="hidden" name="action" value="magen_hub_clients">' . wp_nonce_field( 'magen_hub_clients', '_wpnonce', true, false )
+			. '<input type="hidden" name="_mh_back" value="' . esc_attr( self::here() ) . '">';
+	}
+
 	private static function view_clientes() {
-		$q    = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore
-		$rows = Magen_Hub_DB::clients( $q );
-		$out  = '<form class="hc-inline" method="get" action="' . esc_url( self::url() ) . '"><input type="hidden" name="v" value="clientes"><input type="search" name="s" value="' . esc_attr( $q ) . '" placeholder="Nombre, correo, teléfono o documento"><button class="hc-btn hc-btn-sm">Buscar</button></form>';
-		if ( ! $rows ) {
-			return $out . '<div class="hc-card"><div class="hc-empty-row">No hay clientes todavía.</div></div>';
-		}
-		$out .= '<div class="hc-card hc-card-flush"><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Documento</th><th>Idioma</th><th>Solicitudes</th><th>Por conciliar</th><th>Última</th></tr></thead><tbody>';
+		$q     = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore
+		$st    = isset( $_GET['state'] ) ? sanitize_key( $_GET['state'] ) : 'todos'; // phpcs:ignore
+		$rows  = Magen_Hub_DB::clients( $q );
+		$count = array( 'todos' => count( $rows ), 'activo' => 0, 'suspendido' => 0, 'anonimizado' => 0 );
 		foreach ( $rows as $c ) {
-			$link = self::url( array( 'v' => 'solicitudes', 'client_id' => $c['id'] ) );
-			$out .= '<tr data-href="' . esc_url( $link ) . '"><td><a href="' . esc_url( $link ) . '"><b>' . esc_html( $c['name'] ) . '</b></a><small>' . esc_html( $c['email'] ) . '</small></td><td>' . esc_html( $c['phone'] ) . '</td><td>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</td><td>' . ( self::lang_flag( $c['lang'] ?? '' ) ? self::lang_flag( $c['lang'] ) : '—' ) . '</td><td>' . (int) $c['n_requests'] . '</td><td>' . ( (int) $c['n_pending'] ? '<b class="hc-warn">' . (int) $c['n_pending'] . '</b>' : '0' ) . '</td><td>' . esc_html( $c['last_request'] ? self::dt( $c['last_request'], 'd/m/Y' ) : '—' ) . '</td></tr>';
+			$k = '' === (string) ( $c['state'] ?? '' ) ? 'activo' : $c['state'];
+			$count[ $k ] = ( $count[ $k ] ?? 0 ) + 1;
 		}
-		return $out . '</tbody></table></div></div>';
+		if ( 'todos' !== $st ) {
+			$rows = array_values( array_filter( $rows, function ( $c ) use ( $st ) {
+				return ( 'activo' === $st ? '' : $st ) === (string) ( $c['state'] ?? '' );
+			} ) );
+		}
+		$tabs = '<nav class="hc-tabs">';
+		foreach ( array( 'todos' => 'Todos', 'activo' => 'Activos', 'suspendido' => 'Suspendidos', 'anonimizado' => 'Anonimizados' ) as $k => $l ) {
+			$tabs .= '<a class="' . ( $st === $k ? 'is-on' : '' ) . '" href="' . esc_url( self::url( array_filter( array( 'v' => 'clientes', 'state' => 'todos' === $k ? '' : $k, 's' => $q ) ) ) ) . '">' . esc_html( $l ) . ' <b>' . (int) $count[ $k ] . '</b></a>';
+		}
+		$tabs .= '</nav>';
+		$out = '<div class="hc-row-between">' . $tabs . '<form class="hc-inline" method="get" action="' . esc_url( self::url() ) . '"><input type="hidden" name="v" value="clientes"><input type="search" name="s" value="' . esc_attr( $q ) . '" placeholder="Nombre, correo, teléfono o documento"><button class="hc-btn hc-btn-sm">Buscar</button></form></div>';
+		if ( ! $rows ) {
+			return $out . '<div class="hc-card"><div class="hc-empty-row">No hay clientes aquí.</div></div>';
+		}
+		$out .= self::accounts_form_open() . '<div class="hc-card hc-card-flush"><div class="hc-bulkbar">' . self::account_controls() . '</div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th class="hc-cb"><input type="checkbox" data-hc-all aria-label="Marcar todos"></th><th>Cliente</th><th>Estado</th><th>Teléfono</th><th>Documento</th><th>Idioma</th><th>Solicitudes</th><th>Por conciliar</th><th>Última</th></tr></thead><tbody>';
+		foreach ( $rows as $c ) {
+			$link = self::url( array( 'v' => 'cliente', 'id' => $c['id'] ) );
+			$out .= '<tr data-href="' . esc_url( $link ) . '"><td class="hc-cb"><input type="checkbox" name="client_ids[]" value="' . (int) $c['id'] . '" aria-label="Marcar"></td><td><a href="' . esc_url( $link ) . '"><b>' . esc_html( $c['name'] ) . '</b></a><small>' . esc_html( $c['email'] ) . '</small></td><td>' . self::state_badge( (string) ( $c['state'] ?? '' ) ) . '</td><td>' . esc_html( $c['phone'] ) . '</td><td>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</td><td>' . ( self::lang_flag( $c['lang'] ?? '' ) ? self::lang_flag( $c['lang'] ) : '—' ) . '</td><td>' . (int) $c['n_requests'] . '</td><td>' . ( (int) $c['n_pending'] ? '<b class="hc-warn">' . (int) $c['n_pending'] . '</b>' : '0' ) . '</td><td>' . esc_html( $c['last_request'] ? self::dt( $c['last_request'], 'd/m/Y' ) : '—' ) . '</td></tr>';
+		}
+		return $out . '</tbody></table></div></div></form>';
+	}
+
+	private static function view_cliente() {
+		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0; // phpcs:ignore
+		$c  = Magen_Hub_DB::client( $id );
+		if ( ! $c ) {
+			return '<a class="hc-back" href="' . esc_url( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::icon( 'back' ) . 'Clientes</a><div class="hc-card"><div class="hc-empty"><h2>Cliente no encontrado</h2><p>Puede que se haya eliminado. Mira la auditoría.</p></div></div>';
+		}
+		$state = (string) ( $c['state'] ?? '' );
+		$reqs  = Magen_Hub_DB::query( array( 'client_id' => $c['id'] ) );
+		$legal = '';
+		foreach ( (array) $c['legal'] as $k => $l ) {
+			$legal .= '<li>' . esc_html( $k . ' v' . $l['version'] . ' · ' . wp_date( 'd/m/Y', (int) $l['at'] ) ) . '</li>';
+		}
+		$aud = '';
+		foreach ( Magen_Hub_DB::audit_rows( array( 'action' => 'client_' ), 200 ) as $a ) {
+			if ( preg_match( '/^Cliente #' . (int) $c['id'] . '\b/', (string) $a['detail'] ) ) {
+				$u    = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
+				$aud .= '<li><span class="hc-dot"></span><div><b>' . esc_html( self::action_label( $a['action'] ) ) . '</b> <span class="hc-muted">' . esc_html( $a['detail'] ) . '</span><small>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) . ' · ' . ( $u ? $u->display_name : 'sistema' ) ) . '</small></div></li>';
+			}
+		}
+		$out  = '<a class="hc-back" href="' . esc_url( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::icon( 'back' ) . 'Clientes</a>';
+		$out .= '<div class="hc-dhead"><div><h2>' . esc_html( $c['name'] ) . ' ' . self::state_badge( $state ) . ' ' . self::lang_flag( $c['lang'] ?? '' ) . '</h2><p class="hc-muted">' . esc_html( $c['email'] . ' · cliente desde ' . self::dt( $c['created'], 'd/m/Y' ) ) . ( $state && ! empty( $c['state_note'] ) ? ' · ' . esc_html( $c['state_note'] ) : '' ) . '</p></div></div>';
+		$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Datos</h2></div><dl class="hc-dl"><dt>Correo</dt><dd>' . esc_html( $c['email'] ) . '</dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ? $c['phone'] : '—' ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</dd><dt>Cuenta en el portal</dt><dd>#' . (int) $c['portal_user_id'] . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl></div>';
+		$out .= '<div class="hc-card hc-danger"><div class="hc-card-h"><h2>Acceso y eliminación</h2></div>' . self::accounts_form_open() . '<input type="hidden" name="client_ids[]" value="' . (int) $c['id'] . '">' . self::account_controls( true ) . '</form></div></section>';
+		$out .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Solicitudes (' . count( $reqs ) . ')</h2></div>' . self::rows_table( $reqs, 'Sin solicitudes.' ) . '</div>';
+		$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Historial de la cuenta</h2></div><ul class="hc-feed">' . ( $aud ? $aud : '<li class="hc-muted">Sin cambios de acceso.</li>' ) . '</ul></div>';
+		return $out;
 	}
 
 	private static function view_envios() {

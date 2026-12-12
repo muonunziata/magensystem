@@ -165,7 +165,7 @@ class Magen_Portal_Front {
 			'remember'      => ! empty( $_POST['remember'] ), // phpcs:ignore
 		), is_ssl() );
 		if ( is_wp_error( $user ) ) {
-			self::$errors[] = 'Correo o contraseña incorrectos.';
+			self::$errors[] = 'magen_suspended' === $user->get_error_code() ? 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' : 'Correo o contraseña incorrectos.';
 			return;
 		}
 		wp_safe_redirect( Magen_Portal::portal_url() );

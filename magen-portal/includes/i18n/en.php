@@ -163,6 +163,7 @@ return array(
 	'Este archivo ya no está disponible en el portal.' => 'This file is no longer available on the portal.',
 	'Inicia sesión con tu cuenta para descargar este archivo.' => 'Sign in with your account to download this file.',
 	'Ir a mi perfil' => 'Go to my profile',
+	'Esta cuenta está suspendida. Escríbenos si crees que es un error.' => 'This account is suspended. Write to us if you think this is a mistake.',
 	'No se pudo guardar el archivo.' => 'The file could not be saved.',
 	'No se pudo preparar la carpeta privada. Avisa al administrador.' => 'The private folder could not be prepared. Please tell the administrator.',
 	'No se pudo preparar la carpeta privada.' => 'The private folder could not be prepared.',

@@ -1,5 +1,12 @@
 # Cambios
 
+## MAGEN Portal 1.4.0 + MAGEN Hub 1.3.0 (12-dic-2026)
+- MAGEN Hub 1.3.0: más opciones para los usuarios en el panel (`/hub/` → Clientes). Hay pestañas Activos / Suspendidos / Anonimizados, casillas para actuar sobre varios clientes a la vez y una ficha nueva por cliente. Las acciones son:
+  - **Suspender acceso**, y **Reactivar**: el cliente no puede entrar al portal y su sesión abierta se cierra.
+  - **Anonimizar**: borra nombre, correo, teléfono, documento, titular del pago, notas y archivos, y conserva códigos, montos, referencias, fechas, estados y la aceptación legal (versiones, huellas y fechas; la IP queda recortada).
+  - **Eliminar definitivamente**: con sus archivos, o conservando las carpetas de archivos en la carpeta privada.
+  Anonimizar y eliminar piden escribir ANONIMIZAR o ELIMINAR, se confirman otra vez y solo las puede hacer un administrador de WordPress. Todo queda en la auditoría con un motivo opcional.
+- MAGEN Portal 1.4.0: recibe esas órdenes firmadas del hub y cambia la cuenta también en el portal. No toca nunca cuentas de administradores ni editores. El aviso «Esta cuenta está suspendida» sale en los cuatro idiomas.
 ## MAGEN Portal 1.3.0 + MAGEN Hub 1.2.0 (12-dic-2026)
 - MAGEN Portal 1.3.0: el portal del cliente está en inglés, español, francés y hebreo (acceso, registro, perfil, solicitudes, mensajes, los cinco documentos legales y los correos). Sigue el idioma de la página de Magen Fold (bandera); el hebreo va de derecha a izquierda con la misma diagramación. Los correos salen en el idioma con el que se registró el cliente. Las traducciones de los documentos legales se editan en MAGEN Portal → Documentos legales, con una pestaña por idioma. La aceptación guarda también el idioma en el que se leyó.
 - Paquete magen-fold-blanco (repo wakoo): páginas del portal y de documentos legales en los cuatro idiomas (`/client-portal/`, `/portal-clientes/`, `/espace-client/`, `/portal-lakochot/`), enlazadas por las banderas; el botón de la cabecera lleva al portal del mismo idioma.

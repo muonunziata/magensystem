@@ -47,3 +47,7 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 2. En magenfold.com importa el `magen-fold-blanco.zip` nuevo (Wakoo → Exportar / importar, con Publicar y Actualizar): crea las páginas del portal y de los documentos legales en inglés, francés y hebreo, enlazadas con la española por las banderas.
 3. Panel del hub: entra a **https://(sitio del analizador)/hub/** con tu usuario administrador de WordPress. También está en MAGEN Hub → «Abrir el panel» y en la barra superior. La dirección se cambia en MAGEN Hub → Ajustes → Dirección del panel.
 4. Si quieres retocar una traducción de los documentos legales: MAGEN Portal → Documentos legales → pestaña del idioma.
+
+### Actualizar a MAGEN Portal 1.4.0 + MAGEN Hub 1.3.0 (gestión de usuarios)
+1. Actualiza los dos plugins («Reemplazar el actual»).
+2. En el panel del hub, entra en Clientes. Marca uno o varios y elige Suspender, Reactivar, Anonimizar o Eliminar; también puedes hacerlo desde la ficha de un cliente. Para anonimizar o eliminar hay que escribir la palabra que se pide y entrar con un administrador de WordPress.

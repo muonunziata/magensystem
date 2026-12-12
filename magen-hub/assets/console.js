@@ -19,10 +19,45 @@
 		}
 	});
 
+	// Client accounts: select all, show the typed confirmation and the file option for the chosen action.
+	document.addEventListener('change', function (e) {
+		var t = e.target;
+		if (t.matches('[data-hc-all]')) {
+			Array.prototype.forEach.call(t.closest('form').querySelectorAll('input[name="client_ids[]"]'), function (cb) { cb.checked = t.checked; });
+		}
+		if (t.matches('[data-hc-op]')) {
+			var f = t.closest('form');
+			var opt = t.options[t.selectedIndex];
+			var word = opt ? opt.getAttribute('data-word') || '' : '';
+			var w = f.querySelector('.hc-acct-word');
+			w.hidden = !word;
+			f.querySelector('[data-hc-word]').textContent = word;
+			f.querySelector('.hc-acct-files').hidden = 'delete' !== t.value;
+		}
+	});
+
 	// Confirm before sensitive actions, and stop double submits.
 	document.addEventListener('submit', function (e) {
 		var f = e.target;
 		var msg = f.getAttribute('data-hc-confirm');
+		if (f.classList.contains('hc-accounts')) {
+			var sel = f.querySelector('[data-hc-op]');
+			var n = f.querySelectorAll('input[name="client_ids[]"]:checked, input[type=hidden][name="client_ids[]"]').length;
+			if (!n) {
+				e.preventDefault();
+				window.alert('Marca al menos un cliente.');
+				return;
+			}
+			var label = sel.options[sel.selectedIndex].text;
+			var word = sel.options[sel.selectedIndex].getAttribute('data-word');
+			var input = f.querySelector('input[name=confirm_word]');
+			if (word && input.value.trim().toUpperCase() !== word) {
+				e.preventDefault();
+				input.focus();
+				return;
+			}
+			msg = label + ': ' + n + ' cliente(s).' + ('delete' === sel.value ? ' No se puede deshacer.' : '') + ' ¿Continuar?';
+		}
 		if (msg && !window.confirm(msg)) {
 			e.preventDefault();
 			return;

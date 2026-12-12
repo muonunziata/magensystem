@@ -177,6 +177,7 @@ T = [
 ('Este archivo ya no está disponible en el portal.', 'This file is no longer available on the portal.', 'Ce fichier n’est plus disponible sur le portail.', 'הקובץ כבר אינו זמין בפורטל.'),
 ('Inicia sesión con tu cuenta para descargar este archivo.', 'Sign in with your account to download this file.', 'Connectez-vous à votre compte pour télécharger ce fichier.', 'היכנסו לחשבון כדי להוריד את הקובץ.'),
 ('Ir a mi perfil', 'Go to my profile', 'Aller à mon profil', 'מעבר לפרופיל שלי'),
+('Esta cuenta está suspendida. Escríbenos si crees que es un error.', 'This account is suspended. Write to us if you think this is a mistake.', 'Ce compte est suspendu. Écrivez-nous si vous pensez qu’il s’agit d’une erreur.', 'חשבון זה מושעה. כתבו לנו אם לדעתכם מדובר בטעות.'),
 ('No se pudo guardar el archivo.', 'The file could not be saved.', 'Le fichier n’a pas pu être enregistré.', 'לא ניתן היה לשמור את הקובץ.'),
 ('No se pudo preparar la carpeta privada. Avisa al administrador.', 'The private folder could not be prepared. Please tell the administrator.', 'Le dossier privé n’a pas pu être préparé. Prévenez l’administrateur.', 'לא ניתן היה להכין את התיקייה הפרטית. עדכנו את מנהל האתר.'),
 ('No se pudo preparar la carpeta privada.', 'The private folder could not be prepared.', 'Le dossier privé n’a pas pu être préparé.', 'לא ניתן היה להכין את התיקייה הפרטית.'),
