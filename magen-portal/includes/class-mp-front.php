@@ -98,6 +98,7 @@ class Magen_Portal_Front {
 		wp_localize_script( 'magen-portal', 'magenPortal', array(
 			'maxBytes' => self::max_bytes(),
 			'maxText'  => size_format( self::max_bytes() ),
+			'i18n'     => Magen_Portal_I18n::js(),
 		) );
 	}
 
@@ -224,6 +225,7 @@ class Magen_Portal_Front {
 		}
 		update_user_meta( $uid, 'magen_phone', $phone );
 		update_user_meta( $uid, 'magen_document', $doc );
+		update_user_meta( $uid, 'magen_lang', Magen_Portal_I18n::lang() );
 		wp_set_current_user( $uid );
 		wp_set_auth_cookie( $uid, false, is_ssl() );
 		Magen_Portal_DB::audit( 'register', 0, $email );
@@ -454,8 +456,14 @@ class Magen_Portal_Front {
 		return self::wrap( $out );
 	}
 
+	/** Every screen of the portal goes through here: translated to the page language (Spanish is the master). */
 	private static function wrap( $html ) {
-		return '<div class="magen-portal">' . $html . '</div>';
+		$l = Magen_Portal_I18n::lang();
+		if ( is_user_logged_in() ) {
+			Magen_Portal_I18n::remember( get_current_user_id() );
+		}
+		$html = Magen_Portal_I18n::html( $html, $l );
+		return '<div class="magen-portal mp-lang-' . esc_attr( $l ) . ( Magen_Portal_I18n::is_rtl( $l ) ? ' mp-rtl' : '' ) . '" lang="' . esc_attr( $l ) . '">' . $html . '</div>';
 	}
 
 	private static function notices() {

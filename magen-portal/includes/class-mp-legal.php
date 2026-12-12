@@ -39,7 +39,36 @@ class Magen_Portal_Legal {
 		return wp_parse_args( is_array( $c ) ? $c : array(), self::company_defaults() );
 	}
 
-	public static function docs() {
+	/** Documents in a language: version and date are shared; title, checkbox text and body are per language. */
+	public static function docs( $lang = null ) {
+		$lang = $lang ? $lang : Magen_Portal_I18n::lang();
+		$es   = self::docs_es();
+		if ( 'es' === $lang ) {
+			return $es;
+		}
+		$tr   = get_option( 'magen_portal_legal_tr', array() );
+		$tr   = is_array( $tr ) && isset( $tr[ $lang ] ) && is_array( $tr[ $lang ] ) ? $tr[ $lang ] : array();
+		$def  = self::defaults_lang( $lang );
+		foreach ( $es as $k => $d ) {
+			foreach ( array( 'title', 'label', 'text' ) as $f ) {
+				if ( ! empty( $tr[ $k ][ $f ] ) ) {
+					$es[ $k ][ $f ] = $tr[ $k ][ $f ];
+				} elseif ( ! empty( $def[ $k ][ $f ] ) ) {
+					$es[ $k ][ $f ] = $def[ $k ][ $f ];
+				}
+			}
+		}
+		return $es;
+	}
+
+	/** Default translations of the drafts (includes/i18n/legal-{lang}.php). */
+	public static function defaults_lang( $lang ) {
+		$f = MAGEN_PORTAL_DIR . 'includes/i18n/legal-' . sanitize_key( $lang ) . '.php';
+		$d = is_file( $f ) ? include $f : array();
+		return is_array( $d ) ? $d : array();
+	}
+
+	private static function docs_es() {
 		$saved = get_option( 'magen_portal_legal', array() );
 		$saved = is_array( $saved ) ? $saved : array();
 		$out   = array();
@@ -61,7 +90,7 @@ class Magen_Portal_Legal {
 		$c = self::company();
 		$r = array();
 		foreach ( $c as $k => $v ) {
-			$r[ '{' . $k . '}' ] = '' !== trim( (string) $v ) ? $v : '[' . strtoupper( $k ) . ']';
+			$r[ '{' . $k . '}' ] = '' !== trim( (string) $v ) ? Magen_Portal_I18n::t( $v ) : '[' . strtoupper( $k ) . ']';
 		}
 		return strtr( (string) $text, $r );
 	}
@@ -89,6 +118,7 @@ class Magen_Portal_Legal {
 		$ua  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 250 ) : '';
 		foreach ( self::docs() as $k => $d ) {
 			$acc[ $k ] = array(
+				'lang'    => Magen_Portal_I18n::lang(),
 				'version' => $d['version'],
 				'hash'    => self::hash( $d ),
 				'at'      => time(),
@@ -135,7 +165,7 @@ class Magen_Portal_Legal {
 		foreach ( $docs as $k => $d ) {
 			$checked = ! empty( $_POST[ 'legal_' . $k ] ) ? ' checked' : ''; // phpcs:ignore
 			$html .= '<div class="mp-legal-item"><label class="mp-check"><input type="checkbox" name="legal_' . esc_attr( $k ) . '" value="1" required' . $checked . '> <span>' . esc_html( $d['label'] ) . '</span></label>'
-				. '<details><summary>Leer «' . esc_html( $d['title'] ) . '» (versión ' . (int) $d['version'] . ')</summary><div class="mp-legal-text">' . wpautop( esc_html( self::render_text( $d['text'] ) ) ) . '</div></details></div>';
+				. '<details><summary>' . esc_html( sprintf( Magen_Portal_I18n::t( 'Leer «%1$s» (versión %2$s)' ), $d['title'], (int) $d['version'] ) ) . '</summary><div class="mp-legal-text">' . wpautop( esc_html( self::render_text( $d['text'] ) ) ) . '</div></details></div>';
 		}
 		return $html . '</div>';
 	}
@@ -150,9 +180,10 @@ class Magen_Portal_Legal {
 		$html = '<div class="magen-portal mp-legal-page">';
 		foreach ( $keys as $k ) {
 			$d     = $docs[ $k ];
-			$html .= '<section id="' . esc_attr( $k ) . '" class="mp-card"><h2>' . esc_html( $d['title'] ) . '</h2><p class="mp-small">Versión ' . (int) $d['version'] . ( $d['updated'] ? ' · ' . esc_html( wp_date( 'd/m/Y', $d['updated'] ) ) : '' ) . '</p>' . wpautop( esc_html( self::render_text( $d['text'] ) ) ) . '</section>';
+			$html .= '<section id="' . esc_attr( $k ) . '" class="mp-card"><h2>' . esc_html( $d['title'] ) . '</h2><p class="mp-small">' . esc_html( sprintf( Magen_Portal_I18n::t( 'Versión %s' ), (int) $d['version'] ) ) . ( $d['updated'] ? ' · ' . esc_html( wp_date( 'd/m/Y', $d['updated'] ) ) : '' ) . '</p>' . wpautop( esc_html( self::render_text( $d['text'] ) ) ) . '</section>';
 		}
-		return $html . '</div>';
+		$l = Magen_Portal_I18n::lang();
+		return str_replace( '<div class="magen-portal mp-legal-page">', '<div class="magen-portal mp-legal-page mp-lang-' . esc_attr( $l ) . ( Magen_Portal_I18n::is_rtl( $l ) ? ' mp-rtl' : '' ) . '" lang="' . esc_attr( $l ) . '">', $html ) . '</div>';
 	}
 
 	/* ---------- admin ---------- */
@@ -166,6 +197,10 @@ class Magen_Portal_Legal {
 			wp_die( 'No autorizado.' );
 		}
 		$in   = wp_unslash( $_POST ); // phpcs:ignore
+		$lang = Magen_Portal_I18n::valid( isset( $in['doc_lang'] ) ? $in['doc_lang'] : 'es' );
+		if ( $lang && 'es' !== $lang ) {
+			self::save_lang( $lang, $in );
+		}
 		$comp = array();
 		foreach ( array_keys( self::company_defaults() ) as $k ) {
 			$comp[ $k ] = sanitize_text_field( isset( $in[ 'co_' . $k ] ) ? $in[ 'co_' . $k ] : '' );
@@ -199,9 +234,42 @@ class Magen_Portal_Legal {
 		exit;
 	}
 
+	/** Save the texts of one translation. A changed body raises the document version (clients accept it again). */
+	private static function save_lang( $lang, $in ) {
+		$cur    = self::docs( $lang );
+		$tr     = get_option( 'magen_portal_legal_tr', array() );
+		$tr     = is_array( $tr ) ? $tr : array();
+		$es     = get_option( 'magen_portal_legal', array() );
+		$es     = is_array( $es ) ? $es : array();
+		$all_es = self::docs_es();
+		$bumped = array();
+		foreach ( $cur as $k => $d ) {
+			$new = array(
+				'title' => sanitize_text_field( $in[ 'title_' . $k ] ),
+				'label' => sanitize_text_field( $in[ 'label_' . $k ] ),
+				'text'  => sanitize_textarea_field( $in[ 'text_' . $k ] ),
+			);
+			if ( $new['text'] !== $d['text'] ) {
+				$es[ $k ]            = isset( $es[ $k ] ) ? $es[ $k ] : array_intersect_key( $all_es[ $k ], array_flip( array( 'title', 'label', 'text' ) ) );
+				$es[ $k ]['version'] = $all_es[ $k ]['version'] + 1;
+				$es[ $k ]['updated'] = time();
+				$bumped[]            = $new['title'];
+			}
+			$tr[ $lang ][ $k ] = $new;
+		}
+		update_option( 'magen_portal_legal_tr', $tr );
+		update_option( 'magen_portal_legal', $es );
+		$msg = $bumped ? 'Traducción guardada. Nueva versión de: ' . implode( ', ', $bumped ) . '.' : 'Traducción guardada (sin cambios de texto).';
+		wp_safe_redirect( add_query_arg( array( 'page' => 'magen-portal-legal', 'lang' => $lang, 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => 1 ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
 	public static function page() {
-		$docs = self::docs();
+		$lang = Magen_Portal_I18n::valid( isset( $_GET['lang'] ) ? sanitize_key( $_GET['lang'] ) : 'es' ); // phpcs:ignore
+		$lang = $lang ? $lang : 'es';
+		$docs = self::docs( $lang );
 		$c    = self::company();
+		$names = array( 'es' => 'Español (maestro)', 'en' => 'English', 'fr' => 'Français', 'he' => 'עברית' );
 		$page = Magen_Portal::page_id( 'magen_portal_legal_page_id', 'magen_legal' );
 		?>
 		<div class="wrap">
@@ -209,9 +277,18 @@ class Magen_Portal_Legal {
 			<div class="notice notice-warning inline"><p><strong>Importante:</strong> estos textos son un borrador de partida. Pide a un abogado que los revise y los adapte a la ley del país donde opera MAGEN (protección de datos de salud y genéticos, consumo, telemedicina y facturación) antes de abrir el portal al público.</p></div>
 			<p>Cada documento se acepta con su propia casilla al crear la cuenta. Se guarda la versión, una huella del texto exacto, la fecha, la IP y el navegador. Si cambias un texto, sube de versión y los clientes deberán aceptarlo de nuevo antes de su próxima solicitud.
 			<?php if ( $page ) : ?> Página pública: <a href="<?php echo esc_url( get_permalink( $page ) ); ?>" target="_blank"><?php echo esc_html( get_permalink( $page ) ); ?></a> (shortcode <code>[magen_legal]</code>).<?php endif; ?></p>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<h2 class="nav-tab-wrapper">
+				<?php foreach ( $names as $code => $nm ) : ?>
+					<a class="nav-tab<?php echo $code === $lang ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'page' => 'magen-portal-legal', 'lang' => $code ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( $nm ); ?></a>
+				<?php endforeach; ?>
+			</h2>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo 'he' === $lang ? ' dir="rtl"' : ''; ?>>
 				<input type="hidden" name="action" value="magen_portal_legal">
+				<input type="hidden" name="doc_lang" value="<?php echo esc_attr( $lang ); ?>">
 				<?php wp_nonce_field( 'magen_portal_legal' ); ?>
+				<?php if ( 'es' !== $lang ) : ?>
+				<p class="description">Traducción que ve el cliente en la página de este idioma. La versión del documento es la misma para todos los idiomas: si cambias el texto completo, sube de versión.</p>
+				<?php else : ?>
 				<h2>Datos de la empresa</h2>
 				<p class="description">Se insertan en los textos donde aparece {empresa}, {rif}, {direccion}, {correo} y {jurisdiccion}.</p>
 				<table class="form-table">
@@ -221,6 +298,7 @@ class Magen_Portal_Legal {
 					<tr><th>Correo de contacto y privacidad</th><td><input class="regular-text" name="co_correo" value="<?php echo esc_attr( $c['correo'] ); ?>"></td></tr>
 					<tr><th>Jurisdicción</th><td><input class="regular-text" name="co_jurisdiccion" value="<?php echo esc_attr( $c['jurisdiccion'] ); ?>"></td></tr>
 				</table>
+				<?php endif; ?>
 				<?php foreach ( $docs as $k => $d ) : ?>
 					<h2><?php echo esc_html( $d['title'] ); ?> <span style="font-weight:400;color:#666">· versión <?php echo (int) $d['version']; ?></span></h2>
 					<table class="form-table">

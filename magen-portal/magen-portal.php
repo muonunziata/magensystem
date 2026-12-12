@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Portal
  * Description: Portal de clientes de MAGEN: registro, perfil con «Mis solicitudes», carga privada del informe de laboratorio y conciliación de pagos. Se conecta con MAGEN Hub por una API firmada.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-portal
@@ -14,11 +14,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_PORTAL_VERSION', '1.2.0' );
+define( 'MAGEN_PORTAL_VERSION', '1.3.0' );
 define( 'MAGEN_PORTAL_FILE', __FILE__ );
 define( 'MAGEN_PORTAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_PORTAL_URL', plugin_dir_url( __FILE__ ) );
 
+require_once MAGEN_PORTAL_DIR . 'includes/class-mp-i18n.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-signer.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-db.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-storage.php';
@@ -91,7 +92,7 @@ class Magen_Portal {
 	}
 
 	public static function legal_url( $doc = '' ) {
-		$id = self::page_id( 'magen_portal_legal_page_id', 'magen_legal' );
+		$id = self::lang_page( 'magen_portal_legal_page_id', 'magen_legal' );
 		return $id ? get_permalink( $id ) . ( $doc ? '#' . $doc : '' ) : '';
 	}
 
@@ -174,8 +175,36 @@ class Magen_Portal {
 		return false !== strpos( $src, '[' . $tag );
 	}
 
+	/**
+	 * Page with a shortcode in the current language (pages of a Wakoo multilingual site carry `_wakoo_lang`).
+	 * Falls back to the main page.
+	 */
+	public static function lang_page( $option, $tag, $lang = null ) {
+		$main = self::page_id( $option, $tag );
+		$lang = $lang ? $lang : Magen_Portal_I18n::lang();
+		static $cache = array();
+		$ck = $tag . '|' . $lang;
+		if ( isset( $cache[ $ck ] ) ) {
+			return $cache[ $ck ];
+		}
+		if ( $main && Magen_Portal_I18n::valid( get_post_meta( $main, '_wakoo_lang', true ) ) === $lang ) {
+			return $cache[ $ck ] = $main;
+		}
+		global $wpdb;
+		$like = '%' . $wpdb->esc_like( '[' . $tag ) . '%';
+		$ids  = $wpdb->get_col( $wpdb->prepare(
+			"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} l ON l.post_id = p.ID AND l.meta_key = '_wakoo_lang' AND l.meta_value = %s
+			LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_elementor_data'
+			WHERE p.post_type = 'page' AND p.post_status = 'publish' AND ( p.post_content LIKE %s OR m.meta_value LIKE %s ) ORDER BY p.ID DESC LIMIT 1",
+			$lang,
+			$like,
+			$like
+		) );
+		return $cache[ $ck ] = $ids ? (int) $ids[0] : $main;
+	}
+
 	public static function portal_url( $args = array() ) {
-		$id  = self::page_id( 'magen_portal_page_id', 'magen_portal' );
+		$id  = self::lang_page( 'magen_portal_page_id', 'magen_portal' );
 		$url = $id ? get_permalink( $id ) : home_url( '/' );
 		return $args ? add_query_arg( $args, $url ) : $url;
 	}

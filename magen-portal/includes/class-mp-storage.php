@@ -304,7 +304,11 @@ class Magen_Portal_Storage {
 	}
 
 	private static function deny( $msg ) {
-		wp_die( esc_html( $msg ), 'MAGEN', array( 'response' => 403, 'link_url' => esc_url( Magen_Portal::portal_url() ), 'link_text' => 'Ir a mi perfil' ) );
+		$l = isset( $_GET['mp_lang'] ) ? Magen_Portal_I18n::valid( sanitize_key( $_GET['mp_lang'] ) ) : ''; // phpcs:ignore
+		$l = $l ? $l : ( is_user_logged_in() ? Magen_Portal_I18n::user_lang( get_current_user_id() ) : 'es' );
+		Magen_Portal_I18n::with_lang( $l, function () use ( $msg ) {
+			wp_die( esc_html( Magen_Portal_I18n::t( $msg ) ), 'MAGEN', array( 'response' => 403, 'link_url' => esc_url( Magen_Portal::portal_url() ), 'link_text' => Magen_Portal_I18n::t( 'Ir a mi perfil' ) ) );
+		} );
 	}
 
 	/* ---------- automatic deletion ---------- */

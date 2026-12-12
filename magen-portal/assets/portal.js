@@ -1,6 +1,7 @@
 /* MAGEN Portal — tabs, file list, size check and upload progress. */
 (function () {
   'use strict';
+  function L(k) { var d = (window.magenPortal && window.magenPortal.i18n) || {}; return d[k] || k; }
   var cfg = window.magenPortal || { maxBytes: 0, maxText: '' };
 
   document.querySelectorAll('.mp-auth').forEach(function (box) {
@@ -41,7 +42,7 @@
       if (cfg.maxBytes && total > cfg.maxBytes) {
         var li = document.createElement('li');
         li.style.color = '#8a1c1c';
-        li.textContent = 'Los archivos suman ' + fmt(total) + ' y el máximo es ' + cfg.maxText + '.';
+        li.textContent = L('Los archivos suman %1$s y el máximo es %2$s.').replace('%1$s', fmt(total)).replace('%2$s', cfg.maxText);
         list.appendChild(li);
       }
     }
@@ -74,7 +75,7 @@
       form.querySelectorAll('input[type=file]').forEach(function (i) { Array.prototype.forEach.call(i.files, function (f) { total += f.size; }); });
       if (cfg.maxBytes && total > cfg.maxBytes) {
         e.preventDefault();
-        alert('Los archivos suman ' + fmt(total) + ' y el máximo es ' + cfg.maxText + '.');
+        alert(L('Los archivos suman %1$s y el máximo es %2$s.').replace('%1$s', fmt(total)).replace('%2$s', cfg.maxText));
         return;
       }
       e.preventDefault();
@@ -100,7 +101,7 @@
       xhr.onerror = function () {
         if (btn) btn.disabled = false;
         if (prog) prog.hidden = true;
-        alert('Se cortó la conexión durante la subida. Inténtalo de nuevo.');
+        alert(L('Se cortó la conexión durante la subida. Inténtalo de nuevo.'));
       };
       xhr.send(new FormData(form));
     });
@@ -110,6 +111,7 @@
 /* Sign-in screen: tabs, show password, strength meter and the animated DNA helix (canvas, no libraries). */
 (function () {
   'use strict';
+  function L(k) { var d = (window.magenPortal && window.magenPortal.i18n) || {}; return d[k] || k; }
   document.querySelectorAll('.mp-auth2').forEach(function (box) {
     function go(tab) {
       box.setAttribute('data-active', tab);
@@ -133,11 +135,11 @@
         if (v.length >= 12) s++;
         if (/[0-9]/.test(v) && /[a-zA-Z]/.test(v)) s++;
         if (/[^a-zA-Z0-9]/.test(v) || /[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
-        var txt = ['Muy corta', 'Débil', 'Aceptable', 'Buena', 'Excelente'][s];
+        var txt = L(['Muy corta', 'Débil', 'Aceptable', 'Buena', 'Excelente'][s]);
         var col = ['#d63638', '#e0a200', '#e0a200', '#3CA297', '#2A6698'][s];
         meter.style.setProperty('--s', (v ? Math.max(12, s * 25) : 0) + '%');
         meter.style.setProperty('--c', col);
-        meter.querySelector('em').textContent = v ? 'Seguridad: ' + txt : 'Usa al menos 8 caracteres, con números y letras.';
+        meter.querySelector('em').textContent = v ? L('Seguridad: %s').replace('%s', txt) : L('Usa al menos 8 caracteres, con números y letras.');
       });
     }
   });

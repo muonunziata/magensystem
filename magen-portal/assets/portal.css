@@ -168,3 +168,8 @@
 }
 @media (prefers-reduced-motion:reduce){.mp-pane,.mp-dot{animation:none}.mp-seg-glow{transition:none}}
 @media (max-width:900px){.mp-helix{opacity:.5}}
+/* Hebrew: same layout, text right to left (as the Magen Fold site, muo 11-dic) */
+.magen-portal.mp-rtl :is(h1,h2,h3,h4,p,label,legend,li,td,th,dt,dd,summary,.mp-small,.mp-notice,.mp-legal-text,.mp-field-l,.mp-lbl,.mp-chip,.mp-feat,.mp-method,.mp-study,.mp-check,.mp-empty){direction:rtl;text-align:right}
+.magen-portal.mp-rtl :is(input[type=text],textarea){direction:rtl}
+.magen-portal.mp-rtl :is(input[type=email],input[type=password],input[type=tel],input[type=date]){direction:ltr;text-align:right}
+.magen-portal.mp-rtl .mp-drop,.magen-portal.mp-rtl .mp-seg{text-align:center}

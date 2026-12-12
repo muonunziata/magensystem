@@ -8,45 +8,58 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Portal_Mail {
 
+	/** Sent in the language the client uses on the portal. */
 	public static function status_changed( $r ) {
 		$user = get_userdata( (int) $r['user_id'] );
 		if ( ! $user || ! is_email( $user->user_email ) ) {
 			return;
 		}
+		Magen_Portal_I18n::with_lang( Magen_Portal_I18n::user_lang( $user->ID ), function () use ( $r, $user ) {
+			self::compose( $r, $user );
+		} );
+	}
+
+	private static function compose( $r, $user ) {
+		$t    = array( 'Magen_Portal_I18n', 't' );
 		$name = $user->first_name ? $user->first_name : $user->display_name;
 		$link = Magen_Portal::portal_url( array( 'solicitud' => $r['id'] ) );
 		$code = $r['code'];
+		$b    = '<strong>' . esc_html( $code ) . '</strong>';
+		$st   = '<strong>' . esc_html( $t( $r['study_label'] ) ) . '</strong>';
 		switch ( $r['status'] ) {
 			case 'pago_verificacion':
 				if ( ! empty( $r['payments'] ) ) {
-					$subject = sprintf( 'Recibimos tu nuevo comprobante de la solicitud %s', $code );
-					$body    = '<p>Recibimos tu nuevo comprobante de pago de la solicitud <strong>' . esc_html( $code ) . '</strong>. Lo verificaremos de inmediato y te avisaremos.</p>';
+					$subject = sprintf( $t( 'Recibimos tu nuevo comprobante de la solicitud %s' ), $code );
+					$body    = '<p>' . sprintf( $t( 'Recibimos tu nuevo comprobante de pago de la solicitud %s. Lo verificaremos de inmediato y te avisaremos.' ), $b ) . '</p>';
 					break;
 				}
-				$subject = sprintf( 'Recibimos tu solicitud %s', $code );
-				$body    = '<p>Recibimos tu solicitud <strong>' . esc_html( $code ) . '</strong> (' . esc_html( $r['study_label'] ) . ').</p><p>Estamos verificando tu pago. Te escribiremos en cuanto lo confirmemos.</p>';
+				$subject = sprintf( $t( 'Recibimos tu solicitud %s' ), $code );
+				$body    = '<p>' . sprintf( $t( 'Recibimos tu solicitud %s.' ), $b ) . '</p><p>' . esc_html( $t( 'Estamos verificando tu pago. Te escribiremos en cuanto lo confirmemos.' ) ) . '</p>';
 				break;
 			case 'pago_rechazado':
-				$subject = sprintf( 'Tu pago de la solicitud %s necesita revisión', $code );
-				$body    = '<p>No pudimos confirmar tu pago todavía. Revisa los datos del comprobante o sube uno nuevo y lo verificaremos de inmediato.</p>';
+				$subject = sprintf( $t( 'Tu pago de la solicitud %s necesita revisión' ), $code );
+				$body    = '<p>' . esc_html( $t( 'No pudimos confirmar tu pago todavía. Revisa los datos del comprobante o sube uno nuevo y lo verificaremos de inmediato.' ) ) . '</p>';
 				if ( ! empty( $r['reason'] ) ) {
-					$body .= '<p><strong>Detalle:</strong> ' . esc_html( $r['reason'] ) . '</p>';
+					$body .= '<p><strong>' . esc_html( $t( 'Detalle:' ) ) . '</strong> ' . esc_html( $r['reason'] ) . '</p>';
 				}
-				$body .= '<p>Tus archivos del estudio ya están con nosotros: no hace falta volver a subirlos.</p>';
+				$body .= '<p>' . esc_html( $t( 'Tus archivos del estudio ya están con nosotros: no hace falta volver a subirlos.' ) ) . '</p>';
 				break;
 			case 'en_analisis':
-				$subject = sprintf( 'Pago confirmado: tu solicitud %s está en análisis', $code );
-				$body    = '<p>Confirmamos tu pago. Tu estudio <strong>' . esc_html( $r['study_label'] ) . '</strong> ya está en análisis.</p><p>Te avisaremos cuando el informe esté listo.</p>';
+				$subject = sprintf( $t( 'Pago confirmado: tu solicitud %s está en análisis' ), $code );
+				$body    = '<p>' . sprintf( $t( 'Confirmamos tu pago. Tu solicitud %s ya está en análisis.' ), $b ) . '</p><p>' . esc_html( $t( 'Te avisaremos cuando el informe esté listo.' ) ) . '</p>';
 				break;
 			case 'listo':
-				$subject = sprintf( 'Tu informe %s está listo', $code );
-				$body    = '<p>Tu informe ya está disponible en tu perfil.</p><p>Por seguridad, el archivo se descarga solo desde tu cuenta.</p>';
+				$subject = sprintf( $t( 'Tu informe %s está listo' ), $code );
+				$body    = '<p>' . esc_html( $t( 'Tu informe ya está disponible en tu perfil.' ) ) . '</p><p>' . esc_html( $t( 'Por seguridad, el archivo se descarga solo desde tu cuenta.' ) ) . '</p>';
 				break;
 			default:
-				$subject = sprintf( 'Novedades de tu solicitud %s', $code );
-				$body    = '<p>Tu solicitud cambió a: <strong>' . esc_html( Magen_Portal::status_label( $r['status'] ) ) . '</strong>.</p>';
+				$subject = sprintf( $t( 'Novedades de tu solicitud %s' ), $code );
+				$body    = '<p>' . sprintf( $t( 'Tu solicitud cambió a: %s.' ), '<strong>' . esc_html( $t( Magen_Portal::status_label( $r['status'] ) ) ) . '</strong>' ) . '</p>';
 		}
-		$html = self::wrap( '<p>Hola ' . esc_html( $name ) . ',</p>' . $body . '<p><a href="' . esc_url( $link ) . '" style="display:inline-block;background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Ver mi solicitud</a></p>' );
+		unset( $st );
+		$html = self::wrap( '<p>' . sprintf( esc_html( $t( 'Hola %s,' ) ), esc_html( $name ) ) . '</p>' . $body . '<p><a href="' . esc_url( $link ) . '" style="display:inline-block;background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">' . esc_html( $t( 'Ver mi solicitud' ) ) . '</a></p>' );
+		$rtl  = Magen_Portal_I18n::is_rtl();
+		$html = Magen_Portal_I18n::html( $rtl ? '<div dir="rtl">' . $html . '</div>' : $html );
 		self::send( $user->user_email, $subject, $html );
 	}
 
