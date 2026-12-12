@@ -63,3 +63,8 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 
 **Si te quedas fuera** (perdiste el teléfono y los códigos): por FTP o el administrador de archivos del hosting, añade en `wp-config.php` la línea `define( 'MAGEN_DISABLE_2FA', true );`, entra, y quítala después. Para un miembro del equipo, el administrador lo restablece en Usuarios → (la persona) → «Restablecer». Si una lista de IP te deja fuera, usa `define( 'MAGEN_SECURITY_OFF', true );` del mismo modo.
 **Correo:** la confirmación del registro y las alertas dependen del correo del sitio: usa un plugin SMTP con remitente de tu dominio.
+
+### Actualizar a MAGEN Portal 1.5.1 + MAGEN Hub 1.4.1 + MAGEN Admin 1.0.1 (marca Magen, sin WordPress)
+1. Sube los tres zips con «Reemplazar el actual» (portal y admin en magenfold.com, hub en el sitio del analizador). No se pierden datos.
+2. Vacía la caché del sitio y del navegador: el icono de la pestaña a veces tarda en cambiar porque el navegador lo guarda.
+3. Si quieres otro icono, ponlo en Ajustes → Generales → Icono del sitio: el tuyo tiene prioridad sobre la «M».

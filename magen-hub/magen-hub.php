@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Hub
  * Description: Centro de operaciones de MAGEN (va en el sitio del analizador NGS): recibe las solicitudes del portal de clientes por una API firmada, verifica pagos, entrega los archivos al analizador y envía el informe final al perfil del cliente.
- * Version: 1.4.0
+ * Version: 1.4.1
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-hub
@@ -14,12 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_HUB_VERSION', '1.4.0' );
+define( 'MAGEN_HUB_VERSION', '1.4.1' );
 define( 'MAGEN_HUB_FILE', __FILE__ );
 define( 'MAGEN_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_HUB_URL', plugin_dir_url( __FILE__ ) );
 
 require_once MAGEN_HUB_DIR . 'includes/class-magen-security.php';
+require_once MAGEN_HUB_DIR . 'includes/class-magen-brand.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-signer.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-db.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-storage.php';
@@ -55,6 +56,7 @@ class Magen_Hub {
 			'name'       => 'MAGEN Hub',
 			'hidden'     => (bool) apply_filters( 'magen_hub_hidden_site', true ),
 		) );
+		Magen_Brand::init( MAGEN_HUB_URL, (bool) apply_filters( 'magen_hub_hidden_site', true ) );
 		add_filter( 'cron_schedules', array( __CLASS__, 'cron_schedules' ) );
 	}
 

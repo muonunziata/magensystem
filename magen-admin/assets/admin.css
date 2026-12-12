@@ -1,5 +1,5 @@
 /* MAGEN Admin additions on top of the shared panel styles. */
-.ma .hc-logo { background: linear-gradient(135deg, var(--hc-navy-2), var(--hc-blue)); }
+.ma .hc-logo:not(.hc-logo-img) { background: linear-gradient(135deg, var(--hc-navy-2), var(--hc-blue)); }
 .ma-kpis { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .ma-role { color: #8fb3d9; font-size: 11px; margin-bottom: 2px; }
 .hc-pill.bad { background: #fdecea; color: var(--hc-red); }

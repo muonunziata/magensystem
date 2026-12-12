@@ -64,7 +64,7 @@ class Magen_Hub_Clients {
 			self::back( 'Elige qué hacer con los clientes marcados.', false );
 		}
 		if ( ! current_user_can( $ops[ $op ][1] ) && ! current_user_can( 'manage_options' ) ) {
-			self::back( 'Solo un administrador de WordPress puede ' . strtolower( $ops[ $op ][0] ) . ' clientes.', false );
+			self::back( 'Solo un administrador puede ' . strtolower( $ops[ $op ][0] ) . ' clientes.', false );
 		}
 		$ids = array_values( array_unique( array_filter( array_map( 'absint', (array) ( isset( $in['client_ids'] ) ? $in['client_ids'] : array() ) ) ) ) );
 		if ( ! $ids ) {

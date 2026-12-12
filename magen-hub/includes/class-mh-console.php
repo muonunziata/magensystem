@@ -74,7 +74,7 @@ class Magen_Hub_Console {
 		}
 		if ( ! Magen_Hub::can() ) {
 			status_header( 403 );
-			self::page( 'Sin acceso', '<div class="hc-empty"><h2>Esta cuenta no tiene acceso al hub</h2><p>Entra con un usuario administrador de WordPress o con un operador de MAGEN.</p><p><a class="hc-btn" href="' . esc_url( wp_logout_url( self::url() ) ) . '">Cambiar de usuario</a></p></div>', '' );
+			self::page( 'Sin acceso', '<div class="hc-empty"><h2>Esta cuenta no tiene acceso al hub</h2><p>Entra con un usuario administrador o con un operador de MAGEN.</p><p><a class="hc-btn" href="' . esc_url( wp_logout_url( self::url() ) ) . '">Cambiar de usuario</a></p></div>', '' );
 			exit;
 		}
 		$v = isset( $_GET['v'] ) ? sanitize_key( $_GET['v'] ) : 'resumen'; // phpcs:ignore
@@ -143,12 +143,13 @@ class Magen_Hub_Console {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?php echo esc_html( $title ); ?> · MAGEN Hub</title>
+<?php if ( class_exists( 'Magen_Brand' ) ) { Magen_Brand::head_links(); } ?>
 <link rel="stylesheet" href="<?php echo esc_url( MAGEN_HUB_URL . 'assets/console.css?v=' . MAGEN_HUB_VERSION ); ?>">
 </head>
 <body class="hc">
 <div class="hc-app">
 	<aside class="hc-side" id="hc-side">
-		<a class="hc-brand" href="<?php echo esc_url( self::url() ); ?>"><span class="hc-logo"><?php echo self::icon( 'dna' ); // phpcs:ignore ?></span><span><strong>MAGEN</strong> Hub</span></a>
+		<a class="hc-brand" href="<?php echo esc_url( self::url() ); ?>"><span class="hc-logo hc-logo-img"><img src="<?php echo esc_url( MAGEN_HUB_URL . 'assets/brand/magen-fold-mark.webp' ); ?>" alt="Magen Fold"></span><span><strong>MAGEN</strong> Hub</span></a>
 		<nav class="hc-nav">
 			<?php foreach ( array_filter( $nav ) as $n ) : ?>
 				<a class="<?php echo ( $view === $n[0] || ( 'solicitud' === $view && 'solicitudes' === $n[0] ) || ( 'cliente' === $view && 'clientes' === $n[0] ) ) ? 'is-on' : ''; ?>" href="<?php echo esc_url( self::url( 'resumen' === $n[0] ? array() : array( 'v' => $n[0] ) ) ); ?>"><?php echo self::icon( $n[2] ); // phpcs:ignore ?><span><?php echo esc_html( $n[1] ); ?></span><?php echo $n[3] ? '<b class="hc-count">' . (int) $n[3] . '</b>' : ''; ?></a>

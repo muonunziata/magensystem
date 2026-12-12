@@ -149,13 +149,14 @@ class Magen_Admin_Panel {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?php echo esc_html( $title ); ?> · MAGEN Admin</title>
+<?php if ( class_exists( 'Magen_Brand' ) ) { Magen_Brand::head_links(); } ?>
 <link rel="stylesheet" href="<?php echo esc_url( MAGEN_ADMIN_URL . 'assets/panel.css?v=' . MAGEN_ADMIN_VERSION ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( MAGEN_ADMIN_URL . 'assets/admin.css?v=' . MAGEN_ADMIN_VERSION ); ?>">
 </head>
 <body class="hc ma">
 <div class="hc-app">
 	<aside class="hc-side" id="hc-side">
-		<a class="hc-brand" href="<?php echo esc_url( self::url() ); ?>"><span class="hc-logo"><?php echo self::icon( 'building' ); // phpcs:ignore ?></span><span><strong>MAGEN</strong> Admin</span></a>
+		<a class="hc-brand" href="<?php echo esc_url( self::url() ); ?>"><span class="hc-logo hc-logo-img"><img src="<?php echo esc_url( MAGEN_PORTAL_URL . 'assets/brand/magen-fold-mark.webp' ); ?>" alt="Magen Fold"></span><span><strong>MAGEN</strong> Admin</span></a>
 		<nav class="hc-nav">
 			<?php foreach ( $nav as $n ) : ?>
 				<?php if ( ! Magen_Admin::can( $n[0] ) ) { continue; } ?>
@@ -632,7 +633,7 @@ class Magen_Admin_Panel {
 		foreach ( array( 'personal' => 'Personal', 'vacaciones' => 'Vacaciones y permisos', 'nomina' => 'Nómina' ) as $k => $l ) {
 			$tabs .= '<a class="' . ( $tab === $k ? 'is-on' : '' ) . '" href="' . esc_url( self::url( array( 'v' => 'rrhh', 'tab' => $k ) ) ) . '">' . esc_html( $l ) . '</a>';
 		}
-		$tabs .= '</nav><p class="hc-intro">Solo los administradores de WordPress ven este módulo.</p>';
+		$tabs .= '</nav><p class="hc-intro">Solo el administrador ve este módulo.</p>';
 		$emps  = Magen_Admin_DB::employees();
 		$year  = (int) wp_date( 'Y' );
 		if ( 'vacaciones' === $tab ) {
@@ -734,7 +735,7 @@ class Magen_Admin_Panel {
 		foreach ( $roles as $k => $r ) {
 			$cards .= '<div class="ma-role-card"><b>' . esc_html( $r[0] ) . '</b><span>' . esc_html( $r[2] ) . '</span></div>';
 		}
-		$cards .= '<div class="ma-role-card is-admin"><b>Administrador de WordPress</b><span>Todo, más Recursos humanos, Equipo y roles, y Ajustes. Solo él crea usuarios y asigna roles.</span></div>';
+		$cards .= '<div class="ma-role-card is-admin"><b>Administrador</b><span>Todo, más Recursos humanos, Equipo y roles, y Ajustes. Solo él crea usuarios y asigna roles.</span></div>';
 		$rows   = '';
 		foreach ( Magen_Admin_Roles::team() as $u ) {
 			$rows .= '<tr><td><b>' . esc_html( $u->display_name ) . '</b><small>' . esc_html( $u->user_email ) . '</small></td><td>' . Magen_Admin_Actions::form_open( 'team_role', 'class="ma-inline-form"' ) . '<input type="hidden" name="user_id" value="' . (int) $u->ID . '"><select name="role">' . $ropts( Magen_Admin_Roles::role_of( $u ) ) . '<option value="none">— Quitar acceso —</option></select><button class="hc-btn hc-btn-sm hc-btn-ghost">Cambiar</button></form></td><td>' . esc_html( get_date_from_gmt( $u->user_registered, 'd/m/Y' ) ) . '</td></tr>';
