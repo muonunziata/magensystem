@@ -87,3 +87,13 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
    - Deja marcada «Enviar una prueba al guardar» y pulsa **Guardar**. Si la prueba falla, el mensaje dice qué revisar.
 3. Si usas Google Workspace o Microsoft 365, la contraseña tiene que ser una «contraseña de aplicación» (se crea en la seguridad de la cuenta).
 4. Con SMTP y el SPF/DKIM del dominio (ver arriba), los correos dejan de caer en spam. Puedes comprobarlo con mail-tester.com.
+
+## MAGEN Mail 1.0.0 (correo profesional con DKIM propio)
+Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios externos.
+1. Actualiza MAGEN Portal (1.5.5) y MAGEN Hub (1.4.5), y sube `magen-mail.zip` en Plugins → Añadir nuevo → Subir → Activar. Al activarse crea su clave DKIM.
+2. Menú **MAGEN Mail → Ajustes y prueba**: el remitente ya es Magen Fold <info@magenfold.com>. Elige **Servidor del sitio** o **SMTP** con el buzón info@ (servidor, puerto 465 SSL, usuario y contraseña del panel de correo de GoDaddy). Guarda.
+3. **MAGEN Mail → DNS y DKIM**: copia el registro TXT (Nombre `magen._domainkey` en magenfold.com; en el hub sale otro nombre, p. ej. `magenhub._domainkey`) y pégalo en GoDaddy → Mis productos → DNS → Agregar nuevo registro → TXT. Haz lo mismo con el registro del hub: van los dos en el DNS de magenfold.com.
+4. Espera unos minutos y pulsa **Verificar ahora** hasta que diga «Publicado».
+5. SPF: en la misma pantalla verás si hay que añadir la IP del servidor del hub (`ip4:…`) al registro SPF que ya tienes. No crees un segundo SPF: edita el que hay. DMARC: el tuyo (quarantine) está bien; con DKIM publicado los correos de MAGEN Mail pasan.
+6. Envía una prueba (a tu Gmail y a mail-tester.com). En Gmail, «Mostrar original» debe decir **SPF: PASS, DKIM: PASS, DMARC: PASS**, y ya no aparece «vía secureserver.net».
+7. **MAGEN Mail → Registro de envíos** muestra cada correo enviado y, si alguno falla, el error.

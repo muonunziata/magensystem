@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Hub
  * Description: Centro de operaciones de MAGEN (va en el sitio del analizador NGS): recibe las solicitudes del portal de clientes por una API firmada, verifica pagos, entrega los archivos al analizador y envía el informe final al perfil del cliente.
- * Version: 1.4.4
+ * Version: 1.4.5
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_HUB_VERSION', '1.4.4' );
+define( 'MAGEN_HUB_VERSION', '1.4.5' );
 define( 'MAGEN_HUB_FILE', __FILE__ );
 define( 'MAGEN_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_HUB_URL', plugin_dir_url( __FILE__ ) );

@@ -52,12 +52,22 @@ class Magen_Brand {
 		add_action( 'wp_dashboard_setup', array( __CLASS__, 'dashboard' ), 99 );
 		remove_action( 'welcome_panel', 'wp_welcome_panel' );
 
-		// Emails: never "WordPress <wordpress@…>"; optional SMTP with the corporate mailbox.
-		add_filter( 'wp_mail_from_name', array( __CLASS__, 'mail_name' ), 99 );
-		add_filter( 'wp_mail_from', array( __CLASS__, 'mail_from' ), 99 );
-		add_action( 'phpmailer_init', array( __CLASS__, 'smtp' ), 5 );
-		add_action( 'admin_menu', array( __CLASS__, 'mail_menu' ) );
-		add_action( 'admin_post_magen_mail_save', array( __CLASS__, 'mail_save' ) );
+		// Emails: MAGEN Mail takes over all of it when it is active; this is the fallback without it.
+		if ( ! class_exists( 'Magen_Mail' ) ) {
+			// Never "WordPress <wordpress@…>"; optional SMTP with the corporate mailbox.
+			add_filter( 'wp_mail_from_name', array( __CLASS__, 'mail_name' ), 99 );
+			add_filter( 'wp_mail_from', array( __CLASS__, 'mail_from' ), 99 );
+			add_action( 'phpmailer_init', array( __CLASS__, 'smtp' ), 5 );
+			add_action( 'phpmailer_init', array( __CLASS__, 'finish_mail' ), 90 );
+			add_filter( 'wp_mail', array( __CLASS__, 'mail_args' ), 99 );
+			add_filter( 'auto_core_update_send_email', '__return_false' );
+			add_filter( 'auto_plugin_update_send_email', '__return_false' );
+			add_filter( 'auto_theme_update_send_email', '__return_false' );
+			add_filter( 'send_core_update_notification_email', '__return_false' );
+			add_action( 'admin_menu', array( __CLASS__, 'mail_menu' ) );
+			add_action( 'admin_post_magen_mail_save', array( __CLASS__, 'mail_save' ) );
+
+		}
 
 		if ( self::$hidden ) {
 			add_action( 'template_redirect', array( __CLASS__, 'hidden_front' ), 1 );
@@ -136,6 +146,9 @@ class Magen_Brand {
 
 	/** [name, address] used by every email of the site. Order: Correo MAGEN → portal settings → no-reply@domain. */
 	public static function sender() {
+		if ( class_exists( 'Magen_Mail' ) ) {
+			return Magen_Mail::sender();
+		}
 		$m    = self::mail_settings();
 		$name = trim( (string) $m['from_name'] );
 		$from = (string) $m['from'];
@@ -162,6 +175,105 @@ class Magen_Brand {
 	/** WordPress's default sender (wordpress@…) becomes the MAGEN sender. */
 	public static function mail_from( $from ) {
 		return ( '' !== (string) $from && 0 !== stripos( (string) $from, 'wordpress@' ) ) ? $from : self::sender()[1];
+	}
+
+	/** Replaces the word WordPress (not inside addresses or links) with the brand. */
+	private static function debrand( $text ) {
+		return preg_replace( '/(?<![\\w.\\/@-])WordPress(?![\\w.\\/-])/', self::NAME, (string) $text );
+	}
+
+	/** Subject and Reply-To for every email. */
+	public static function mail_args( $args ) {
+		$args['subject'] = self::debrand( $args['subject'] );
+		$headers         = is_array( $args['headers'] ) ? $args['headers'] : array_filter( explode( "\n", str_replace( "\r\n", "\n", (string) $args['headers'] ) ) );
+		$has_reply       = false;
+		foreach ( $headers as $h ) {
+			if ( 0 === stripos( trim( $h ), 'reply-to:' ) ) {
+				$has_reply = true;
+			}
+		}
+		if ( ! $has_reply ) {
+			$headers[] = 'Reply-To: ' . self::sender()[0] . ' <' . self::sender()[1] . '>';
+		}
+		$args['headers'] = $headers;
+		return $args;
+	}
+
+	/**
+	 * The branded HTML layout (tables and inline styles, for Gmail, Outlook and phones). $inner is HTML.
+	 * The data-magen-mail mark tells finish_mail() not to wrap it twice.
+	 */
+	public static function email_html( $inner, $note = '' ) {
+		if ( class_exists( 'Magen_Mail' ) ) {
+			return Magen_Mail::email_html( $inner, $note );
+		}
+		$home = home_url( '/' );
+		$host = preg_replace( '/^www\\./', '', (string) wp_parse_url( $home, PHP_URL_HOST ) );
+		$foot = class_exists( 'Magen_Portal_I18n' ) ? Magen_Portal_I18n::t( 'Este correo es automático. Por privacidad no incluye resultados ni archivos.' ) : 'Este correo es automático. Por privacidad no incluye resultados ni archivos.';
+		$inner = str_replace( 'background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;', 'background:#2A6698;background-image:linear-gradient(90deg,#2A6698,#3CA297);color:#ffffff;padding:13px 26px;border-radius:10px;font-weight:bold;', $inner );
+		return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#eef3f8" data-magen-mail="1">'
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f8;padding:28px 12px"><tr><td align="center">'
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:16px;overflow:hidden">'
+			. '<tr><td style="height:5px;background:#2A6698;background-image:linear-gradient(90deg,#2A6698,#3CA297);font-size:0;line-height:0">&nbsp;</td></tr>'
+			. '<tr><td align="center" style="padding:26px 24px 6px"><a href="' . esc_url( $home ) . '"><img src="' . esc_url( self::asset( 'magen-fold-logo-email.png' ) ) . '" width="110" alt="Magen Fold" style="display:block;border:0;width:110px;height:auto"></a></td></tr>'
+			. '<tr><td style="padding:12px 34px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1c2533">' . $inner
+			. ( $note ? '<p style="color:#5b6575;font-size:13px">' . esc_html( $note ) . '</p>' : '' ) . '</td></tr>'
+			. '<tr><td style="padding:16px 34px 22px;background:#f6f9fc;border-top:1px solid #e3eaf2;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#8a93a3;text-align:center">'
+			. esc_html( $foot ) . '<br><a href="' . esc_url( $home ) . '" style="color:#2A6698;text-decoration:none;font-weight:bold">' . esc_html( self::NAME ) . '</a> · ' . esc_html( $host ) . ' · <a href="mailto:' . esc_attr( self::sender()[1] ) . '" style="color:#8a93a3">' . esc_html( self::sender()[1] ) . '</a>'
+			. '</td></tr></table></td></tr></table></body></html>';
+	}
+
+	/** Plain text (WordPress's own emails) → paragraphs with clickable links. */
+	private static function text_to_html( $text ) {
+		$text  = str_replace( "\r\n", "\n", trim( self::debrand( $text ) ) );
+		$paras = preg_split( '/\n{2,}/', $text );
+		$out   = '';
+		foreach ( $paras as $p ) {
+			$p = esc_html( $p );
+			$p = preg_replace( '#&lt;(https?://[^\s&]+)&gt;#', '$1', $p );
+			$p = preg_replace_callback( '#https?://[^\s<]+#', function ( $m ) {
+				$url = html_entity_decode( $m[0] );
+				return '<a href="' . esc_url( $url ) . '" style="color:#2A6698;word-break:break-all">' . esc_html( $url ) . '</a>';
+			}, $p );
+			$out .= '<p style="margin:0 0 14px">' . nl2br( $p ) . '</p>';
+		}
+		return $out;
+	}
+
+	/**
+	 * Last touch on every email: branded HTML (with a text version), envelope sender = From (SPF alignment,
+	 * no "via server" in Gmail), Message-ID on the brand's domain, no X-Mailer.
+	 */
+	public static function finish_mail( $m ) {
+		list( , $from ) = self::sender();
+		$addr = is_email( $m->From ) ? $m->From : $from;
+		$m->Sender   = $addr;
+		$m->XMailer  = ' ';
+		$m->Hostname = substr( strrchr( $addr, '@' ), 1 );
+		$m->FromName = self::debrand( $m->FromName );
+		$body = (string) $m->Body;
+		if ( false !== strpos( $body, 'data-magen-mail' ) ) {
+			if ( '' === trim( (string) $m->AltBody ) ) {
+				$m->AltBody = self::html_to_text( $body );
+			}
+			return;
+		}
+		$is_html = 'text/html' === $m->ContentType || preg_match( '/<(p|div|table|br|a|strong|html)\b/i', $body );
+		if ( $is_html ) {
+			$inner = preg_replace( '#^.*?<body[^>]*>|</body>.*$#is', '', $body );
+			$html  = self::email_html( self::debrand( $inner ) );
+		} else {
+			$html = self::email_html( self::text_to_html( $body ) );
+		}
+		$m->isHTML( true );
+		$m->Body    = $html;
+		$m->AltBody = $is_html ? self::html_to_text( $html ) : self::debrand( $body );
+	}
+
+	private static function html_to_text( $html ) {
+		$html = preg_replace( '#<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', '$2 ($1)', $html );
+		$html = preg_replace( '#<(br|/p|/tr|/h[1-6])[^>]*>#i', "\n", $html );
+		return trim( preg_replace( "/\n{3,}/", "\n\n", html_entity_decode( wp_strip_all_tags( $html ) ) ) );
 	}
 
 	/** Sends through the corporate mailbox when SMTP is on (better delivery than the server's mail()). */
@@ -247,7 +359,7 @@ class Magen_Brand {
 			$err = '';
 			$cb  = function ( $e ) use ( &$err ) { $err = $e->get_error_message(); };
 			add_action( 'wp_mail_failed', $cb );
-			$ok = wp_mail( $to, 'Prueba de correo · ' . self::NAME, "Este es un correo de prueba de " . home_url() . ".\nSi lo recibiste, el remitente está bien configurado.", array( 'From: ' . self::sender()[0] . ' <' . self::sender()[1] . '>' ) );
+			$ok = wp_mail( $to, 'Prueba de correo · ' . self::NAME, self::email_html( '<p>Hola,</p><p>Este es un correo de prueba de <strong>' . esc_html( self::NAME ) . '</strong>. Si lo recibiste, el remitente <strong>' . esc_html( self::sender()[1] ) . '</strong> está bien configurado.</p>' ), array( 'Content-Type: text/html; charset=UTF-8', 'From: ' . self::sender()[0] . ' <' . self::sender()[1] . '>' ) );
 			remove_action( 'wp_mail_failed', $cb );
 			if ( $ok ) {
 				$args['ok'] = 'Ajustes guardados. Enviamos un correo de prueba a ' . $to . ': revisa la bandeja de entrada (y spam).';

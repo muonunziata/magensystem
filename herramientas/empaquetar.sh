@@ -8,7 +8,7 @@ mkdir -p "$OUT"
 for f in includes/class-magen-security.php includes/class-magen-brand.php assets/brand/magen-fold-mark.webp assets/brand/magen-icon-32.png; do
   cmp -s "$ROOT/magen-portal/$f" "$ROOT/magen-hub/$f" || { echo "$f differs between portal and hub" >&2; exit 1; }
 done
-for p in magen-portal magen-hub magen-admin; do
+for p in magen-portal magen-hub magen-admin magen-mail; do
   v=$(grep -m1 "^ \* Version:" "$ROOT/$p/$p.php" | awk '{print $3}')
   for f in "$ROOT/$p"/*.php "$ROOT/$p"/includes/*.php; do php -l "$f" >/dev/null; done
   rm -f "$OUT/$p.zip" "$OUT/$p-$v.zip"
