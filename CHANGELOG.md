@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.1.1 (12-dic-2026)
+- MAGEN Portal 1.1.1: si una página de Magen Fold no trae el botón «Portal de clientes» en la cabecera (por ejemplo, una portada editada en el sitio, que la actualización del paquete de Wakoo no reemplaza), el plugin lo añade solo, en el idioma de la página. Se puede apagar en MAGEN Portal → Ajustes → Cabecera del sitio.
+- Paquete magen-fold-blanco: en móviles el logo se compacta para que quepan el botón del portal, las banderas y el menú (por debajo de 375 px queda solo el escudo).
+
 ## 1.1.0 (12-dic-2026)
 - MAGEN Portal 1.1.0: pantalla nueva de acceso y registro. A la izquierda, panel azul noche con una doble hélice de ADN animada (canvas propio, sigue al ratón, se detiene si el visitante pide menos movimiento), ventajas y los tres pasos del servicio. A la derecha, pestañas «Iniciar sesión» / «Crear cuenta», campos con icono, botón para ver la contraseña y medidor de seguridad. `?vista=registro` abre directamente el registro. En móvil y tablet todo queda en una columna. Los campos y la validación del servidor no cambian.
 - Paquete magen-fold-blanco: botón «Portal de clientes» (candado) en todas las cabeceras de Magen Fold (es/en/fr/he), solo icono en tablet y móvil.

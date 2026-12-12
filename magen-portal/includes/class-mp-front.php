@@ -52,6 +52,7 @@ class Magen_Portal_Front {
 	}
 
 	public static function assets() {
+		self::header_link();
 		global $post;
 		if ( ! $post ) {
 			return;
@@ -63,6 +64,28 @@ class Magen_Portal_Front {
 		}
 		self::enqueue();
 		nocache_headers();
+	}
+
+	/** Client portal button for the Magen Fold header (only added by the script where the header lacks it). */
+	public static function header_link() {
+		if ( ! Magen_Portal::setting( 'header_link' ) || is_admin() ) {
+			return;
+		}
+		wp_enqueue_script( 'magen-portal-header', MAGEN_PORTAL_URL . 'assets/header-link.js', array(), MAGEN_PORTAL_VERSION, true );
+		wp_localize_script( 'magen-portal-header', 'magenPortalHeader', array(
+			'url'    => Magen_Portal::portal_url(),
+			'labels' => array( 'es' => 'Portal de clientes', 'en' => 'Client portal', 'fr' => 'Espace client', 'he' => 'פורטל לקוחות', 'it' => 'Area clienti', 'zh' => '客戶入口' ),
+		) );
+		wp_register_style( 'magen-portal-header', false, array(), MAGEN_PORTAL_VERSION );
+		wp_enqueue_style( 'magen-portal-header' );
+		wp_add_inline_style( 'magen-portal-header', implode( '', array(
+			'.elementor-widget-button.mp-hdr-link{display:block!important;flex:0 0 auto}',
+			'.elementor-widget-button.mp-hdr-link .elementor-button{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,rgba(42,102,152,.08),rgba(60,162,151,.12));border:1px solid rgba(60,162,151,.55);color:#0b2545}',
+			'.elementor-widget-button.mp-hdr-link .elementor-button:hover{background:linear-gradient(135deg,#2A6698,#3CA297);border-color:transparent;color:#fff}',
+			'.mp-hdr-link .elementor-button-icon{display:inline-flex}.mp-hdr-link .elementor-button-icon svg{width:1em;height:1em;fill:#3CA297}',
+			'.mp-hdr-link .elementor-button:hover .elementor-button-icon svg{fill:#fff}',
+			'@media (max-width:1100px){.mp-hdr-link .elementor-button{padding:9px 12px!important}.mp-hdr-link .elementor-button-text{display:none}}',
+		) ) );
 	}
 
 	/** Also called from the shortcodes, in case the page builder renders them where the check above cannot see them. */

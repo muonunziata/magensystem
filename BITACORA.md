@@ -1,5 +1,11 @@
 # Bitácora
 
+## 12-dic-2026 · versión 1.1.1 (botón del portal en cabeceras editadas)
+**Qué:** script nuevo `assets/header-link.js` (en todo el sitio, ajuste `header_link`, activo por defecto): busca la cabecera de Magen Fold (`.mfb-nav`/`.mfw-nav`) y, si no tiene ya un enlace al portal, inserta antes de las banderas un botón con el mismo marcado que los botones de Elementor, en el idioma de la página. Estilos mínimos en línea.
+**Por qué:** muo vio la portada de magenfold.com sin el botón. Al actualizar un paquete, Wakoo no reemplaza las páginas editadas en el sitio, y su portada ya se había editado.
+**Probado:** en el WordPress de prueba se quitó el botón de la portada (simulando una portada editada): el plugin lo añade a 1440, 820 y 390 px sin errores, y en páginas que ya lo traen no lo duplica.
+**Archivos:** `magen-portal/magen-portal.php`, `includes/class-mp-front.php`, `includes/class-mp-admin.php`, `assets/header-link.js`.
+
 ## 12-dic-2026 · versión 1.1.0 (acceso y registro nuevos)
 **Qué:** `MP_Front::auth_forms()` se rehace como pantalla dividida (`.mp-auth2`): panel con hélice de ADN animada en canvas, ventajas y pasos; pestañas de acceso/registro con indicador deslizante, campos con icono SVG, ver contraseña y medidor de seguridad. Estilos y script añadidos al final de `portal.css` y `portal.js`, sin librerías externas.
 **Por qué:** muo pidió «una página de registro y login muy hermosa y tecnológica» y el enlace «Portal de clientes» en la cabecera de Magen Fold (eso va en el repo wakoo, paquete magen-fold-blanco).

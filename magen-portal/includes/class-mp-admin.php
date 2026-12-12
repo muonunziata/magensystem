@@ -60,6 +60,7 @@ class Magen_Portal_Admin {
 		$s['link_minutes']      = max( 1, min( 1440, (int) $in['link_minutes'] ) );
 		$s['max_mb']            = max( 1, min( 20000, (int) $in['max_mb'] ) );
 		$s['delete_after_pull'] = empty( $in['delete_after_pull'] ) ? 0 : 1;
+		$s['header_link']       = empty( $in['header_link'] ) ? 0 : 1;
 		$s['delete_days']       = max( 0, (int) $in['delete_days'] );
 		$s['mail_from_name']    = sanitize_text_field( $in['mail_from_name'] );
 		$s['mail_from']         = sanitize_email( $in['mail_from'] );
@@ -127,6 +128,10 @@ class Magen_Portal_Admin {
 					<tr><th>Tamaño máximo por solicitud</th><td><input type="number" min="1" name="max_mb" value="<?php echo (int) $s['max_mb']; ?>"> MB <p class="description">El servidor admite ahora hasta <?php echo esc_html( size_format( wp_max_upload_size() ) ); ?> por envío (upload_max_filesize / post_max_size de PHP). Para FASTQ grandes hay que subir esos límites en el hosting.</p></td></tr>
 					<tr><th>Borrar del portal al entregar</th><td><label><input type="checkbox" name="delete_after_pull" value="1" <?php checked( $s['delete_after_pull'] ); ?>> Borrar los archivos del estudio del portal en cuanto MAGEN Hub confirma que los recibió</label></td></tr>
 					<tr><th>Borrado automático</th><td>Borrar archivos del estudio <input type="number" min="0" name="delete_days" value="<?php echo (int) $s['delete_days']; ?>" style="width:80px"> días después de «Listo» (0 = nunca). El informe final y el comprobante se conservan.</td></tr>
+				</table>
+				<h2>Cabecera del sitio</h2>
+				<table class="form-table">
+					<tr><th>Botón «Portal de clientes»</th><td><label><input type="checkbox" name="header_link" value="1" <?php checked( $s['header_link'] ); ?>> Añadirlo a la cabecera de Magen Fold en las páginas que todavía no lo tienen</label><p class="description">Solo actúa si la página no trae ya un enlace al portal (el paquete de Wakoo lo trae). Útil en páginas editadas en el sitio que una actualización del paquete no reemplaza.</p></td></tr>
 				</table>
 				<h2>Correos al cliente</h2>
 				<table class="form-table">
