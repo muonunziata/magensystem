@@ -269,8 +269,18 @@ class Magen_Portal_Storage {
 			self::deny( 'No tienes acceso a este archivo.' );
 		}
 		$file = null;
-		if ( 'report' === $kind ) {
+		if ( 'report' === $kind || 'report_view' === $kind ) {
 			$file = $r['report'];
+		} elseif ( 'structure' === $kind ) {
+			// View only: served as plain atoms to the 3D viewer of the owner's result page, never as a download.
+			$p = isset( $r['report']['proteins'][ (int) $fid ] ) ? $r['report']['proteins'][ (int) $fid ] : null;
+			if ( ! $p || empty( $p['path'] ) || ! is_file( self::abs( $p['path'] ) ) ) {
+				self::deny( 'Este archivo ya no está disponible en el portal.' );
+			}
+			if ( empty( $_SERVER['HTTP_X_MAGEN_VIEWER'] ) ) { // phpcs:ignore
+				self::deny( 'La estructura 3D solo se puede ver en la página de resultado.' );
+			}
+			self::send_structure( self::abs( $p['path'] ) );
 		} elseif ( 'receipt' === $kind ) {
 			$file = isset( $r['payment']['receipt'] ) ? $r['payment']['receipt'] : null;
 		} else {
@@ -283,11 +293,24 @@ class Magen_Portal_Storage {
 		if ( ! $file || empty( $file['path'] ) || ! empty( $file['deleted'] ) || ! is_file( self::abs( $file['path'] ) ) ) {
 			self::deny( 'Este archivo ya no está disponible en el portal.' );
 		}
-		Magen_Portal_DB::audit( 'download_' . $kind, $r['id'], $file['name'] );
-		self::send_file( self::abs( $file['path'] ), $file['name'] );
+		Magen_Portal_DB::audit( 'report_view' === $kind ? 'view_report' : 'download_' . $kind, $r['id'], $file['name'] );
+		self::send_file( self::abs( $file['path'] ), $file['name'], 'report_view' === $kind );
 	}
 
-	public static function send_file( $path, $name ) {
+	private static function send_structure( $path ) {
+		while ( ob_get_level() ) {
+			ob_end_clean();
+		}
+		nocache_headers();
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'Cache-Control: no-store, private' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'X-Robots-Tag: noindex' );
+		readfile( $path );
+		exit;
+	}
+
+	public static function send_file( $path, $name, $inline = false ) {
 		while ( ob_get_level() ) {
 			ob_end_clean();
 		}
@@ -295,10 +318,13 @@ class Magen_Portal_Storage {
 		$ext  = self::ext_of( $name );
 		$mime = array( 'pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp' );
 		header( 'Content-Type: ' . ( isset( $mime[ $ext ] ) ? $mime[ $ext ] : 'application/octet-stream' ) );
-		header( 'Content-Disposition: attachment; filename="' . str_replace( '"', '', $name ) . '"' );
+		header( 'Content-Disposition: ' . ( $inline && 'pdf' === $ext ? 'inline' : 'attachment' ) . '; filename="' . str_replace( '"', '', $name ) . '"' );
 		header( 'Content-Length: ' . filesize( $path ) );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex' );
+		if ( $inline ) {
+			header( 'X-Frame-Options: SAMEORIGIN' );
+		}
 		readfile( $path );
 		exit;
 	}

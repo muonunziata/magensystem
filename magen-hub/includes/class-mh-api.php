@@ -58,6 +58,11 @@ class Magen_Hub_API {
 			'callback'            => array( __CLASS__, 'serve_report' ),
 			'permission_callback' => array( __CLASS__, 'auth' ),
 		) );
+		register_rest_route( self::NS, '/structure/(?P<uid>[a-z0-9]{8,40})/(?P<i>\d{1,2})', array(
+			'methods'             => 'GET',
+			'callback'            => array( __CLASS__, 'serve_structure' ),
+			'permission_callback' => array( __CLASS__, 'auth' ),
+		) );
 		register_rest_route( self::NS, '/requests', array(
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'receive' ),
@@ -96,6 +101,19 @@ class Magen_Hub_API {
 		Magen_Hub_DB::audit( 'report_pulled', $r['id'], $r['report']['name'] );
 		header( 'X-Magen-Sha256: ' . $r['report']['sha256'] );
 		Magen_Hub_Storage::send_file( Magen_Hub_Storage::abs( $r['report']['path'] ), $r['report']['name'] );
+		exit;
+	}
+
+	/** A 3D structure of the report (trimmed PDB), pulled by the portal like the PDF. */
+	public static function serve_structure( WP_REST_Request $req ) {
+		$r = Magen_Hub_DB::get_by_uid( $req['uid'] );
+		$i = (int) $req['i'];
+		$p = $r && isset( $r['report']['proteins'][ $i ] ) ? $r['report']['proteins'][ $i ] : null;
+		if ( ! $p || ! is_file( Magen_Hub_Storage::abs( $p['path'] ) ) ) {
+			return new WP_Error( 'not_found', 'Estructura no encontrada.', array( 'status' => 404 ) );
+		}
+		header( 'X-Magen-Sha256: ' . $p['sha256'] );
+		Magen_Hub_Storage::send_file( Magen_Hub_Storage::abs( $p['path'] ), strtolower( $p['uniprot'] ) . '.pdb' );
 		exit;
 	}
 
@@ -323,6 +341,7 @@ class Magen_Hub_API {
 			$payload['report_name']   = $r['report']['name'];
 			$payload['report_sha256'] = $r['report']['sha256'];
 			$payload['report_size']   = (int) ( isset( $r['report']['size'] ) ? $r['report']['size'] : 0 );
+			$payload['proteins']      = Magen_Hub_Protein::public_list( $r ); // Pulled from /structure/{uid}/{i}.
 		}
 		self::enqueue( '/magen-portal/v1/events', $payload );
 	}

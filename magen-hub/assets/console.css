@@ -319,3 +319,7 @@ body.hc > .hc-empty { max-width: 520px; margin: 12vh auto; background: #fff; bor
 .hc-danger .hc-acct .hc-btn { align-self: flex-start; }
 .hc-pad { padding: 16px 20px 0; }
 .hc-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hc-prot{display:block;margin:12px 0;font-size:13px}
+.hc-prot b{display:block;margin-bottom:2px}
+.hc-prot textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #d5dde8;border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fbfcfe;resize:vertical}
+.hc-prot textarea:focus{outline:2px solid rgba(60,162,151,.35);border-color:#3CA297;background:#fff}

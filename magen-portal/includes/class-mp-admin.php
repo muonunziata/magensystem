@@ -65,6 +65,7 @@ class Magen_Portal_Admin {
 		$s['mail_from_name']    = sanitize_text_field( $in['mail_from_name'] );
 		$s['mail_from']         = sanitize_email( $in['mail_from'] );
 		$s['support_text']      = sanitize_textarea_field( $in['support_text'] );
+		$s['structure_credit']  = sanitize_text_field( isset( $in['structure_credit'] ) ? $in['structure_credit'] : '' );
 		$dir                    = trim( (string) $in['private_dir'] );
 		if ( $dir && $dir !== $s['private_dir'] ) {
 			if ( Magen_Portal_Storage::prepare_dir( $dir ) && wp_is_writable( $dir ) ) {
@@ -128,6 +129,10 @@ class Magen_Portal_Admin {
 					<tr><th>Tamaño máximo por solicitud</th><td><input type="number" min="1" name="max_mb" value="<?php echo (int) $s['max_mb']; ?>"> MB <p class="description">El servidor admite ahora hasta <?php echo esc_html( size_format( wp_max_upload_size() ) ); ?> por envío (upload_max_filesize / post_max_size de PHP). Para FASTQ grandes hay que subir esos límites en el hosting.</p></td></tr>
 					<tr><th>Borrar del portal al entregar</th><td><label><input type="checkbox" name="delete_after_pull" value="1" <?php checked( $s['delete_after_pull'] ); ?>> Borrar los archivos del estudio del portal en cuanto MAGEN Hub confirma que los recibió</label></td></tr>
 					<tr><th>Borrado automático</th><td>Borrar archivos del estudio <input type="number" min="0" name="delete_days" value="<?php echo (int) $s['delete_days']; ?>" style="width:80px"> días después de «Listo» (0 = nunca). El informe final y el comprobante se conservan.</td></tr>
+				</table>
+				<h2>Página de resultado</h2>
+				<table class="form-table">
+					<tr><th>Crédito de la estructura 3D</th><td><input class="large-text" type="text" name="structure_credit" value="<?php echo esc_attr( $s['structure_credit'] ); ?>"><p class="description">Línea muy pequeña bajo el visor 3D. La licencia CC BY 4.0 de las estructuras pide citar la fuente.</p></td></tr>
 				</table>
 				<h2>Cabecera del sitio</h2>
 				<table class="form-table">

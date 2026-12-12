@@ -585,9 +585,12 @@ class Magen_Hub_Console {
 		$rep = '<div class="hc-card' . ( $approved ? '' : ' is-locked' ) . '"><div class="hc-card-h"><h2>Informe final</h2></div>';
 		if ( ! empty( $r['report']['path'] ) ) {
 			$rep .= '<p class="hc-sent">' . self::icon( 'check' ) . '<span>Enviado: <a href="' . esc_url( Magen_Hub_Storage::admin_url( $r['id'], 'report' ) ) . '">' . esc_html( $r['report']['name'] ) . '</a><small>' . esc_html( size_format( (int) $r['report']['size'] ) . ' · ' . wp_date( 'd/m/Y H:i', (int) $r['report']['at'] ) ) . '</small></span></p>';
+			if ( ! empty( $r['report']['proteins'] ) ) {
+				$rep .= '<p class="hc-muted">Proteínas en 3D: ' . esc_html( implode( ' · ', array_map( function ( $p ) { return ( $p['gene'] ? $p['gene'] : $p['uniprot'] ) . ( $p['marks'] ? ' (' . implode( ', ', wp_list_pluck( $p['marks'], 'label' ) ) . ')' : '' ); }, $r['report']['proteins'] ) ) ) . '</p>';
+			}
 		}
 		if ( $approved ) {
-			$rep .= self::form( 'magen_hub_report', $r, '<label class="hc-drop"><input type="file" name="report" accept="application/pdf,.pdf" required><span>' . self::icon( 'file' ) . '<b>Arrastra aquí el PDF del informe</b> o pulsa para elegirlo</span><em class="hc-drop-name"></em></label><button class="hc-btn">' . ( empty( $r['report']['path'] ) ? 'Enviar informe al cliente' : 'Reemplazar y reenviar informe' ) . '</button><p class="hc-muted">El PDF aparece en el perfil del cliente y se le avisa por correo.</p>', 'Se enviará el informe al cliente. ¿Continuar?', true );
+			$rep .= self::form( 'magen_hub_report', $r, '<label class="hc-drop"><input type="file" name="report" accept="application/pdf,.pdf"' . ( empty( $r['report']['path'] ) ? ' required' : '' ) . '><span>' . self::icon( 'file' ) . '<b>Arrastra aquí el PDF del informe</b> o pulsa para elegirlo</span><em class="hc-drop-name"></em></label>' . Magen_Hub_Admin::protein_field( $r, 'hc-prot' ) . '<button class="hc-btn">' . ( empty( $r['report']['path'] ) ? 'Enviar informe al cliente' : 'Actualizar y reenviar' ) . '</button><p class="hc-muted">El PDF y las proteínas en 3D aparecen en la página de resultado del cliente y se le avisa por correo.' . ( empty( $r['report']['path'] ) ? '' : ' Sin PDF nuevo se conserva el anterior.' ) . '</p>', 'Se enviará el informe al cliente. ¿Continuar?', true );
 		} else {
 			$rep .= '<p class="hc-muted">Disponible cuando el pago esté aprobado.</p>';
 		}

@@ -1,3 +1,8 @@
 qrcode.js — QR Code Generator for JavaScript 1.4.4
 Copyright (c) 2009 Kazuhiko Arase — https://github.com/kazuhikoarase/qrcode-generator
 License: MIT (see LICENSE). Used to draw the QR of the two-step verification setup, in the browser, without any external service.
+
+3dmol/3Dmol-min.js — 3Dmol.js 2.5.5 (npm package «3dmol», build/3Dmol-min.js, sha384-OsczYbldvrHgslr9fFp/i4GiLSeuw9l+QIlv99ITw8soOwXcoGeflFMLg+CU/X1d)
+Copyright (c) 2014, University of Pittsburgh and contributors — https://3dmol.org
+License: BSD-3-Clause (see 3dmol/LICENSE; includes code from GLmol, Three.js and jQuery under their MIT licenses).
+Draws the client's protein structure on the result page, in the browser, without any external service.

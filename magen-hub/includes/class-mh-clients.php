@@ -205,6 +205,10 @@ class Magen_Hub_Clients {
 			Magen_Hub_Storage::delete_file( $rep['path'] );
 			$rep['path'] = '';
 		}
+		foreach ( (array) ( isset( $rep['proteins'] ) ? $rep['proteins'] : array() ) as $pr ) {
+			Magen_Hub_Storage::delete_file( $pr['path'] );
+		}
+		$rep['proteins'] = array();
 		$dir = Magen_Hub_Storage::dir() . '/' . preg_replace( '/[^a-z0-9]/', '', (string) $r['uid'] );
 		if ( is_dir( $dir ) ) {
 			foreach ( (array) glob( $dir . '/index.php' ) as $left ) {

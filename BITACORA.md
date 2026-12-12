@@ -1,5 +1,28 @@
 # Bitácora
 
+## 12-dic-2026 · Portal 1.6.0 + Hub 1.5.0 (resultado con informe y proteína 3D)
+**Qué:**
+- **Hub:**
+  - `class-mh-protein.php`: `parse` (una línea por variante), `resolve` (genes_uniprot.json del analizador y, si no, la búsqueda de UniProt), `fetch` (API de predicción y PDB, que guarda solo ATOM/TER), `build` (reutiliza, une las proteínas duplicadas por UniProt y borra las que se quitaron) y `public_list`.
+  - `do_report` admite actualizar sin PDF nuevo; el campo está en `Magen_Hub_Admin::protein_field()`, en los dos paneles.
+  - `push_status` lleva `proteins`, y la ruta firmada `/structure/{uid}/{i}` la atiende `serve_structure`.
+- **Portal:**
+  - `sync_proteins` / `pull_file` en la API (502 si falla, para que el hub reintente).
+  - Enlaces `report_view` (PDF inline, mismo origen) y `structure` (texto, no-store, exige la cabecera X-Magen-Viewer).
+  - `Magen_Portal_Front::result()` con `?resultado=ID`, `assets/result.js` y estilos `.mp-v3d`/`.mp-res`.
+  - 3Dmol en `assets/vendor/3dmol/`, con LICENSE y CREDITS.
+  - Ajuste `structure_credit`.
+  - Limpieza de estructuras en `class-mp-accounts.php` y `class-mh-clients.php`.
+  - 26 textos nuevos en `i18n_portal.py`.
+**Por qué:** muo (12-dic) quería que el cliente, al pulsar su resultado, abra una página con el informe para descargar y la proteína en 3D solo para ver. El crédito, «sumamente pequeño, casi imperceptible», a petición suya.
+**Probado (~/mgenv, hub → portal reales):**
+- Con «TP53 p.R175H / TP53 p.R273C / PIK3CA p.H1047R» el hub envía 2 proteínas y el portal las descarga.
+- La página de resultado en es y he, en escritorio y móvil, muestra TP53 de 393 aminoácidos con sus 2 marcas, la pestaña PIK3CA, el zoom a la variante, el PDF inline y el crédito.
+- El enlace directo a la estructura da 403. No hay errores de consola.
+- Al actualizar sin PDF con «TP53 p.R248Q / BRCA1», TP53 se reutiliza, BRCA1 es nueva y PIK3CA se borra.
+- Un gen inexistente produce un aviso.
+**Archivos:** `magen-hub/includes/class-mh-protein.php` (nuevo), `class-mh-admin.php`, `class-mh-console.php`, `class-mh-api.php`, `class-mh-clients.php`, `assets/console.css`, `assets/hub-admin.css`, `magen-hub.php`; `magen-portal/includes/class-mp-front.php`, `class-mp-api.php`, `class-mp-storage.php`, `class-mp-accounts.php`, `class-mp-admin.php`, `i18n/*`, `assets/result.js` (nuevo), `assets/portal.css`, `assets/vendor/3dmol/` (nuevo), `assets/vendor/CREDITS.txt`, `magen-portal.php`; `herramientas/i18n_portal.py`.
+
 ## 12-dic-2026 · Portal 1.5.6 + Hub 1.4.6 + Admin 1.0.2 (sin WordPress a la vista)
 **Qué:** en `class-magen-brand.php`, compartido:
 - `panel_icons()`: los paneles propios siempre imprimen el icono (el del sitio o el M). La causa del fallo era que `has_site_icon()` siempre es verdadero, porque el filtro de icono ya devuelve uno, así que `head_links()` no imprimía nada en esos paneles.

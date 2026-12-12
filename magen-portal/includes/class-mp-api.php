@@ -144,6 +144,17 @@ class Magen_Portal_API {
 			$data['report'] = $file;
 			Magen_Portal_DB::audit( 'report_received', $r['id'], $file['name'] );
 		}
+		// 3D structures of the report (MAGEN Hub 1.5.0+): pulled one by one, kept when the fingerprint is the same.
+		if ( isset( $p['proteins'] ) && is_array( $p['proteins'] ) && ( ! empty( $data['report'] ) || ! empty( $r['report']['path'] ) ) ) {
+			$rep  = ! empty( $data['report'] ) ? $data['report'] : $r['report'];
+			$prot = self::sync_proteins( $r, (array) $p['proteins'], isset( $r['report']['proteins'] ) ? (array) $r['report']['proteins'] : array() );
+			if ( is_wp_error( $prot ) ) {
+				Magen_Portal_DB::audit( 'structure_pull_failed', $r['id'], $prot->get_error_message() );
+				return new WP_Error( 'structure_pull', 'No se pudo descargar la estructura 3D del hub: ' . $prot->get_error_message(), array( 'status' => 502 ) );
+			}
+			$rep['proteins'] = $prot;
+			$data['report']  = $rep;
+		}
 		$changed = $status !== $r['status'] || ! empty( $data['report'] ) || $data['reason'] !== (string) $r['reason'];
 		Magen_Portal_DB::update( $r['id'], $data );
 		if ( $changed ) {
@@ -152,6 +163,78 @@ class Magen_Portal_API {
 			Magen_Portal_Mail::status_changed( Magen_Portal_DB::get( $r['id'] ) );
 		}
 		return array( 'ok' => true );
+	}
+
+	/** Bring the report's 3D structures in line with the hub's list. */
+	private static function sync_proteins( $r, $list, $old ) {
+		$keep = array();
+		foreach ( $old as $o ) {
+			$keep[ $o['sha256'] ] = $o;
+		}
+		$out = array();
+		foreach ( array_slice( $list, 0, 6 ) as $it ) {
+			$sha = strtolower( (string) ( isset( $it['sha256'] ) ? $it['sha256'] : '' ) );
+			if ( ! preg_match( '/^[a-f0-9]{64}$/', $sha ) ) {
+				continue;
+			}
+			$marks = array();
+			foreach ( (array) ( isset( $it['marks'] ) ? $it['marks'] : array() ) as $m ) {
+				$marks[] = array( 'res' => absint( $m['res'] ), 'label' => sanitize_text_field( (string) $m['label'] ) );
+			}
+			$meta = array(
+				'uniprot' => sanitize_text_field( (string) $it['uniprot'] ),
+				'gene'    => sanitize_text_field( (string) $it['gene'] ),
+				'name'    => sanitize_text_field( (string) $it['name'] ),
+				'length'  => absint( $it['length'] ),
+				'plddt'   => null === $it['plddt'] ? null : (float) $it['plddt'],
+				'marks'   => array_slice( $marks, 0, 12 ),
+			);
+			if ( isset( $keep[ $sha ] ) && is_file( Magen_Portal_Storage::abs( $keep[ $sha ]['path'] ) ) ) {
+				$out[] = array_merge( $keep[ $sha ], $meta );
+				unset( $keep[ $sha ] );
+				continue;
+			}
+			$file = self::pull_file( $r, '/magen-hub/v1/structure/' . $r['uid'] . '/' . absint( $it['i'] ), $sha, 'ATOM' );
+			if ( is_wp_error( $file ) ) {
+				foreach ( $out as $o ) { // Do not leave half a set behind: the hub will send it again.
+					if ( empty( $keep[ $o['sha256'] ] ) ) {
+						Magen_Portal_Storage::delete_file( $o['path'] );
+					}
+				}
+				return $file;
+			}
+			$out[] = array_merge( $meta, $file );
+		}
+		foreach ( $keep as $o ) {
+			Magen_Portal_Storage::delete_file( $o['path'] );
+		}
+		return $out;
+	}
+
+	/** Signed GET from the hub, streamed to the private folder, checked by prefix and fingerprint. */
+	private static function pull_file( $r, $route, $sha256, $prefix ) {
+		$s   = Magen_Portal::settings();
+		$dir = Magen_Portal_Storage::dir() . '/' . preg_replace( '/[^a-z0-9]/', '', $r['uid'] );
+		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
+			return new WP_Error( 'dir', 'No se pudo preparar la carpeta privada.' );
+		}
+		$dest = $dir . '/' . strtolower( wp_generate_password( 16, false, false ) ) . '.bin';
+		$res  = wp_remote_get( add_query_arg( 'rest_route', $route, trailingslashit( $s['hub_url'] ) ), array(
+			'timeout'  => 120,
+			'stream'   => true,
+			'filename' => $dest,
+			'headers'  => Magen_Portal_Signer::headers( $s['shared_secret'], 'GET', $route, '' ),
+		) );
+		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+			@unlink( $dest );
+			return is_wp_error( $res ) ? $res : new WP_Error( 'http', 'HTTP ' . (int) wp_remote_retrieve_response_code( $res ) );
+		}
+		if ( $prefix !== (string) @file_get_contents( $dest, false, null, 0, strlen( $prefix ) ) || ! hash_equals( $sha256, hash_file( 'sha256', $dest ) ) ) {
+			@unlink( $dest );
+			return new WP_Error( 'hash', 'El archivo llegó incompleto o dañado.' );
+		}
+		@chmod( $dest, 0640 );
+		return array( 'sha256' => $sha256, 'size' => filesize( $dest ), 'path' => Magen_Portal_Storage::rel( $dest ), 'at' => time() );
 	}
 
 	/** Download the final report from the hub (signed, streamed to the private folder) and check it. */

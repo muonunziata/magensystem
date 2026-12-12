@@ -1,5 +1,20 @@
 # Cambios
 
+## MAGEN Portal 1.6.0 + MAGEN Hub 1.5.0 (12-dic-2026)
+- **Página «Ver resultado» para el cliente.** Cuando su caso está listo, el cliente pulsa «Ver resultado» y llega a una página que tiene:
+  - un encabezado con el código del caso y el botón **Descargar informe (PDF)**;
+  - el visor **«Tu proteína en 3D»**, donde puede girar, acercar, centrar, ponerlo a pantalla completa y activar el giro automático. Las variantes del informe aparecen marcadas en rojo con su etiqueta; al pulsar una, el visor se acerca a ella. Puede colorear por confianza del modelo (con leyenda) o con los colores de Magen, y hay pestañas cuando hay varias proteínas;
+  - la vista previa del PDF.
+- **El 3D es solo para ver.** No hay botón ni enlace de descarga. La estructura solo la recibe el visor de la página, con la sesión del dueño del caso y con un enlace firmado que caduca. Si se abre el enlace directamente, responde «solo se puede ver en la página de resultado», y en el visor no hay menú contextual. Tiene un límite: el navegador del cliente recibe los átomos para dibujarlos.
+- **En el hub (los dos paneles)**, junto al PDF, va el campo «Proteínas en 3D para el cliente», con una variante por línea («TP53 p.R175H», «P04637 175»).
+  - El hub busca el código UniProt: primero en la tabla del analizador NGS y, si no lo encuentra, en UniProt.
+  - Descarga la estructura predicha y guarda solo los átomos.
+  - Admite hasta 6 proteínas y 12 marcas por proteína.
+  - Se puede actualizar sin subir otro PDF.
+- **El portal descarga las estructuras igual que el informe**: con un GET firmado a `/magen-hub/v1/structure/{uid}/{i}`, comprobando la huella, y reutiliza las que no cambiaron. Al eliminar o anonimizar un cliente se borran también las estructuras.
+- **Crédito de la estructura**: una línea diminuta bajo el visor, «AlphaFold DB (EMBL-EBI) · CC BY 4.0», que exige la licencia. Se edita en MAGEN Portal → Ajustes → Página de resultado. Pedido de muo: «sumamente pequeño, casi imperceptible».
+- **Visor**: 3Dmol.js 2.5.5 (BSD-3), incluido en el plugin, sin CDN; solo se carga en la página de resultado. Textos en en/fr/he.
+
 ## MAGEN Portal 1.5.6 + MAGEN Hub 1.4.6 + MAGEN Admin 1.0.2 (12-dic-2026)
 - **Pestaña con el icono de Magen en los paneles** /administracion/ y /hub/. Antes, si el sitio tenía icono propio, estos paneles no indicaban ninguno y el navegador mostraba el de WordPress. Además, /favicon.ico devuelve el icono M cuando el sitio no tiene uno propio.
 - **El escritorio de WordPress ya no existe**: wp-admin abre una pantalla **Inicio** de Magen Fold con saludo, logo y accesos (MAGEN Admin o MAGEN Hub, Portal de clientes, Páginas, MAGEN Mail, Seguridad, Usuarios y Ver el sitio), cada uno según los permisos de la cuenta. En el menú lateral, «Dashboard» pasa a llamarse «Inicio» y lleva el icono M.

@@ -572,6 +572,8 @@ class Magen_Portal_Front {
 		}
 		if ( isset( $_GET['nueva'] ) && ! Magen_Portal_Accounts::is_pending( get_current_user_id() ) ) { // phpcs:ignore
 			$out .= self::new_request_form();
+		} elseif ( isset( $_GET['resultado'] ) ) { // phpcs:ignore
+			$out .= self::result( absint( $_GET['resultado'] ) ); // phpcs:ignore
 		} elseif ( isset( $_GET['solicitud'] ) ) { // phpcs:ignore
 			$out .= self::detail( absint( $_GET['solicitud'] ) ); // phpcs:ignore
 		} else {
@@ -642,6 +644,10 @@ class Magen_Portal_Front {
 			'phone'  => '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
 			'id'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4M14 14h4"/>',
 			'eye'    => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+			'download' => '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+			'rotate' => '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
+			'target' => '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+			'expand' => '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 		);
 		return '<svg class="mp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ( isset( $p[ $name ] ) ? $p[ $name ] : '' ) . '</svg>';
 	}
@@ -755,7 +761,7 @@ class Magen_Portal_Front {
 							<td data-l="Estudio"><?php echo esc_html( $r['study_label'] ); ?></td>
 							<td data-l="Fecha"><?php echo esc_html( self::date( $r['created'] ) ); ?></td>
 							<td data-l="Estado"><?php echo self::badge( $r['status'] ); // phpcs:ignore ?></td>
-							<td><a class="mp-link" href="<?php echo esc_url( Magen_Portal::portal_url( array( 'solicitud' => $r['id'] ) ) ); ?>"><?php echo 'listo' === $r['status'] ? 'Ver informe' : ( 'pago_rechazado' === $r['status'] ? 'Subir comprobante' : 'Ver' ); ?></a></td>
+							<td><?php $done = 'listo' === $r['status'] && ! empty( $r['report']['path'] ); ?><a class="mp-link<?php echo $done ? ' mp-link-result' : ''; ?>" href="<?php echo esc_url( Magen_Portal::portal_url( $done ? array( 'resultado' => $r['id'] ) : array( 'solicitud' => $r['id'] ) ) ); ?>"><?php echo $done ? 'Ver resultado' : ( 'pago_rechazado' === $r['status'] ? 'Subir comprobante' : 'Ver' ); ?></a></td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>
@@ -859,6 +865,98 @@ class Magen_Portal_Front {
 		return ob_get_clean();
 	}
 
+	/** Result page: the report (preview + download) and the 3D protein, view only (pedido de muo, 12-dic). */
+	private static function result( $id ) {
+		$r    = Magen_Portal_DB::get( $id );
+		$back = '<p><a class="mp-link" href="' . esc_url( Magen_Portal::portal_url() ) . '">← Volver a mis solicitudes</a></p>';
+		if ( ! $r || (int) $r['user_id'] !== get_current_user_id() ) {
+			return $back . '<div class="mp-notice mp-error">Solicitud no encontrada.</div>';
+		}
+		if ( 'listo' !== $r['status'] || empty( $r['report']['path'] ) ) {
+			return self::detail( $id );
+		}
+		Magen_Portal_DB::audit( 'view_result', $r['id'] );
+		$prot = isset( $r['report']['proteins'] ) ? array_values( (array) $r['report']['proteins'] ) : array();
+		$list = array();
+		foreach ( $prot as $i => $p ) {
+			$list[] = array(
+				'gene'   => $p['gene'] ? $p['gene'] : $p['uniprot'],
+				'name'   => $p['name'],
+				'len'    => (int) $p['length'],
+				'plddt'  => $p['plddt'],
+				'marks'  => $p['marks'],
+				'src'    => Magen_Portal_Storage::link( $r['id'], 'structure', (string) $i ),
+			);
+		}
+		if ( $list ) {
+			wp_enqueue_script( 'magen-3dmol', MAGEN_PORTAL_URL . 'assets/vendor/3dmol/3Dmol-min.js', array(), '2.5.5', true );
+			wp_enqueue_script( 'magen-portal-result', MAGEN_PORTAL_URL . 'assets/result.js', array( 'magen-3dmol' ), MAGEN_PORTAL_VERSION, true );
+		}
+		$dl   = Magen_Portal_Storage::link( $r['id'], 'report' );
+		$view = Magen_Portal_Storage::link( $r['id'], 'report_view' );
+		ob_start();
+		echo $back; // phpcs:ignore
+		?>
+		<div class="mp-result">
+			<div class="mp-res-hero">
+				<div class="mp-res-hero-txt">
+					<span class="mp-res-kicker">Resultado de tu análisis</span>
+					<h2><?php echo esc_html( $r['code'] ); ?></h2>
+					<p><?php echo esc_html( $r['study_label'] ); ?> · <?php echo esc_html( self::date( ! empty( $r['report']['at'] ) ? gmdate( 'Y-m-d H:i:s', (int) $r['report']['at'] ) : $r['updated'] ) ); ?></p>
+				</div>
+				<a class="mp-btn mp-res-dl" href="<?php echo esc_url( $dl ); ?>"><?php echo self::icon( 'download' ); // phpcs:ignore ?><span>Descargar informe (PDF)</span></a>
+			</div>
+
+			<?php if ( $list ) : ?>
+			<div class="mp-card mp-v3d" data-mp-v3d="<?php echo esc_attr( wp_json_encode( $list ) ); ?>">
+				<div class="mp-v3d-head">
+					<div><h3>Tu proteína en 3D</h3><p class="mp-small">Gira con el ratón o el dedo, acerca con la rueda o pellizcando. Las variantes de tu informe aparecen marcadas en rojo.</p></div>
+					<?php if ( count( $list ) > 1 ) : ?>
+					<div class="mp-v3d-tabs" role="tablist">
+						<?php foreach ( $list as $i => $p ) : ?><button type="button" role="tab" class="mp-v3d-tab<?php echo 0 === $i ? ' is-on' : ''; ?>" data-i="<?php echo (int) $i; ?>"><?php echo esc_html( $p['gene'] ); ?></button><?php endforeach; ?>
+					</div>
+					<?php endif; ?>
+				</div>
+				<div class="mp-v3d-body">
+					<div class="mp-v3d-stage">
+						<div class="mp-v3d-gl" aria-label="Estructura 3D de la proteína"></div>
+						<div class="mp-v3d-load"><span class="mp-v3d-spin"></span><span>Cargando la estructura…</span></div>
+						<div class="mp-v3d-err" hidden>No se pudo cargar la estructura. Recarga la página para intentarlo de nuevo.</div>
+						<div class="mp-v3d-tools">
+							<button type="button" data-act="spin" title="Girar sola" aria-label="Girar sola"><?php echo self::icon( 'rotate' ); // phpcs:ignore ?></button>
+							<button type="button" data-act="reset" title="Centrar" aria-label="Centrar"><?php echo self::icon( 'target' ); // phpcs:ignore ?></button>
+							<button type="button" data-act="full" title="Pantalla completa" aria-label="Pantalla completa"><?php echo self::icon( 'expand' ); // phpcs:ignore ?></button>
+						</div>
+					</div>
+					<aside class="mp-v3d-side">
+						<div class="mp-v3d-name"><b class="mp-v3d-gene"></b><span class="mp-v3d-full"></span><small class="mp-v3d-len"></small></div>
+						<div class="mp-v3d-marks"></div>
+						<div class="mp-v3d-color">
+							<span>Color</span>
+							<button type="button" class="is-on" data-color="conf">Confianza</button>
+							<button type="button" data-color="chain">Magen</button>
+						</div>
+						<div class="mp-v3d-legend" data-for="conf">
+							<span><i style="background:#0053d6"></i>Muy alta</span><span><i style="background:#65cbf3"></i>Alta</span><span><i style="background:#ffdb13"></i>Baja</span><span><i style="background:#ff7d45"></i>Muy baja</span>
+						</div>
+						<span class="mp-v3d-t" hidden><i data-k="aa">aminoácidos</i><i data-k="pos">Posición</i><i data-k="none">Esta proteína no tiene una variante marcada en tu informe.</i><i data-k="conf">Confianza media del modelo</i></span>
+						<p class="mp-small mp-v3d-note">Modelo predicho de la proteína completa. La interpretación clínica está en tu informe.</p>
+					</aside>
+				</div>
+				<?php $credit = trim( (string) Magen_Portal::setting( 'structure_credit' ) ); ?>
+				<?php if ( '' !== $credit ) : ?><p class="mp-v3d-credit" translate="no"><?php echo esc_html( $credit ); ?></p><?php endif; ?>
+			</div>
+			<?php endif; ?>
+
+			<div class="mp-card mp-res-pdf">
+				<div class="mp-v3d-head"><div><h3>Tu informe</h3><p class="mp-small"><?php echo esc_html( $r['report']['name'] ); ?> · <?php echo esc_html( size_format( $r['report']['size'] ) ); ?></p></div><a class="mp-btn mp-btn-sec" href="<?php echo esc_url( $dl ); ?>">Descargar</a></div>
+				<iframe class="mp-res-frame" src="<?php echo esc_url( $view ); ?>#view=FitH" title="Informe" loading="lazy"></iframe>
+			</div>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
 	private static function detail( $id ) {
 		$r    = Magen_Portal_DB::get( $id );
 		$back = '<p><a class="mp-link" href="' . esc_url( Magen_Portal::portal_url() ) . '">← Volver a mis solicitudes</a></p>';
@@ -883,7 +981,7 @@ class Magen_Portal_Front {
 			<?php if ( 'listo' === $r['status'] && ! empty( $r['report']['path'] ) ) : ?>
 				<div class="mp-report">
 					<div><strong>Tu informe está listo</strong><br><span class="mp-small"><?php echo esc_html( $r['report']['name'] ); ?> · <?php echo esc_html( size_format( $r['report']['size'] ) ); ?></span></div>
-					<a class="mp-btn" href="<?php echo esc_url( Magen_Portal_Storage::link( $r['id'], 'report' ) ); ?>">Descargar informe (PDF)</a>
+					<span class="mp-report-actions"><a class="mp-btn" href="<?php echo esc_url( Magen_Portal::portal_url( array( 'resultado' => $r['id'] ) ) ); ?>">Ver resultado</a> <a class="mp-btn mp-btn-sec" href="<?php echo esc_url( Magen_Portal_Storage::link( $r['id'], 'report' ) ); ?>">Descargar informe (PDF)</a></span>
 				</div>
 			<?php elseif ( 'en_analisis' === $r['status'] ) : ?>
 				<p class="mp-notice mp-info">Tu pago está confirmado y tu estudio está en análisis. Te avisaremos por correo cuando el informe esté listo.</p>

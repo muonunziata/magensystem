@@ -93,6 +93,12 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 2. Al entrar a wp-admin verás la pantalla **Inicio** de Magen Fold en lugar del escritorio de WordPress.
 3. Si la pestaña todavía muestra el icono viejo, es la caché del navegador: recarga con Ctrl+F5 o abre la página en una ventana privada. Si el hosting tiene un archivo `favicon.ico` propio en la raíz del sitio (el administrador de archivos de GoDaddy, carpeta `public_html`), bórralo o cámbialo por el de Magen (`magen-portal/assets/brand/favicon.ico`).
 
+### Resultado con informe y proteína 3D (MAGEN Portal 1.6.0 + MAGEN Hub 1.5.0)
+1. Actualiza MAGEN Portal en magenfold.com y MAGEN Hub en el sitio del hub. Hazlo en los dos sitios: el hub nuevo envía las estructuras y el portal nuevo las recibe.
+2. En el hub, al enviar el informe de un caso, escribe en «Proteínas en 3D para el cliente» una variante por línea, por ejemplo `TP53 p.R175H`. Vale el gen o el código UniProt. El hub trae la estructura solo; el servidor del hub tiene que poder salir a internet, igual que el analizador.
+3. Para corregir las proteínas de un caso ya enviado, cambia las líneas y pulsa «Actualizar y reenviar» sin elegir PDF.
+4. El cliente ve el botón «Ver resultado» en su perfil. El crédito diminuto bajo el visor se cambia en MAGEN Portal → Ajustes → Página de resultado.
+
 ## MAGEN Mail 1.0.0 (correo profesional con DKIM propio)
 Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios externos.
 1. Actualiza MAGEN Portal (1.5.5) y MAGEN Hub (1.4.5), y sube `magen-mail.zip` en Plugins → Añadir nuevo → Subir → Activar. Al activarse crea su clave DKIM.

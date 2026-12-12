@@ -202,6 +202,10 @@ class Magen_Portal_Accounts {
 			Magen_Portal_Storage::delete_file( $rep['path'] );
 			$rep['path'] = '';
 		}
+		foreach ( (array) ( isset( $rep['proteins'] ) ? $rep['proteins'] : array() ) as $pr ) {
+			Magen_Portal_Storage::delete_file( $pr['path'] );
+		}
+		$rep['proteins'] = array();
 		$dir = trailingslashit( Magen_Portal_Storage::dir() ) . preg_replace( '/[^a-z0-9]/', '', (string) $r['uid'] );
 		if ( is_dir( $dir ) ) {
 			foreach ( (array) glob( $dir . '/*' ) as $left ) {

@@ -129,34 +129,48 @@ class Magen_Hub_Admin {
 		if ( ! in_array( $r['status'], array( 'en_analisis', 'listo' ), true ) ) {
 			self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), 'Primero hay que aprobar el pago.', false );
 		}
-		$f = isset( $_FILES['report'] ) ? $_FILES['report'] : null; // phpcs:ignore
-		if ( ! $f || ! empty( $f['error'] ) || ! is_uploaded_file( $f['tmp_name'] ) ) {
-			self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), 'Elige el PDF del informe final.', false );
+		$back = array( 'page' => 'magen-hub', 'view' => $r['id'] );
+		$f    = isset( $_FILES['report'] ) ? $_FILES['report'] : null; // phpcs:ignore
+		$has  = $f && empty( $f['error'] ) && is_uploaded_file( $f['tmp_name'] );
+		if ( ! $has && empty( $r['report']['path'] ) ) {
+			self::back( $back, 'Elige el PDF del informe final.', false );
 		}
-		$bytes = (string) file_get_contents( $f['tmp_name'] );
-		if ( 0 !== strpos( $bytes, '%PDF' ) ) {
-			self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), 'El informe tiene que ser un PDF.', false );
+		if ( $has ) {
+			$bytes = (string) file_get_contents( $f['tmp_name'] );
+			if ( 0 !== strpos( $bytes, '%PDF' ) ) {
+				self::back( $back, 'El informe tiene que ser un PDF.', false );
+			}
+			if ( strlen( $bytes ) > 40 * MB_IN_BYTES ) {
+				self::back( $back, 'El PDF supera 40 MB.', false );
+			}
+			$name = sanitize_file_name( wp_basename( $f['name'] ) );
+			if ( 'pdf' !== Magen_Hub_Storage::ext_of( $name ) ) {
+				$name .= '.pdf';
+			}
+			$file = Magen_Hub_Storage::store_bytes( $bytes, $name, $r['uid'] );
+			if ( is_wp_error( $file ) ) {
+				self::back( $back, $file->get_error_message(), false );
+			}
+			if ( ! empty( $r['report']['path'] ) ) {
+				Magen_Hub_Storage::delete_file( $r['report']['path'] );
+			}
+			$file['by'] = get_current_user_id();
+		} else {
+			$file = $r['report'];
 		}
-		if ( strlen( $bytes ) > 40 * MB_IN_BYTES ) {
-			self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), 'El PDF supera 40 MB.', false );
-		}
-		$name = sanitize_file_name( wp_basename( $f['name'] ) );
-		if ( 'pdf' !== Magen_Hub_Storage::ext_of( $name ) ) {
-			$name .= '.pdf';
-		}
-		$file = Magen_Hub_Storage::store_bytes( $bytes, $name, $r['uid'] );
-		if ( is_wp_error( $file ) ) {
-			self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), $file->get_error_message(), false );
-		}
-		if ( ! empty( $r['report']['path'] ) ) {
-			Magen_Hub_Storage::delete_file( $r['report']['path'] );
-		}
-		$file['by'] = get_current_user_id();
+		// 3D structures for the client's result page (one variant per line).
+		$lines            = isset( $_POST['proteins'] ) ? sanitize_textarea_field( wp_unslash( $_POST['proteins'] ) ) : ''; // phpcs:ignore
+		list( $prot, $warn ) = Magen_Hub_Protein::build( $r, $lines );
+		$file['proteins'] = $prot;
 		Magen_Hub_DB::update( $r['id'], array( 'report' => $file ) );
-		Magen_Hub_DB::set_status( $r['id'], 'listo', 'Informe enviado: ' . $file['name'] );
-		Magen_Hub_DB::audit( 'report_sent', $r['id'], $file['name'] . ' · ' . substr( $file['sha256'], 0, 16 ) );
+		Magen_Hub_DB::set_status( $r['id'], 'listo', ( $has ? 'Informe enviado: ' : 'Informe actualizado: ' ) . $file['name'] . ( $prot ? ' · 3D: ' . implode( ', ', wp_list_pluck( $prot, 'gene' ) ) : '' ) );
+		Magen_Hub_DB::audit( 'report_sent', $r['id'], $file['name'] . ' · ' . substr( $file['sha256'], 0, 16 ) . ( $prot ? ' · ' . count( $prot ) . ' estructura(s)' : '' ) );
 		Magen_Hub_API::push_status( Magen_Hub_DB::get( $r['id'] ), true );
-		self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), 'Informe enviado. Aparecerá en el perfil del cliente (si el portal no responde, se reintenta solo).' );
+		$msg = 'Informe enviado' . ( $prot ? ' con ' . count( $prot ) . ' proteína(s) en 3D' : '' ) . '. Aparecerá en el perfil del cliente (si el portal no responde, se reintenta solo).';
+		if ( $warn ) {
+			$msg .= ' Ojo: ' . implode( ' ', $warn );
+		}
+		self::back( $back, $msg, ! $warn );
 	}
 
 	public static function do_pull() {
@@ -314,6 +328,12 @@ class Magen_Hub_Admin {
 		<?php
 	}
 
+	/** One variant per line → 3D structures on the client's result page. */
+	public static function protein_field( $r, $cls = '' ) {
+		return '<label class="mh-prot ' . esc_attr( $cls ) . '"><b>Proteínas en 3D para el cliente</b> <span class="mh-muted">(opcional, una variante por línea: gen o UniProt y cambio, p. ej. «TP53 p.R175H» o «P04637 175»)</span>'
+			. '<textarea name="proteins" rows="3" spellcheck="false" placeholder="TP53 p.R175H&#10;PIK3CA p.H1047R">' . esc_textarea( Magen_Hub_Protein::lines( $r ) ) . '</textarea></label>';
+	}
+
 	private static function action_form( $action, $r, $inner, $confirm = '', $multipart = false ) {
 		$html = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"' . ( $multipart ? ' enctype="multipart/form-data"' : '' ) . ( $confirm ? ' data-mh-confirm="' . esc_attr( $confirm ) . '"' : '' ) . '>'
 			. '<input type="hidden" name="action" value="' . esc_attr( $action ) . '"><input type="hidden" name="request_id" value="' . (int) $r['id'] . '">'
@@ -458,7 +478,7 @@ class Magen_Hub_Admin {
 						<p>Enviado: <a href="<?php echo esc_url( Magen_Hub_Storage::admin_url( $r['id'], 'report' ) ); ?>"><?php echo esc_html( $r['report']['name'] ); ?></a> <span class="mh-muted">(<?php echo esc_html( size_format( (int) $r['report']['size'] ) . ' · ' . wp_date( 'd/m/Y H:i', (int) $r['report']['at'] ) ); ?>)</span></p>
 					<?php endif; ?>
 					<?php if ( $approved ) : ?>
-						<?php echo self::action_form( 'magen_hub_report', $r, '<p><input type="file" name="report" accept="application/pdf,.pdf" required></p><button class="button button-primary button-hero">' . ( empty( $r['report']['path'] ) ? 'Enviar informe' : 'Reemplazar y reenviar informe' ) . '</button><p class="mh-muted">El PDF aparece en el perfil del cliente y se le avisa por correo.</p>', 'Se enviará el informe al cliente. ¿Continuar?', true ); // phpcs:ignore ?>
+						<?php echo self::action_form( 'magen_hub_report', $r, '<p><input type="file" name="report" accept="application/pdf,.pdf"' . ( empty( $r['report']['path'] ) ? ' required' : '' ) . '></p>' . self::protein_field( $r ) . '<button class="button button-primary button-hero">' . ( empty( $r['report']['path'] ) ? 'Enviar informe' : 'Actualizar y reenviar' ) . '</button><p class="mh-muted">El PDF y las proteínas en 3D aparecen en la página de resultado del cliente y se le avisa por correo.' . ( empty( $r['report']['path'] ) ? '' : ' Sin PDF nuevo se conserva el anterior.' ) . '</p>', 'Se enviará el informe al cliente. ¿Continuar?', true ); // phpcs:ignore ?>
 					<?php else : ?>
 						<p><button class="button button-hero" disabled>Enviar informe</button></p><p class="mh-muted">Disponible cuando el pago esté aprobado.</p>
 					<?php endif; ?>
