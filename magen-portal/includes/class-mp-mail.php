@@ -63,22 +63,45 @@ class Magen_Portal_Mail {
 		self::send( $user->user_email, $subject, $html );
 	}
 
+	/** Branded HTML email (table layout and inline styles, for Gmail, Outlook and phones). */
 	public static function wrap( $inner ) {
-		$site    = esc_html( get_bloginfo( 'name' ) );
+		$t       = array( 'Magen_Portal_I18n', 't' );
 		$support = (string) Magen_Portal::setting( 'support_text' );
-		return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1c2533;line-height:1.5">'
-			. '<div style="border-bottom:3px solid #14a37f;padding:12px 0;margin-bottom:16px;font-weight:bold;color:#0b3a75;font-size:18px">' . $site . '</div>'
-			. $inner
-			. ( $support ? '<p style="color:#5b6575;font-size:13px">' . esc_html( $support ) . '</p>' : '' )
-			. '<p style="color:#8a93a3;font-size:12px">Este correo es automático. Por privacidad no incluye resultados ni archivos.</p></div>';
+		$logo    = MAGEN_PORTAL_URL . 'assets/brand/magen-fold-logo-email.png';
+		$home    = home_url( '/' );
+		$host    = wp_parse_url( $home, PHP_URL_HOST );
+		// Buttons inside $inner use the old dark blue: bring them to the brand colour.
+		$inner = str_replace( 'background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;', 'background:#2A6698;background-image:linear-gradient(90deg,#2A6698,#3CA297);color:#ffffff;padding:13px 26px;border-radius:10px;font-weight:bold;', $inner );
+		return '<!doctype html><html><body style="margin:0;padding:0;background:#eef3f8">'
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f8;padding:28px 12px"><tr><td align="center">'
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(11,37,69,.08)">'
+			. '<tr><td style="height:5px;background:#2A6698;background-image:linear-gradient(90deg,#2A6698,#3CA297);font-size:0;line-height:0">&nbsp;</td></tr>'
+			. '<tr><td align="center" style="padding:26px 24px 6px"><a href="' . esc_url( $home ) . '"><img src="' . esc_url( $logo ) . '" width="110" alt="Magen Fold" style="display:block;border:0;width:110px;height:auto"></a></td></tr>'
+			. '<tr><td style="padding:12px 34px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1c2533">' . $inner
+			. ( $support ? '<p style="color:#5b6575;font-size:13px">' . esc_html( $support ) . '</p>' : '' ) . '</td></tr>'
+			. '<tr><td style="padding:16px 34px 22px;background:#f6f9fc;border-top:1px solid #e3eaf2;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#8a93a3;text-align:center">'
+			. esc_html( call_user_func( $t, 'Este correo es automático. Por privacidad no incluye resultados ni archivos.' ) ) . '<br>'
+			. '<a href="' . esc_url( $home ) . '" style="color:#2A6698;text-decoration:none;font-weight:bold">Magen Fold</a> · ' . esc_html( (string) $host )
+			. '</td></tr></table></td></tr></table></body></html>';
+	}
+
+	/** Sender: the portal settings, otherwise "Magen Fold" <no-reply@(site domain)>. Never WordPress. */
+	public static function sender() {
+		$name = trim( wp_specialchars_decode( (string) Magen_Portal::setting( 'mail_from_name' ) ) );
+		if ( '' === $name || 'WordPress' === $name ) {
+			$name = 'Magen Fold';
+		}
+		$from = (string) Magen_Portal::setting( 'mail_from' );
+		if ( ! is_email( $from ) ) {
+			$host = preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+			$from = 'no-reply@' . $host;
+		}
+		return array( $name, $from );
 	}
 
 	public static function send( $to, $subject, $html ) {
-		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
-		$from    = (string) Magen_Portal::setting( 'mail_from' );
-		if ( is_email( $from ) ) {
-			$headers[] = 'From: ' . wp_specialchars_decode( (string) Magen_Portal::setting( 'mail_from_name' ) ) . ' <' . $from . '>';
-		}
+		list( $name, $from ) = self::sender();
+		$headers = array( 'Content-Type: text/html; charset=UTF-8', 'From: ' . $name . ' <' . $from . '>' );
 		return wp_mail( $to, $subject, $html, $headers );
 	}
 }

@@ -114,11 +114,21 @@ class Magen_Brand {
 	}
 
 	public static function mail_name( $name ) {
-		return ( '' === trim( (string) $name ) || 'WordPress' === $name ) ? self::NAME : $name;
+		if ( '' !== trim( (string) $name ) && 'WordPress' !== $name ) {
+			return $name;
+		}
+		return class_exists( 'Magen_Portal_Mail' ) ? Magen_Portal_Mail::sender()[0] : self::NAME;
 	}
 
+	/** WordPress's default sender (wordpress@…) becomes the portal's sender or no-reply@ the site's own domain. */
 	public static function mail_from( $from ) {
-		return 0 === stripos( (string) $from, 'wordpress@' ) ? 'no-responder@' . substr( $from, 10 ) : $from;
+		if ( '' !== (string) $from && 0 !== stripos( (string) $from, 'wordpress@' ) ) {
+			return $from;
+		}
+		if ( class_exists( 'Magen_Portal_Mail' ) ) {
+			return Magen_Portal_Mail::sender()[1];
+		}
+		return 'no-reply@' . preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 	}
 
 	/** Operational hub: a visitor without a session sees only the Magen sign-in, never the WordPress theme. */

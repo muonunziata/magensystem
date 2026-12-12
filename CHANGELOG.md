@@ -1,5 +1,9 @@
 # Cambios
 
+## MAGEN Portal 1.5.2 + MAGEN Hub 1.4.2 (12-dic-2026)
+- Los correos salen de Magen Fold, no de WordPress (pedido de muo): remitente «Magen Fold» <no-reply@(dominio del sitio)>, por ejemplo no-reply@magenfold.com, o el que se ponga en MAGEN Portal → Ajustes. Vale para todos los correos del sitio: confirmación de registro, avisos de solicitudes, contraseñas y alertas. Antes, si el campo del remitente estaba vacío, WordPress ponía «WordPress <wordpress@…>».
+- Plantilla HTML nueva con la marca: logo Magen Fold, franja azul-verde, botón en degradado y pie con el enlace al sitio. Hecha con tablas para que se vea bien en Gmail, Outlook y el móvil.
+
 ## MAGEN Portal 1.5.1 + MAGEN Hub 1.4.1 + MAGEN Admin 1.0.1 (12-dic-2026)
 - Marca Magen Fold en lugar de WordPress en los dos sitios (pedido de muo): la página de acceso, el segundo paso y la recuperación de contraseña llevan el logo Magen Fold, fondo azul noche con retícula y botón en degradado azul-verde, sin selector de idioma de WordPress. El icono de la pestaña es la «M» de Magen cuando el sitio no tiene uno propio (nunca la «W»). Los títulos dicen «· Magen Fold». En wp-admin se quitan el logo de WordPress de la barra, el texto y la versión del pie, y el panel de noticias de WordPress. Los correos del sitio salen como «Magen Fold» (no «WordPress <wordpress@…>»). Los paneles /administracion/ y /hub/ llevan el escudo y el icono Magen, y ya no nombran WordPress. El hub escondido manda a cualquier visitante sin sesión a la página de acceso, así nunca se ve el tema de WordPress.
 

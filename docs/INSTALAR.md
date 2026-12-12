@@ -68,3 +68,13 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 1. Sube los tres zips con «Reemplazar el actual» (portal y admin en magenfold.com, hub en el sitio del analizador). No se pierden datos.
 2. Vacía la caché del sitio y del navegador: el icono de la pestaña a veces tarda en cambiar porque el navegador lo guarda.
 3. Si quieres otro icono, ponlo en Ajustes → Generales → Icono del sitio: el tuyo tiene prioridad sobre la «M».
+
+### Correos de Magen Fold (MAGEN Portal 1.5.2 + MAGEN Hub 1.4.2)
+1. Reemplaza los dos plugins. Desde ya los correos salen como **Magen Fold <no-reply@magenfold.com>**. Para usar otra dirección (por ejemplo info@magenfold.com): MAGEN Portal → Ajustes → Correo del remitente.
+2. **Para que no lleguen a spam** (recomendado de verdad):
+   - Lo mejor es instalar un plugin SMTP gratuito (FluentSMTP o WP Mail SMTP) y conectarlo a un buzón real de tu dominio: crea en el hosting una cuenta como no-reply@magenfold.com y pon sus datos SMTP en el plugin. El remitente del plugin debe ser la misma dirección.
+   - En el DNS de magenfold.com (en el panel del hosting o de Cloudflare) revisa estos registros:
+     - **SPF** (TXT): que incluya tu hosting, por ejemplo `v=spf1 include:(el de tu hosting) ~all`.
+     - **DKIM**: actívalo en el panel de correo del hosting; él te da el registro.
+     - **DMARC** (TXT en `_dmarc`): `v=DMARC1; p=none; rua=mailto:(tu correo)`.
+   - Prueba enviando un correo a mail-tester.com: debería sacar 9/10 o más.

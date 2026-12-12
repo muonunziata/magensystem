@@ -1,5 +1,11 @@
 # Bitácora
 
+## 12-dic-2026 · Correos de Magen Fold (Portal 1.5.2, Hub 1.4.2)
+**Qué:** `Magen_Portal_Mail::sender()` (ajustes o «Magen Fold» <no-reply@dominio>), `send()` siempre con From, `wrap()` con plantilla de tablas y logo PNG (`assets/brand/magen-fold-logo-email.png`). `Magen_Brand::mail_from/mail_name` usan ese remitente para todos los wp_mail (también los de WordPress).
+**Por qué:** muo (12-dic): «el correo de confirmación que envía es de WordPress, no quiero que sea de WordPress sino de la página de magenfold.com».
+**Probado:** ~/mgenv con registro de phpmailer_init. La confirmación de registro, un wp_mail de núcleo y «Password Reset» salen como «Magen Fold <no-reply@magenfold.com>». La plantilla se revisó en el navegador.
+**Archivos:** `magen-portal/includes/class-mp-mail.php`, `class-mp-admin.php`, `class-magen-brand.php` (portal y hub), `assets/brand/magen-fold-logo-email.png`, `magen-portal.php`, `magen-hub.php`.
+
 ## 12-dic-2026 · Marca Magen en lugar de WordPress (Portal 1.5.1, Hub 1.4.1, Admin 1.0.1)
 **Qué:** `class-magen-brand.php` (mismo archivo en portal y hub; `empaquetar.sh` lo compara junto con los iconos): CSS de wp-login, `login_headerurl/headertext/title`, `get_site_icon_url` y `<link rel=icon>` de reserva, `admin_title`, quita el nodo `wp-logo`, pie y versión, widgets de noticias, `wp_mail_from(_name)`, y en el hub escondido redirige a wp-login a quien no tiene sesión. Iconos en `assets/brand/` (M de magen-fold-blanco a 32/180/192/512, logo y escudo del NGS). Paneles con escudo y favicon; textos sin «WordPress».
 **Por qué:** muo (12-dic): «el login es de wp y sale en el explorador el icono de wp; quiero que tenga toda la marca de Magen, que WP no aparezca por ningún lado visualmente».
