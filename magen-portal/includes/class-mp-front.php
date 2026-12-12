@@ -1,0 +1,727 @@
+<?php
+/**
+ * Public side: registration with informed consent, login, profile with «Mis solicitudes», new request with
+ * payment proof, payment resubmission and delivered report. Clients never see wp-admin.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Magen_Portal_Front {
+
+	private static $errors = array();
+	private static $form   = '';
+
+	public static function init() {
+		add_shortcode( 'magen_portal', array( __CLASS__, 'shortcode' ) );
+		add_shortcode( 'magen_perfil', array( __CLASS__, 'shortcode' ) );
+		add_shortcode( 'magen_registro', function () {
+			return is_user_logged_in() ? self::shortcode() : self::wrap( self::auth_forms( 'registro' ) );
+		} );
+		add_shortcode( 'magen_acceso', function () {
+			return is_user_logged_in() ? self::shortcode() : self::wrap( self::auth_forms( 'acceso' ) );
+		} );
+		add_action( 'template_redirect', array( __CLASS__, 'handle_post' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_action( 'admin_init', array( __CLASS__, 'block_admin' ) );
+		add_filter( 'show_admin_bar', array( __CLASS__, 'admin_bar' ) );
+		add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 10, 3 );
+	}
+
+	/* ---------- access rules ---------- */
+
+	public static function block_admin() {
+		if ( wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		if ( Magen_Portal::is_client_only() ) {
+			wp_safe_redirect( Magen_Portal::portal_url() );
+			exit;
+		}
+	}
+
+	public static function admin_bar( $show ) {
+		return Magen_Portal::is_client_only() ? false : $show;
+	}
+
+	public static function login_redirect( $to, $requested, $user ) {
+		if ( $user instanceof WP_User && Magen_Portal::is_client_only( $user ) ) {
+			return Magen_Portal::portal_url();
+		}
+		return $to;
+	}
+
+	public static function assets() {
+		global $post;
+		if ( ! $post || ! preg_match( '/\[magen_(portal|perfil|registro|acceso)/', (string) $post->post_content ) ) {
+			return;
+		}
+		wp_enqueue_style( 'magen-portal', MAGEN_PORTAL_URL . 'assets/portal.css', array(), MAGEN_PORTAL_VERSION );
+		wp_enqueue_script( 'magen-portal', MAGEN_PORTAL_URL . 'assets/portal.js', array(), MAGEN_PORTAL_VERSION, true );
+		wp_localize_script( 'magen-portal', 'magenPortal', array(
+			'maxBytes' => self::max_bytes(),
+			'maxText'  => size_format( self::max_bytes() ),
+		) );
+		nocache_headers();
+	}
+
+	public static function max_bytes() {
+		return (int) min( wp_max_upload_size(), max( 1, (int) Magen_Portal::setting( 'max_mb' ) ) * MB_IN_BYTES );
+	}
+
+	/* ---------- POST handling (before any output) ---------- */
+
+	public static function handle_post() {
+		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST['magen_action'] ) ) { // phpcs:ignore
+			return;
+		}
+		$action      = sanitize_key( wp_unslash( $_POST['magen_action'] ) ); // phpcs:ignore
+		self::$form  = $action;
+		if ( ! isset( $_POST['_magen_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_magen_nonce'] ) ), 'magen_' . $action ) ) {
+			self::$errors[] = 'La página caducó. Recárgala e inténtalo de nuevo.';
+			return;
+		}
+		switch ( $action ) {
+			case 'login':
+				self::do_login();
+				break;
+			case 'register':
+				self::do_register();
+				break;
+			case 'new_request':
+				self::do_new_request();
+				break;
+			case 'resubmit_payment':
+				self::do_resubmit();
+				break;
+			case 'profile':
+				self::do_profile();
+				break;
+			case 'legal_accept':
+				self::do_legal_accept();
+				break;
+		}
+	}
+
+	private static function post( $k ) {
+		return isset( $_POST[ $k ] ) ? trim( sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) ) : ''; // phpcs:ignore
+	}
+
+	private static function rate_limited( $what, $max ) {
+		$key = 'magen_rl_' . $what . '_' . md5( Magen_Portal::client_ip() );
+		$n   = (int) get_transient( $key );
+		if ( $n >= $max ) {
+			return true;
+		}
+		set_transient( $key, $n + 1, HOUR_IN_SECONDS );
+		return false;
+	}
+
+	private static function do_login() {
+		if ( self::rate_limited( 'login', 20 ) ) {
+			self::$errors[] = 'Demasiados intentos. Espera unos minutos.';
+			return;
+		}
+		$user = wp_signon( array(
+			'user_login'    => self::post( 'email' ),
+			'user_password' => isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : '', // phpcs:ignore
+			'remember'      => ! empty( $_POST['remember'] ), // phpcs:ignore
+		), is_ssl() );
+		if ( is_wp_error( $user ) ) {
+			self::$errors[] = 'Correo o contraseña incorrectos.';
+			return;
+		}
+		wp_safe_redirect( Magen_Portal::portal_url() );
+		exit;
+	}
+
+	private static function do_register() {
+		if ( '' !== self::post( 'website' ) ) {
+			self::$errors[] = 'No se pudo crear la cuenta.';
+			return;
+		}
+		$first = self::post( 'first_name' );
+		$last  = self::post( 'last_name' );
+		$email = sanitize_email( self::post( 'email' ) );
+		$phone = self::post( 'phone' );
+		$doc   = self::post( 'document' );
+		$pass  = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore
+		$pass2 = isset( $_POST['password2'] ) ? (string) wp_unslash( $_POST['password2'] ) : ''; // phpcs:ignore
+		if ( '' === $first || '' === $last ) {
+			self::$errors[] = 'Escribe tu nombre y tu apellido.';
+		}
+		if ( ! is_email( $email ) ) {
+			self::$errors[] = 'Escribe un correo válido.';
+		} elseif ( email_exists( $email ) ) {
+			self::$errors[] = 'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.';
+		}
+		if ( '' === $phone ) {
+			self::$errors[] = 'Escribe un teléfono de contacto.';
+		}
+		if ( strlen( $pass ) < 8 ) {
+			self::$errors[] = 'La contraseña debe tener al menos 8 caracteres.';
+		} elseif ( $pass !== $pass2 ) {
+			self::$errors[] = 'Las contraseñas no coinciden.';
+		}
+		foreach ( Magen_Portal_Legal::missing_from_post() as $t ) {
+			self::$errors[] = sprintf( 'Para crear la cuenta debes aceptar: %s.', $t );
+		}
+		if ( self::$errors ) {
+			return;
+		}
+		if ( self::rate_limited( 'register', 8 ) ) {
+			self::$errors[] = 'Demasiados registros desde esta conexión. Inténtalo más tarde.';
+			return;
+		}
+		$uid = wp_insert_user( array(
+			'user_login'   => $email,
+			'user_email'   => $email,
+			'user_pass'    => $pass,
+			'first_name'   => $first,
+			'last_name'    => $last,
+			'display_name' => $first . ' ' . $last,
+			'role'         => Magen_Portal::ROLE,
+		) );
+		if ( is_wp_error( $uid ) ) {
+			self::$errors[] = $uid->get_error_message();
+			return;
+		}
+		update_user_meta( $uid, 'magen_phone', $phone );
+		update_user_meta( $uid, 'magen_document', $doc );
+		wp_set_current_user( $uid );
+		wp_set_auth_cookie( $uid, false, is_ssl() );
+		Magen_Portal_DB::audit( 'register', 0, $email );
+		Magen_Portal_Legal::record( $uid );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'bienvenida' ) ) );
+		exit;
+	}
+
+	private static function do_legal_accept() {
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		$pending = Magen_Portal_Legal::pending( get_current_user_id() );
+		foreach ( $pending as $k => $d ) {
+			if ( empty( $_POST[ 'legal_' . $k ] ) ) { // phpcs:ignore
+				self::$errors[] = sprintf( 'Debes aceptar: %s.', $d['title'] );
+			}
+		}
+		if ( self::$errors ) {
+			return;
+		}
+		Magen_Portal_Legal::record( get_current_user_id() );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'legal' ) ) );
+		exit;
+	}
+
+	/** Shown instead of the new-request form while there are documents to (re)accept. */
+	private static function legal_gate() {
+		$pending = Magen_Portal_Legal::pending( get_current_user_id() );
+		if ( ! $pending ) {
+			return '';
+		}
+		return '<form method="post" class="mp-card mp-legal-gate"><h3>Actualizamos nuestros documentos legales</h3><p>Antes de enviar una nueva solicitud, lee y acepta la versión actual:</p>'
+			. self::nonce( 'legal_accept' ) . Magen_Portal_Legal::checkboxes( $pending ) . '<button class="mp-btn" type="submit">Aceptar y continuar</button></form>';
+	}
+
+	private static function do_profile() {
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		$id = get_current_user_id();
+		$first = self::post( 'first_name' );
+		$last  = self::post( 'last_name' );
+		if ( '' === $first || '' === $last ) {
+			self::$errors[] = 'Escribe tu nombre y tu apellido.';
+			return;
+		}
+		wp_update_user( array( 'ID' => $id, 'first_name' => $first, 'last_name' => $last, 'display_name' => $first . ' ' . $last ) );
+		update_user_meta( $id, 'magen_phone', self::post( 'phone' ) );
+		update_user_meta( $id, 'magen_document', self::post( 'document' ) );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'datos' ) ) );
+		exit;
+	}
+
+	/** Validate and store the payment block (shared by new request and resubmission). */
+	private static function read_payment( $uid ) {
+		$cfg     = Magen_Portal::remote_config();
+		$methods = wp_list_pluck( $cfg['methods'], 'label', 'key' );
+		$method  = sanitize_key( self::post( 'pay_method' ) );
+		$p       = array(
+			'method'       => $method,
+			'method_label' => isset( $methods[ $method ] ) ? $methods[ $method ] : '',
+			'reference'    => self::post( 'pay_reference' ),
+			'date'         => self::post( 'pay_date' ),
+			'amount'       => self::post( 'pay_amount' ),
+			'bank'         => self::post( 'pay_bank' ),
+			'holder'       => self::post( 'pay_holder' ),
+			'at'           => time(),
+		);
+		if ( ! isset( $methods[ $method ] ) ) {
+			self::$errors[] = 'Elige el método de pago.';
+		}
+		if ( '' === $p['reference'] ) {
+			self::$errors[] = 'Escribe el número de referencia del pago.';
+		}
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $p['date'] ) ) {
+			self::$errors[] = 'Indica la fecha del pago.';
+		}
+		if ( '' === $p['amount'] ) {
+			self::$errors[] = 'Indica el monto pagado.';
+		}
+		if ( '' === $p['holder'] ) {
+			self::$errors[] = 'Indica el titular de la cuenta desde la que pagaste.';
+		}
+		$rec = Magen_Portal_Storage::files_list( 'pay_receipt' );
+		if ( ! $rec ) {
+			self::$errors[] = 'Sube la imagen del comprobante de pago.';
+		}
+		if ( self::$errors ) {
+			return null;
+		}
+		$file = Magen_Portal_Storage::store_upload( $rec[0], $uid, Magen_Portal_Storage::receipt_types(), 15 * MB_IN_BYTES );
+		if ( is_wp_error( $file ) ) {
+			self::$errors[] = $file->get_error_message();
+			return null;
+		}
+		$p['receipt'] = $file;
+		return $p;
+	}
+
+	private static function do_new_request() {
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		$cfg     = Magen_Portal::remote_config();
+		$studies = array();
+		foreach ( $cfg['studies'] as $s ) {
+			$studies[ $s['key'] ] = $s;
+		}
+		$study = sanitize_key( self::post( 'study' ) );
+		if ( ! isset( $studies[ $study ] ) ) {
+			self::$errors[] = 'Elige el tipo de estudio.';
+		}
+		if ( empty( $_POST['authorize'] ) ) { // phpcs:ignore
+			self::$errors[] = 'Confirma que tienes autorización para compartir estos archivos.';
+		}
+		if ( Magen_Portal_Legal::pending( get_current_user_id() ) ) {
+			self::$errors[] = 'Antes de enviar una solicitud acepta la versión actual de los documentos legales.';
+			return;
+		}
+		$uploads = Magen_Portal_Storage::files_list( 'study_files' );
+		if ( ! $uploads ) {
+			self::$errors[] = 'Sube al menos un archivo del estudio (PDF, VCF o FASTQ).';
+		}
+		$total = array_sum( wp_list_pluck( $uploads, 'size' ) );
+		if ( $total > self::max_bytes() ) {
+			self::$errors[] = sprintf( 'Los archivos suman %s y el máximo es %s.', size_format( $total ), size_format( self::max_bytes() ) );
+		}
+		if ( self::$errors ) {
+			return;
+		}
+		$uid     = strtolower( wp_generate_password( 32, false, false ) );
+		$payment = self::read_payment( $uid );
+		if ( ! $payment ) {
+			return;
+		}
+		$files = array();
+		foreach ( $uploads as $u ) {
+			$f = Magen_Portal_Storage::store_upload( $u, $uid, Magen_Portal_Storage::report_types(), self::max_bytes() );
+			if ( is_wp_error( $f ) ) {
+				self::$errors[] = $f->get_error_message();
+				break;
+			}
+			$files[] = $f;
+		}
+		if ( self::$errors ) {
+			foreach ( $files as $f ) {
+				Magen_Portal_Storage::delete_file( $f['path'] );
+			}
+			Magen_Portal_Storage::delete_file( $payment['receipt']['path'] );
+			return;
+		}
+		$s  = $studies[ $study ];
+		$id = Magen_Portal_DB::insert( array(
+			'uid'         => $uid,
+			'user_id'     => get_current_user_id(),
+			'study'       => $study,
+			'study_label' => $s['label'],
+			'price'       => trim( $s['price'] . ' ' . $s['currency'] ),
+			'status'      => 'pago_verificacion',
+			'files'       => $files,
+			'notes'       => isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['notes'] ) ) : '', // phpcs:ignore
+			'payment'     => $payment,
+			'payments'    => array(),
+			'history'     => array( array( 'status' => 'pago_verificacion', 'at' => time(), 'note' => '' ) ),
+		) );
+		if ( ! $id ) {
+			self::$errors[] = 'No se pudo guardar la solicitud. Inténtalo de nuevo.';
+			return;
+		}
+		Magen_Portal_DB::update( $id, array( 'code' => sprintf( 'MAG-%s-%05d', gmdate( 'Y' ), $id ) ) );
+		$r = Magen_Portal_DB::get( $id );
+		Magen_Portal_DB::audit( 'request_created', $id, count( $files ) . ' archivo(s), ' . size_format( $total ) );
+		Magen_Portal_API::push_request( $r, 'created' );
+		Magen_Portal_Mail::status_changed( $r );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'solicitud' => $id, 'mp_msg' => 'enviada' ) ) );
+		exit;
+	}
+
+	private static function do_resubmit() {
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		$r = Magen_Portal_DB::get( absint( self::post( 'request_id' ) ) );
+		if ( ! $r || (int) $r['user_id'] !== get_current_user_id() ) {
+			self::$errors[] = 'Solicitud no encontrada.';
+			return;
+		}
+		if ( 'pago_rechazado' !== $r['status'] ) {
+			self::$errors[] = 'Esta solicitud no necesita un comprobante nuevo.';
+			return;
+		}
+		$payment = self::read_payment( $r['uid'] );
+		if ( ! $payment ) {
+			return;
+		}
+		$old   = $r['payments'];
+		$old[] = $r['payment'];
+		Magen_Portal_DB::update( $r['id'], array( 'payment' => $payment, 'payments' => $old, 'reason' => '' ) );
+		Magen_Portal_DB::set_status( $r['id'], 'pago_verificacion', 'Nuevo comprobante' );
+		Magen_Portal_DB::audit( 'payment_resubmitted', $r['id'], $payment['method_label'] . ' ' . $payment['reference'] );
+		$r = Magen_Portal_DB::get( $r['id'] );
+		Magen_Portal_API::push_request( $r, 'payment' );
+		Magen_Portal_Mail::status_changed( $r );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'solicitud' => $r['id'], 'mp_msg' => 'pago' ) ) );
+		exit;
+	}
+
+	/* ---------- rendering ---------- */
+
+	public static function shortcode() {
+		if ( ! is_user_logged_in() ) {
+			return self::wrap( self::auth_forms( 'registro' === self::$form || 'register' === self::$form ? 'registro' : 'acceso' ) );
+		}
+		$out = self::notices();
+		if ( isset( $_GET['nueva'] ) ) { // phpcs:ignore
+			$out .= self::new_request_form();
+		} elseif ( isset( $_GET['solicitud'] ) ) { // phpcs:ignore
+			$out .= self::detail( absint( $_GET['solicitud'] ) ); // phpcs:ignore
+		} else {
+			$out .= self::profile();
+		}
+		return self::wrap( $out );
+	}
+
+	private static function wrap( $html ) {
+		return '<div class="magen-portal">' . $html . '</div>';
+	}
+
+	private static function notices() {
+		$msgs = array(
+			'bienvenida' => 'Tu cuenta está lista. Ya puedes crear tu primera solicitud.',
+			'enviada'    => 'Recibimos tu solicitud. Estamos verificando tu pago y te avisaremos por correo.',
+			'pago'       => 'Recibimos tu nuevo comprobante. Lo verificaremos de inmediato.',
+			'datos'      => 'Tus datos se guardaron.',
+			'legal'      => 'Gracias. Aceptaste la versión actual de los documentos legales.',
+		);
+		$out = '';
+		$k   = isset( $_GET['mp_msg'] ) ? sanitize_key( $_GET['mp_msg'] ) : ''; // phpcs:ignore
+		if ( isset( $msgs[ $k ] ) ) {
+			$out .= '<div class="mp-notice mp-ok">' . esc_html( $msgs[ $k ] ) . '</div>';
+		}
+		return $out . self::errors();
+	}
+
+	private static function errors() {
+		if ( ! self::$errors ) {
+			return '';
+		}
+		$li = '';
+		foreach ( self::$errors as $e ) {
+			$li .= '<li>' . esc_html( $e ) . '</li>';
+		}
+		return '<div class="mp-notice mp-error"><ul>' . $li . '</ul></div>';
+	}
+
+	private static function val( $k ) {
+		return esc_attr( self::post( $k ) );
+	}
+
+	private static function nonce( $action ) {
+		return '<input type="hidden" name="magen_action" value="' . esc_attr( $action ) . '">' . wp_nonce_field( 'magen_' . $action, '_magen_nonce', false, false );
+	}
+
+	public static function auth_forms( $active ) {
+		ob_start();
+		?>
+		<div class="mp-auth" data-active="<?php echo esc_attr( $active ); ?>">
+			<div class="mp-tabs" role="tablist">
+				<button type="button" class="mp-tab<?php echo 'acceso' === $active ? ' is-on' : ''; ?>" data-tab="acceso">Iniciar sesión</button>
+				<button type="button" class="mp-tab<?php echo 'registro' === $active ? ' is-on' : ''; ?>" data-tab="registro">Crear cuenta</button>
+			</div>
+			<?php echo self::errors(); // phpcs:ignore ?>
+			<form method="post" class="mp-card mp-pane" data-pane="acceso"<?php echo 'acceso' === $active ? '' : ' hidden'; ?>>
+				<?php echo self::nonce( 'login' ); // phpcs:ignore ?>
+				<label>Correo<input type="email" name="email" required autocomplete="username" value="<?php echo 'login' === self::$form ? self::val( 'email' ) : ''; ?>"></label>
+				<label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label>
+				<label class="mp-check"><input type="checkbox" name="remember" value="1"> Recordarme</label>
+				<button class="mp-btn" type="submit">Entrar</button>
+				<p class="mp-small"><a href="<?php echo esc_url( wp_lostpassword_url( Magen_Portal::portal_url() ) ); ?>">¿Olvidaste tu contraseña?</a></p>
+			</form>
+			<form method="post" class="mp-card mp-pane" data-pane="registro"<?php echo 'registro' === $active ? '' : ' hidden'; ?>>
+				<?php echo self::nonce( 'register' ); // phpcs:ignore ?>
+				<div class="mp-grid2">
+					<label>Nombre<input type="text" name="first_name" required value="<?php echo self::val( 'first_name' ); ?>"></label>
+					<label>Apellido<input type="text" name="last_name" required value="<?php echo self::val( 'last_name' ); ?>"></label>
+				</div>
+				<label>Correo<input type="email" name="email" required autocomplete="email" value="<?php echo 'register' === self::$form ? self::val( 'email' ) : ''; ?>"></label>
+				<div class="mp-grid2">
+					<label>Teléfono<input type="tel" name="phone" required value="<?php echo self::val( 'phone' ); ?>"></label>
+					<label>Cédula o pasaporte <span class="mp-opt">(opcional)</span><input type="text" name="document" value="<?php echo self::val( 'document' ); ?>"></label>
+				</div>
+				<div class="mp-grid2">
+					<label>Contraseña<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+					<label>Repite la contraseña<input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+				</div>
+				<label class="mp-hp" aria-hidden="true">Web<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+				<p class="mp-small">Para crear tu cuenta lee y acepta cada documento:</p>
+				<?php echo Magen_Portal_Legal::checkboxes(); // phpcs:ignore ?>
+				<button class="mp-btn" type="submit">Crear mi cuenta</button>
+			</form>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	private static function badge( $status ) {
+		return '<span class="mp-badge mp-st-' . esc_attr( $status ) . '">' . esc_html( Magen_Portal::status_label( $status ) ) . '</span>';
+	}
+
+	private static function profile() {
+		$u    = wp_get_current_user();
+		$rows = Magen_Portal_DB::for_user( $u->ID );
+		ob_start();
+		?>
+		<div class="mp-head">
+			<div><h2>Hola, <?php echo esc_html( $u->first_name ? $u->first_name : $u->display_name ); ?></h2><p class="mp-small"><?php echo esc_html( $u->user_email ); ?> · <a href="<?php echo esc_url( wp_logout_url( Magen_Portal::portal_url() ) ); ?>">Cerrar sesión</a></p></div>
+			<a class="mp-btn" href="<?php echo esc_url( Magen_Portal::portal_url( array( 'nueva' => 1 ) ) ); ?>">+ Nueva solicitud</a>
+		</div>
+		<?php echo self::legal_gate(); // phpcs:ignore ?>
+		<div class="mp-card">
+			<h3>Mis solicitudes</h3>
+			<?php if ( ! $rows ) : ?>
+				<p class="mp-empty">Aún no tienes solicitudes. Pulsa «Nueva solicitud» para enviarnos tu informe de laboratorio.</p>
+			<?php else : ?>
+				<table class="mp-table">
+					<thead><tr><th>Solicitud</th><th>Estudio</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+					<tbody>
+					<?php foreach ( $rows as $r ) : ?>
+						<tr>
+							<td data-l="Solicitud"><strong><?php echo esc_html( $r['code'] ); ?></strong></td>
+							<td data-l="Estudio"><?php echo esc_html( $r['study_label'] ); ?></td>
+							<td data-l="Fecha"><?php echo esc_html( self::date( $r['created'] ) ); ?></td>
+							<td data-l="Estado"><?php echo self::badge( $r['status'] ); // phpcs:ignore ?></td>
+							<td><a class="mp-link" href="<?php echo esc_url( Magen_Portal::portal_url( array( 'solicitud' => $r['id'] ) ) ); ?>"><?php echo 'listo' === $r['status'] ? 'Ver informe' : ( 'pago_rechazado' === $r['status'] ? 'Subir comprobante' : 'Ver' ); ?></a></td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+		</div>
+		<details class="mp-card mp-mydata"<?php echo 'profile' === self::$form ? ' open' : ''; ?>>
+			<summary>Mis datos</summary>
+			<form method="post">
+				<?php echo self::nonce( 'profile' ); // phpcs:ignore ?>
+				<div class="mp-grid2">
+					<label>Nombre<input type="text" name="first_name" required value="<?php echo esc_attr( $u->first_name ); ?>"></label>
+					<label>Apellido<input type="text" name="last_name" required value="<?php echo esc_attr( $u->last_name ); ?>"></label>
+					<label>Teléfono<input type="tel" name="phone" value="<?php echo esc_attr( get_user_meta( $u->ID, 'magen_phone', true ) ); ?>"></label>
+					<label>Cédula o pasaporte<input type="text" name="document" value="<?php echo esc_attr( get_user_meta( $u->ID, 'magen_document', true ) ); ?>"></label>
+				</div>
+				<?php $c = (int) get_user_meta( $u->ID, 'magen_consent_at', true ); ?>
+				<?php if ( $c ) : ?><p class="mp-small">Documentos legales aceptados el <?php echo esc_html( wp_date( 'd/m/Y H:i', $c ) ); ?>. <a href="<?php echo esc_url( Magen_Portal::legal_url() ); ?>" target="_blank">Ver documentos</a></p><?php endif; ?>
+				<button class="mp-btn mp-btn-sec" type="submit">Guardar mis datos</button>
+				<a class="mp-small" href="<?php echo esc_url( wp_lostpassword_url( Magen_Portal::portal_url() ) ); ?>">Cambiar contraseña</a>
+			</form>
+		</details>
+		<?php
+		return ob_get_clean();
+	}
+
+	private static function date( $mysql_gmt ) {
+		return wp_date( 'd/m/Y', strtotime( $mysql_gmt . ' UTC' ) );
+	}
+
+	private static function payment_fields() {
+		$cfg = Magen_Portal::remote_config();
+		$sel = self::post( 'pay_method' );
+		ob_start();
+		?>
+		<fieldset class="mp-pay">
+			<legend>Pago</legend>
+			<p class="mp-small">Haz el pago con uno de estos métodos y luego completa los datos del comprobante.</p>
+			<div class="mp-methods">
+				<?php foreach ( $cfg['methods'] as $m ) : ?>
+					<label class="mp-method">
+						<input type="radio" name="pay_method" value="<?php echo esc_attr( $m['key'] ); ?>" required <?php checked( $sel, $m['key'] ); ?>>
+						<span class="mp-method-name"><?php echo esc_html( $m['label'] ); ?></span>
+						<?php if ( $m['details'] ) : ?><span class="mp-method-details"><?php echo nl2br( esc_html( $m['details'] ) ); ?></span><?php endif; ?>
+					</label>
+				<?php endforeach; ?>
+			</div>
+			<div class="mp-grid2">
+				<label>Número de referencia<input type="text" name="pay_reference" required value="<?php echo self::val( 'pay_reference' ); ?>"></label>
+				<label>Fecha del pago<input type="date" name="pay_date" required max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" value="<?php echo self::val( 'pay_date' ); ?>"></label>
+				<label>Monto pagado<input type="text" name="pay_amount" required inputmode="decimal" placeholder="Ej. 150,00 USD" value="<?php echo self::val( 'pay_amount' ); ?>"></label>
+				<label>Banco de origen <span class="mp-opt">(si aplica)</span><input type="text" name="pay_bank" value="<?php echo self::val( 'pay_bank' ); ?>"></label>
+				<label>Titular de la cuenta<input type="text" name="pay_holder" required value="<?php echo self::val( 'pay_holder' ); ?>"></label>
+				<label>Comprobante (imagen o PDF)<input type="file" name="pay_receipt" required accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf"></label>
+			</div>
+		</fieldset>
+		<?php
+		return ob_get_clean();
+	}
+
+	private static function new_request_form() {
+		$cfg = Magen_Portal::remote_config();
+		if ( ! $cfg['studies'] || ! $cfg['methods'] ) {
+			Magen_Portal_API::refresh_config();
+			$cfg = Magen_Portal::remote_config();
+		}
+		$back = '<p><a class="mp-link" href="' . esc_url( Magen_Portal::portal_url() ) . '">← Volver a mis solicitudes</a></p>';
+		if ( ! $cfg['studies'] || ! $cfg['methods'] ) {
+			return $back . '<div class="mp-notice mp-error">El portal todavía no está listo para recibir solicitudes. Inténtalo más tarde.</div>';
+		}
+		$gate = self::legal_gate();
+		if ( $gate ) {
+			return $back . $gate;
+		}
+		$sel = self::post( 'study' );
+		ob_start();
+		echo $back; // phpcs:ignore
+		?>
+		<form method="post" enctype="multipart/form-data" class="mp-card mp-request" data-upload="1">
+			<h2>Nueva solicitud</h2>
+			<?php echo self::nonce( 'new_request' ); // phpcs:ignore ?>
+			<fieldset>
+				<legend>Estudio</legend>
+				<div class="mp-studies">
+				<?php foreach ( $cfg['studies'] as $s ) : ?>
+					<label class="mp-study">
+						<input type="radio" name="study" value="<?php echo esc_attr( $s['key'] ); ?>" required <?php checked( $sel, $s['key'] ); ?>>
+						<span class="mp-study-name"><?php echo esc_html( $s['label'] ); ?></span>
+						<?php if ( '' !== $s['price'] ) : ?><span class="mp-price"><?php echo esc_html( trim( $s['price'] . ' ' . $s['currency'] ) ); ?></span><?php endif; ?>
+						<?php if ( ! empty( $s['description'] ) ) : ?><span class="mp-small"><?php echo esc_html( $s['description'] ); ?></span><?php endif; ?>
+					</label>
+				<?php endforeach; ?>
+				</div>
+			</fieldset>
+			<fieldset>
+				<legend>Informe de laboratorio</legend>
+				<label class="mp-drop">
+					<input type="file" name="study_files[]" multiple required accept=".pdf,.vcf,.gz,.fastq,.fq">
+					<span>Arrastra aquí tus archivos o pulsa para elegirlos.<br><span class="mp-small">PDF, VCF o FASTQ (también .gz). Máximo <?php echo esc_html( size_format( self::max_bytes() ) ); ?> en total.</span></span>
+				</label>
+				<ul class="mp-filelist"></ul>
+				<label>Notas para el laboratorio <span class="mp-opt">(opcional)</span><textarea name="notes" rows="3"><?php echo isset( $_POST['notes'] ) ? esc_textarea( wp_unslash( $_POST['notes'] ) ) : ''; // phpcs:ignore ?></textarea></label>
+			</fieldset>
+			<?php echo self::payment_fields(); // phpcs:ignore ?>
+			<label class="mp-check"><input type="checkbox" name="authorize" value="1" required> <span>Confirmo que tengo autorización para compartir estos archivos, que los datos del pago son correctos y que conozco la <a href="<?php echo esc_url( Magen_Portal::legal_url( 'pagos' ) ); ?>" target="_blank" rel="noopener">política de pagos y reembolsos</a>.</span></label>
+			<div class="mp-progress" hidden><div class="mp-bar"></div><span class="mp-small">Subiendo… no cierres esta página.</span></div>
+			<button class="mp-btn" type="submit">Enviar solicitud</button>
+		</form>
+		<?php
+		return ob_get_clean();
+	}
+
+	private static function detail( $id ) {
+		$r    = Magen_Portal_DB::get( $id );
+		$back = '<p><a class="mp-link" href="' . esc_url( Magen_Portal::portal_url() ) . '">← Volver a mis solicitudes</a></p>';
+		if ( ! $r || (int) $r['user_id'] !== get_current_user_id() ) {
+			return $back . '<div class="mp-notice mp-error">Solicitud no encontrada.</div>';
+		}
+		Magen_Portal_DB::audit( 'view_request', $r['id'] );
+		$steps = array( 'pago_verificacion' => 'Pago en verificación', 'en_analisis' => 'En análisis', 'listo' => 'Listo' );
+		$order = array_keys( $steps );
+		$cur   = 'pago_rechazado' === $r['status'] ? 0 : array_search( $r['status'], $order, true );
+		ob_start();
+		echo $back; // phpcs:ignore
+		?>
+		<div class="mp-card">
+			<div class="mp-head"><div><h2><?php echo esc_html( $r['code'] ); ?></h2><p class="mp-small"><?php echo esc_html( $r['study_label'] . ( $r['price'] ? ' · ' . $r['price'] : '' ) ); ?> · <?php echo esc_html( self::date( $r['created'] ) ); ?></p></div><?php echo self::badge( $r['status'] ); // phpcs:ignore ?></div>
+			<ol class="mp-steps">
+				<?php foreach ( $order as $i => $k ) : ?>
+					<li class="<?php echo ( false !== $cur && $i < $cur ) || 'listo' === $r['status'] ? 'is-done' : ( $i === $cur ? ( 'pago_rechazado' === $r['status'] ? 'is-warn' : 'is-on' ) : '' ); ?>"><?php echo esc_html( 0 === $i && 'pago_rechazado' === $r['status'] ? 'Pago no verificado' : ( 0 === $i && $cur > 0 ? 'Pago confirmado' : $steps[ $k ] ) ); ?></li>
+				<?php endforeach; ?>
+			</ol>
+
+			<?php if ( 'listo' === $r['status'] && ! empty( $r['report']['path'] ) ) : ?>
+				<div class="mp-report">
+					<div><strong>Tu informe está listo</strong><br><span class="mp-small"><?php echo esc_html( $r['report']['name'] ); ?> · <?php echo esc_html( size_format( $r['report']['size'] ) ); ?></span></div>
+					<a class="mp-btn" href="<?php echo esc_url( Magen_Portal_Storage::link( $r['id'], 'report' ) ); ?>">Descargar informe (PDF)</a>
+				</div>
+			<?php elseif ( 'en_analisis' === $r['status'] ) : ?>
+				<p class="mp-notice mp-info">Tu pago está confirmado y tu estudio está en análisis. Te avisaremos por correo cuando el informe esté listo.</p>
+			<?php elseif ( 'pago_verificacion' === $r['status'] ) : ?>
+				<p class="mp-notice mp-info">Estamos verificando tu pago. Normalmente tarda poco; te avisaremos por correo.</p>
+			<?php endif; ?>
+
+			<?php if ( 'pago_rechazado' === $r['status'] ) : ?>
+				<div class="mp-notice mp-warn">
+					<p><strong>No pudimos confirmar tu pago todavía.</strong> Revisa los datos del comprobante o sube uno nuevo y lo verificaremos de inmediato.</p>
+					<?php if ( $r['reason'] ) : ?><p><strong>Detalle:</strong> <?php echo esc_html( $r['reason'] ); ?></p><?php endif; ?>
+					<p class="mp-small">Tus archivos del estudio ya están con nosotros: no hace falta volver a subirlos.</p>
+				</div>
+				<details class="mp-resubmit"<?php echo 'resubmit_payment' === self::$form ? ' open' : ''; ?>>
+					<summary class="mp-btn">Enviar nuevo comprobante</summary>
+					<form method="post" enctype="multipart/form-data" class="mp-request" data-upload="1">
+						<?php echo self::nonce( 'resubmit_payment' ); // phpcs:ignore ?>
+						<input type="hidden" name="request_id" value="<?php echo (int) $r['id']; ?>">
+						<?php echo self::payment_fields(); // phpcs:ignore ?>
+						<div class="mp-progress" hidden><div class="mp-bar"></div><span class="mp-small">Subiendo…</span></div>
+						<button class="mp-btn" type="submit">Enviar comprobante</button>
+					</form>
+				</details>
+			<?php endif; ?>
+
+			<div class="mp-grid2 mp-cols">
+				<div>
+					<h3>Archivos del estudio</h3>
+					<ul class="mp-files">
+					<?php foreach ( $r['files'] as $f ) : ?>
+						<li><span><?php echo esc_html( $f['name'] ); ?> <span class="mp-small">(<?php echo esc_html( size_format( $f['size'] ) ); ?>)</span></span>
+						<?php if ( empty( $f['deleted'] ) && ! empty( $f['path'] ) ) : ?>
+							<a class="mp-link" href="<?php echo esc_url( Magen_Portal_Storage::link( $r['id'], 'file', $f['id'] ) ); ?>">Descargar</a>
+						<?php else : ?>
+							<span class="mp-small"><?php echo ! empty( $f['pulled'] ) ? 'Entregado al laboratorio' : 'Borrado'; ?></span>
+						<?php endif; ?></li>
+					<?php endforeach; ?>
+					</ul>
+				</div>
+				<div>
+					<h3>Pago</h3>
+					<?php $p = $r['payment']; ?>
+					<dl class="mp-dl">
+						<dt>Método</dt><dd><?php echo esc_html( isset( $p['method_label'] ) ? $p['method_label'] : '' ); ?></dd>
+						<dt>Referencia</dt><dd><?php echo esc_html( isset( $p['reference'] ) ? $p['reference'] : '' ); ?></dd>
+						<dt>Fecha</dt><dd><?php echo esc_html( isset( $p['date'] ) ? $p['date'] : '' ); ?></dd>
+						<dt>Monto</dt><dd><?php echo esc_html( isset( $p['amount'] ) ? $p['amount'] : '' ); ?></dd>
+						<?php if ( ! empty( $p['bank'] ) ) : ?><dt>Banco</dt><dd><?php echo esc_html( $p['bank'] ); ?></dd><?php endif; ?>
+						<dt>Titular</dt><dd><?php echo esc_html( isset( $p['holder'] ) ? $p['holder'] : '' ); ?></dd>
+					</dl>
+					<?php if ( ! empty( $p['receipt']['path'] ) ) : ?><a class="mp-link" href="<?php echo esc_url( Magen_Portal_Storage::link( $r['id'], 'receipt' ) ); ?>">Ver comprobante</a><?php endif; ?>
+				</div>
+			</div>
+			<?php if ( $r['notes'] ) : ?><h3>Notas</h3><p><?php echo nl2br( esc_html( $r['notes'] ) ); ?></p><?php endif; ?>
+			<h3>Historial</h3>
+			<ul class="mp-history">
+				<?php foreach ( array_reverse( $r['history'] ) as $h ) : ?>
+					<li><span class="mp-small"><?php echo esc_html( wp_date( 'd/m/Y H:i', (int) $h['at'] ) ); ?></span> <?php echo esc_html( Magen_Portal::status_label( $h['status'] ) ); ?><?php echo ! empty( $h['note'] ) ? ' · ' . esc_html( $h['note'] ) : ''; ?></li>
+				<?php endforeach; ?>
+			</ul>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+}

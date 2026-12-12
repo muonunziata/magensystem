@@ -1,0 +1,27 @@
+# Instalar MAGEN Portal y MAGEN Hub
+
+Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analizador NGS**.
+
+## 1. MAGEN Hub (sitio del analizador)
+1. Plugins → Añadir nuevo → Subir plugin → `magen-hub.zip` → Activar.
+2. MAGEN Hub → **Ajustes**:
+   - **URL del portal**: la dirección del sitio público (p. ej. `https://magenfold.com/`).
+   - **Clave compartida**: ya viene generada. Pulsa **Copiar**.
+   - **Métodos de pago**: completa los datos de Pago Móvil, transferencia, Zelle, Binance… (puedes añadir o desactivar).
+   - **Estudios y precios**: nombre, precio y moneda de cada estudio.
+   - **Correo(s) para avisos** y **días de borrado automático**.
+   - Guarda.
+3. Si un operador que no es administrador va a usar el analizador: dale el rol **Operador MAGEN** y añade ese rol en los «Roles permitidos» del analizador NGS.
+
+## 2. MAGEN Portal (sitio público)
+1. Plugins → Subir plugin → `magen-portal.zip` → Activar. Se crean las páginas **Portal de clientes** (`[magen_portal]`) y **Documentos legales** (`[magen_legal]`). Ponlas en el menú.
+2. MAGEN Portal → **Conexión y ajustes**: URL del hub, pega la **clave compartida**, guarda y pulsa **Probar conexión y sincronizar**. Debe decir cuántos métodos de pago y estudios recibió.
+3. MAGEN Portal → **Documentos legales**: rellena razón social, RIF, dirección, correo y jurisdicción, y revisa los textos. **Son un borrador: pide a un abogado que los revise antes de abrir el portal al público.**
+4. Haz una prueba completa con una cuenta tuya: solicitud → aprobar o rechazar en el hub → enviar informe.
+
+## Notas del hosting
+- **Tamaño de subida**: para FASTQ grandes sube `upload_max_filesize` y `post_max_size` en el PHP del hosting. El portal muestra el máximo real.
+- **Correos**: usa un plugin SMTP y un remitente de tu dominio para que no lleguen a spam.
+- **Cron**: los reintentos y la descarga de archivos usan WP-Cron. Si el sitio tiene poco tráfico, crea un cron real del hosting cada 5 minutos a `https://tusitio/wp-cron.php`.
+- **Caché**: excluye de la caché la página del portal y `/wp-json/` (o `?rest_route=`).
+- **IP permitidas** (opcional): pon la IP del otro servidor en cada lado para cerrar aún más la API.
