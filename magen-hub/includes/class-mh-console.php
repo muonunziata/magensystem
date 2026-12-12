@@ -175,6 +175,7 @@ class Magen_Hub_Console {
 	</main>
 </div>
 <script src="<?php echo esc_url( MAGEN_HUB_URL . 'assets/console.js?v=' . MAGEN_HUB_VERSION ); ?>"></script>
+<?php if ( class_exists( 'Magen_Security' ) ) { Magen_Security::idle_script(); } ?>
 </body>
 </html>
 		<?php
@@ -547,7 +548,7 @@ class Magen_Hub_Console {
 			foreach ( (array) $c['legal'] as $k => $l ) {
 				$legal .= '<li>' . esc_html( $k . ' v' . $l['version'] . ' · ' . wp_date( 'd/m/Y', (int) $l['at'] ) ) . '</li>';
 			}
-			$cli .= '<dl class="hc-dl"><dt>Nombre</dt><dd><b>' . esc_html( $c['name'] ) . '</b></dd><dt>Correo</dt><dd><a href="mailto:' . esc_attr( $c['email'] ) . '">' . esc_html( $c['email'] ) . '</a></dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl>'
+			$cli .= '<dl class="hc-dl"><dt>Nombre</dt><dd><b>' . esc_html( $c['name'] ) . '</b></dd><dt>Correo</dt><dd><a href="mailto:' . esc_attr( $c['email'] ) . '">' . esc_html( $c['email'] ) . '</a></dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? Magen_Security::open( $c['document'] ) : '—' ) . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl>'
 				. '<p><a href="' . esc_url( self::url( array( 'v' => 'cliente', 'id' => $c['id'] ) ) ) . '">Ficha del cliente y todas sus solicitudes</a></p>';
 		}
 		if ( $r['notes'] ) {
@@ -653,14 +654,14 @@ class Magen_Hub_Console {
 			$tabs .= '<a class="' . ( $st === $k ? 'is-on' : '' ) . '" href="' . esc_url( self::url( array_filter( array( 'v' => 'clientes', 'state' => 'todos' === $k ? '' : $k, 's' => $q ) ) ) ) . '">' . esc_html( $l ) . ' <b>' . (int) $count[ $k ] . '</b></a>';
 		}
 		$tabs .= '</nav>';
-		$out = '<div class="hc-row-between">' . $tabs . '<form class="hc-inline" method="get" action="' . esc_url( self::url() ) . '"><input type="hidden" name="v" value="clientes"><input type="search" name="s" value="' . esc_attr( $q ) . '" placeholder="Nombre, correo, teléfono o documento"><button class="hc-btn hc-btn-sm">Buscar</button></form></div>';
+		$out = '<div class="hc-row-between">' . $tabs . '<form class="hc-inline" method="get" action="' . esc_url( self::url() ) . '"><input type="hidden" name="v" value="clientes"><input type="search" name="s" value="' . esc_attr( $q ) . '" placeholder="Nombre, correo o teléfono"><button class="hc-btn hc-btn-sm">Buscar</button></form></div>';
 		if ( ! $rows ) {
 			return $out . '<div class="hc-card"><div class="hc-empty-row">No hay clientes aquí.</div></div>';
 		}
 		$out .= self::accounts_form_open() . '<div class="hc-card hc-card-flush"><div class="hc-bulkbar">' . self::account_controls() . '</div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th class="hc-cb"><input type="checkbox" data-hc-all aria-label="Marcar todos"></th><th>Cliente</th><th>Estado</th><th>Teléfono</th><th>Documento</th><th>Idioma</th><th>Solicitudes</th><th>Por conciliar</th><th>Última</th></tr></thead><tbody>';
 		foreach ( $rows as $c ) {
 			$link = self::url( array( 'v' => 'cliente', 'id' => $c['id'] ) );
-			$out .= '<tr data-href="' . esc_url( $link ) . '"><td class="hc-cb"><input type="checkbox" name="client_ids[]" value="' . (int) $c['id'] . '" aria-label="Marcar"></td><td><a href="' . esc_url( $link ) . '"><b>' . esc_html( $c['name'] ) . '</b></a><small>' . esc_html( $c['email'] ) . '</small></td><td>' . self::state_badge( (string) ( $c['state'] ?? '' ) ) . '</td><td>' . esc_html( $c['phone'] ) . '</td><td>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</td><td>' . ( self::lang_flag( $c['lang'] ?? '' ) ? self::lang_flag( $c['lang'] ) : '—' ) . '</td><td>' . (int) $c['n_requests'] . '</td><td>' . ( (int) $c['n_pending'] ? '<b class="hc-warn">' . (int) $c['n_pending'] . '</b>' : '0' ) . '</td><td>' . esc_html( $c['last_request'] ? self::dt( $c['last_request'], 'd/m/Y' ) : '—' ) . '</td></tr>';
+			$out .= '<tr data-href="' . esc_url( $link ) . '"><td class="hc-cb"><input type="checkbox" name="client_ids[]" value="' . (int) $c['id'] . '" aria-label="Marcar"></td><td><a href="' . esc_url( $link ) . '"><b>' . esc_html( $c['name'] ) . '</b></a><small>' . esc_html( $c['email'] ) . '</small></td><td>' . self::state_badge( (string) ( $c['state'] ?? '' ) ) . '</td><td>' . esc_html( $c['phone'] ) . '</td><td>' . esc_html( $c['document'] ? Magen_Security::open( $c['document'] ) : '—' ) . '</td><td>' . ( self::lang_flag( $c['lang'] ?? '' ) ? self::lang_flag( $c['lang'] ) : '—' ) . '</td><td>' . (int) $c['n_requests'] . '</td><td>' . ( (int) $c['n_pending'] ? '<b class="hc-warn">' . (int) $c['n_pending'] . '</b>' : '0' ) . '</td><td>' . esc_html( $c['last_request'] ? self::dt( $c['last_request'], 'd/m/Y' ) : '—' ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div></form>';
 	}
@@ -686,7 +687,7 @@ class Magen_Hub_Console {
 		}
 		$out  = '<a class="hc-back" href="' . esc_url( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::icon( 'back' ) . 'Clientes</a>';
 		$out .= '<div class="hc-dhead"><div><h2>' . esc_html( $c['name'] ) . ' ' . self::state_badge( $state ) . ' ' . self::lang_flag( $c['lang'] ?? '' ) . '</h2><p class="hc-muted">' . esc_html( $c['email'] . ' · cliente desde ' . self::dt( $c['created'], 'd/m/Y' ) ) . ( $state && ! empty( $c['state_note'] ) ? ' · ' . esc_html( $c['state_note'] ) : '' ) . '</p></div></div>';
-		$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Datos</h2></div><dl class="hc-dl"><dt>Correo</dt><dd>' . esc_html( $c['email'] ) . '</dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ? $c['phone'] : '—' ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</dd><dt>Cuenta en el portal</dt><dd>#' . (int) $c['portal_user_id'] . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl></div>';
+		$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Datos</h2></div><dl class="hc-dl"><dt>Correo</dt><dd>' . esc_html( $c['email'] ) . '</dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ? $c['phone'] : '—' ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? Magen_Security::open( $c['document'] ) : '—' ) . '</dd><dt>Cuenta en el portal</dt><dd>#' . (int) $c['portal_user_id'] . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl></div>';
 		$out .= '<div class="hc-card hc-danger"><div class="hc-card-h"><h2>Acceso y eliminación</h2></div>' . self::accounts_form_open() . '<input type="hidden" name="client_ids[]" value="' . (int) $c['id'] . '"><input type="hidden" name="_mh_list" value="' . esc_attr( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::account_controls( true ) . '</form></div></section>';
 		$out .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Solicitudes (' . count( $reqs ) . ')</h2></div>' . self::rows_table( $reqs, 'Sin solicitudes.' ) . '</div>';
 		$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Historial de la cuenta</h2></div><ul class="hc-feed">' . ( $aud ? $aud : '<li class="hc-muted">Sin cambios de acceso.</li>' ) . '</ul></div>';

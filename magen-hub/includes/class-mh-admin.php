@@ -401,7 +401,7 @@ class Magen_Hub_Admin {
 						<dt>Nombre</dt><dd><?php echo esc_html( $c['name'] ); ?></dd>
 						<dt>Correo</dt><dd><a href="mailto:<?php echo esc_attr( $c['email'] ); ?>"><?php echo esc_html( $c['email'] ); ?></a></dd>
 						<dt>Teléfono</dt><dd><?php echo esc_html( $c['phone'] ); ?></dd>
-						<dt>Documento</dt><dd><?php echo esc_html( $c['document'] ? $c['document'] : '—' ); ?></dd>
+						<dt>Documento</dt><dd><?php echo esc_html( $c['document'] ? Magen_Security::open( $c['document'] ) : '—' ); ?></dd>
 						<dt>Documentos legales</dt><dd>
 							<?php if ( $c['legal'] ) : foreach ( $c['legal'] as $k => $l ) : ?>
 								<span class="mh-muted"><?php echo esc_html( $k . ' v' . $l['version'] . ' · ' . wp_date( 'd/m/Y H:i', (int) $l['at'] ) . ' · IP ' . $l['ip'] ); ?></span><br>
@@ -502,7 +502,7 @@ class Magen_Hub_Admin {
 					<tr>
 						<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=magen-hub&client_id=' . $c['id'] ) ); ?>"><strong><?php echo esc_html( $c['name'] ); ?></strong></a></td>
 						<td><?php echo esc_html( $c['email'] ); ?><br><span class="mh-muted"><?php echo esc_html( $c['phone'] ); ?></span></td>
-						<td><?php echo esc_html( $c['document'] ); ?></td>
+						<td><?php echo esc_html( Magen_Security::open( $c['document'] ) ); ?></td>
 						<td><?php echo (int) $c['n_requests']; ?></td>
 						<td><?php echo (int) $c['n_pending'] ? '<span class="mh-alert">' . (int) $c['n_pending'] . '</span>' : '0'; ?></td>
 						<td><?php echo esc_html( self::dt( $c['last_request'] ) ); ?></td>

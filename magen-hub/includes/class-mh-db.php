@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Hub_DB {
 
-	const DB_VERSION = '3';
+	const DB_VERSION = '4';
 
 	private static $json_cols = array( 'files', 'payment', 'payments', 'report', 'history', 'legal' );
 
@@ -33,7 +33,7 @@ class Magen_Hub_DB {
 			name varchar(190) NOT NULL DEFAULT '',
 			email varchar(190) NOT NULL DEFAULT '',
 			phone varchar(60) NOT NULL DEFAULT '',
-			document varchar(60) NOT NULL DEFAULT '',
+			document text NOT NULL,
 			lang varchar(8) NOT NULL DEFAULT '',
 			state varchar(16) NOT NULL DEFAULT '',
 			state_note text NULL,
@@ -95,6 +95,10 @@ class Magen_Hub_DB {
 			PRIMARY KEY  (id),
 			KEY status (status)
 		) $c;" );
+		// 4: encrypt the identity documents already stored.
+		foreach ( (array) $wpdb->get_results( 'SELECT id, document FROM ' . self::t( 'clients' ) . " WHERE document <> '' AND document NOT LIKE 'enc1:%'", ARRAY_A ) as $r ) {
+			$wpdb->update( self::t( 'clients' ), array( 'document' => Magen_Security::seal( $r['document'] ) ), array( 'id' => (int) $r['id'] ) );
+		}
 		update_option( 'magen_hub_db', self::DB_VERSION );
 	}
 
@@ -139,7 +143,7 @@ class Magen_Hub_DB {
 			'name'       => sanitize_text_field( $c['name'] ),
 			'email'      => sanitize_email( $c['email'] ),
 			'phone'      => sanitize_text_field( $c['phone'] ),
-			'document'   => sanitize_text_field( $c['document'] ),
+			'document'   => Magen_Security::seal( sanitize_text_field( $c['document'] ) ), // Encrypted at rest.
 			'lang'       => isset( $c['lang'] ) ? substr( sanitize_key( $c['lang'] ), 0, 8 ) : '',
 			'consent_at' => (int) $c['consent_at'],
 			'legal'      => wp_json_encode( isset( $c['legal'] ) && is_array( $c['legal'] ) ? $c['legal'] : array() ),
@@ -173,7 +177,7 @@ class Magen_Hub_DB {
 			FROM $c c LEFT JOIN $r r ON r.client_id = c.id";
 		if ( '' !== $search ) {
 			$like = '%' . $wpdb->esc_like( $search ) . '%';
-			$sql .= $wpdb->prepare( ' WHERE c.name LIKE %s OR c.email LIKE %s OR c.phone LIKE %s OR c.document LIKE %s', $like, $like, $like, $like );
+			$sql .= $wpdb->prepare( ' WHERE c.name LIKE %s OR c.email LIKE %s OR c.phone LIKE %s OR c.document LIKE %s', $like, $like, $like, $like ); // Encrypted documents no longer match; kept for old rows.
 		}
 		$sql .= ' GROUP BY c.id ORDER BY last_request DESC LIMIT 500';
 		return array_map( array( __CLASS__, 'decode' ), (array) $wpdb->get_results( $sql ) ); // phpcs:ignore

@@ -1,4 +1,4 @@
-# Instalar MAGEN Portal y MAGEN Hub
+# Instalar MAGEN Portal, MAGEN Hub y MAGEN Admin
 
 Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analizador NGS**.
 
@@ -51,3 +51,15 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 ### Actualizar a MAGEN Portal 1.4.0 + MAGEN Hub 1.3.0 (gestión de usuarios)
 1. Actualiza los dos plugins («Reemplazar el actual»).
 2. En el panel del hub, entra en Clientes. Marca uno o varios y elige Suspender, Reactivar, Anonimizar o Eliminar; también puedes hacerlo desde la ficha de un cliente. Para anonimizar o eliminar hay que escribir la palabra que se pide y entrar con un administrador de WordPress.
+
+### Actualizar a MAGEN Portal 1.5.0 + MAGEN Hub 1.4.0 + instalar MAGEN Admin 1.0.0
+**Antes de empezar:** ten a mano el teléfono con una app de autenticación (Google Authenticator, Microsoft Authenticator, 1Password…). Desde esta versión el administrador y el equipo entran con contraseña + código.
+1. Sitio del analizador (hub): sube `magen-hub.zip` → «Reemplazar el actual». El sitio queda escondido (no se indexa) y en cuanto llegue el primer caso desde MAGEN Admin pasa solo a modo operativo.
+2. magenfold.com: sube `magen-portal.zip` → «Reemplazar el actual». Luego sube `magen-admin.zip` → Activar. Se crean los roles Atención al cliente, Pagos, Contabilidad y Publicidad.
+3. Al volver a entrar con tu usuario administrador verás «Activa la verificación en dos pasos»: escanea el QR con la app, escribe el código y **guarda los 8 códigos de recuperación** (en papel o en tu gestor de contraseñas). Haz lo mismo en el sitio del hub.
+4. Abre **https://magenfold.com/administracion/**. En **Equipo** crea a cada persona con su rol: le llega un correo para elegir su contraseña (mínimo 12 caracteres) y en su primer acceso activa también su código.
+5. En **Ajustes** del panel revisa el correo de avisos y las categorías de contabilidad. En WordPress, Ajustes → **Seguridad MAGEN** puedes cambiar los intentos, los minutos de inactividad y, si tienes IP fija, limitar la entrada a esa IP.
+6. Haz una prueba: registra una cuenta de cliente con tu correo (llega el enlace de confirmación), apruébala en Clientes, envía una solicitud y apruébala en Pagos: debe aparecer en el hub como «En análisis».
+
+**Si te quedas fuera** (perdiste el teléfono y los códigos): por FTP o el administrador de archivos del hosting, añade en `wp-config.php` la línea `define( 'MAGEN_DISABLE_2FA', true );`, entra, y quítala después. Para un miembro del equipo, el administrador lo restablece en Usuarios → (la persona) → «Restablecer». Si una lista de IP te deja fuera, usa `define( 'MAGEN_SECURITY_OFF', true );` del mismo modo.
+**Correo:** la confirmación del registro y las alertas dependen del correo del sitio: usa un plugin SMTP con remitente de tu dominio.

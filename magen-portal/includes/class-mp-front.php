@@ -173,7 +173,7 @@ class Magen_Portal_Front {
 				self::$errors[]     = 'Confirma tu correo antes de entrar: abre el enlace que te enviamos.';
 				self::$resend_email = self::post( 'email' );
 			} else {
-				self::$errors[] = 'magen_suspended' === $code ? 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' : 'Correo o contraseña incorrectos.';
+				self::$errors[] = 'magen_suspended' === $code ? 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' : ( 'magen_locked' === $code ? wp_strip_all_tags( $user->get_error_message() ) : 'Correo o contraseña incorrectos.' );
 			}
 			return;
 		}
@@ -272,8 +272,11 @@ class Magen_Portal_Front {
 	}
 
 	private static function do_register() {
-		if ( '' !== self::post( 'website' ) ) {
-			self::$errors[] = 'No se pudo crear la cuenta.';
+		$t0 = explode( '.', self::post( 'mp_t' ) );
+		$ok = 2 === count( $t0 ) && hash_equals( wp_hash( 'mp_t|' . $t0[0] ), $t0[1] ) && time() - (int) $t0[0] >= 3 && time() - (int) $t0[0] < DAY_IN_SECONDS;
+		if ( '' !== self::post( 'website' ) || ! $ok ) {
+			Magen_Portal_DB::audit( 'sec_bot_register', 0, 'IP ' . Magen_Portal::client_ip() );
+			self::$errors[] = 'No se pudo crear la cuenta. Espera unos segundos y vuelve a intentarlo.';
 			return;
 		}
 		$first = self::post( 'first_name' );
@@ -298,8 +301,9 @@ class Magen_Portal_Front {
 		if ( strlen( $doc ) < 5 ) {
 			self::$errors[] = 'Escribe el número de tu cédula, ID o pasaporte.';
 		}
-		if ( strlen( $pass ) < 8 ) {
-			self::$errors[] = 'La contraseña debe tener al menos 8 caracteres.';
+		$weak = Magen_Security::password_problem( $pass, false, array( $first, $last, strstr( $email, '@', true ) ) );
+		if ( $weak ) {
+			self::$errors[] = $weak;
 		} elseif ( $pass !== $pass2 ) {
 			self::$errors[] = 'Las contraseñas no coinciden.';
 		}
@@ -592,6 +596,7 @@ class Magen_Portal_Front {
 			'verifica'   => 'Te enviamos un correo para confirmar tu dirección. Abre el enlace para activar tu cuenta (revisa también la carpeta de spam).',
 			'verificado' => 'Correo confirmado. ¡Bienvenido!',
 			'enlace'     => 'El enlace de confirmación no es válido o caducó. Inicia sesión para recibir uno nuevo.',
+			'inactividad' => 'Cerramos tu sesión tras un rato sin actividad, para proteger tus datos. Vuelve a entrar.',
 			'enviada'    => 'Recibimos tu solicitud. Estamos verificando tu pago y te avisaremos por correo.',
 			'pago'       => 'Recibimos tu nuevo comprobante. Lo verificaremos de inmediato.',
 			'datos'      => 'Tus datos se guardaron.',
@@ -706,11 +711,11 @@ class Magen_Portal_Front {
 					<?php echo self::phone_field(); // phpcs:ignore ?>
 					<?php echo self::document_field(); // phpcs:ignore ?>
 					<div class="mp-grid2">
-						<?php echo self::field( 'Contraseña', 'password', 'password', 'key', 'required minlength="8" autocomplete="new-password" data-strength="1"' ); // phpcs:ignore ?>
+						<?php echo self::field( 'Contraseña', 'password', 'password', 'key', 'required minlength="10" autocomplete="new-password" data-strength="1"' ); // phpcs:ignore ?>
 						<?php echo self::field( 'Repite la contraseña', 'password2', 'password', 'key', 'required minlength="8" autocomplete="new-password"' ); // phpcs:ignore ?>
 					</div>
-					<div class="mp-strength" aria-live="polite"><span></span><em>Usa al menos 8 caracteres, con números y letras.</em></div>
-					<label class="mp-hp" aria-hidden="true">Web<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+					<div class="mp-strength" aria-live="polite"><span></span><em>Usa al menos 10 caracteres, con números y letras.</em></div>
+					<label class="mp-hp" aria-hidden="true">Web<input type="text" name="website" tabindex="-1" autocomplete="off"></label><input type="hidden" name="mp_t" value="<?php $mp_t = time(); echo esc_attr( $mp_t . '.' . wp_hash( 'mp_t|' . $mp_t ) ); ?>">
 					<p class="mp-legal-h"><?php echo self::icon( 'shield' ); // phpcs:ignore ?> Lee y acepta cada documento</p>
 					<?php echo Magen_Portal_Legal::checkboxes(); // phpcs:ignore ?>
 					<button class="mp-btn mp-btn-glow" type="submit">Crear mi cuenta <span aria-hidden="true">→</span></button>

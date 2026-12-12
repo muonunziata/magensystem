@@ -20,6 +20,7 @@ define( 'MAGEN_PORTAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_PORTAL_URL', plugin_dir_url( __FILE__ ) );
 
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-i18n.php';
+require_once MAGEN_PORTAL_DIR . 'includes/class-magen-security.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-crypto.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-signer.php';
 require_once MAGEN_PORTAL_DIR . 'includes/class-mp-db.php';
@@ -49,6 +50,13 @@ class Magen_Portal {
 		Magen_Portal_Legal::init();
 		Magen_Portal_Storage::init();
 		Magen_Portal_Accounts::init();
+		Magen_Security::init( array(
+			'staff_caps'    => array( 'manage_options', 'magen_adm_access', 'edit_posts' ),
+			'log'           => function ( $action, $detail ) { Magen_Portal_DB::audit( $action, 0, $detail ); },
+			'url'           => MAGEN_PORTAL_URL,
+			'name'          => 'Magen Fold',
+			'idle_redirect' => function () { return Magen_Portal::portal_url( array( 'mp_msg' => 'inactividad' ) ); },
+		) );
 		add_filter( 'cron_schedules', array( __CLASS__, 'cron_schedules' ) );
 		add_action( 'magen_portal_cleanup', array( 'Magen_Portal_Storage', 'auto_delete' ) );
 	}

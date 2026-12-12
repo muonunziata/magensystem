@@ -28,6 +28,19 @@ class Magen_Portal_Signer {
 	 * @return true|WP_Error
 	 */
 	public static function verify( WP_REST_Request $req, $secret, $allowed_ips = '' ) {
+		// Rate limit: 10 failed signatures from one IP in 15 minutes block that IP for 15 minutes.
+		$k = 'magen_api_fail_' . md5( Magen_Portal::client_ip() );
+		if ( (int) get_transient( $k ) >= 10 ) {
+			return new WP_Error( 'magen_rate', 'Demasiadas peticiones no válidas. Espera unos minutos.', array( 'status' => 429 ) );
+		}
+		$ok = self::check( $req, $secret, $allowed_ips );
+		if ( is_wp_error( $ok ) && 'magen_no_secret' !== $ok->get_error_code() ) {
+			set_transient( $k, (int) get_transient( $k ) + 1, 15 * MINUTE_IN_SECONDS );
+		}
+		return $ok;
+	}
+
+	private static function check( WP_REST_Request $req, $secret, $allowed_ips = '' ) {
 		if ( strlen( (string) $secret ) < 32 ) {
 			return new WP_Error( 'magen_no_secret', 'Conexión no configurada.', array( 'status' => 503 ) );
 		}

@@ -131,15 +131,15 @@
     if (pw && meter) {
       pw.addEventListener('input', function () {
         var v = pw.value, s = 0;
-        if (v.length >= 8) s++;
-        if (v.length >= 12) s++;
+        if (v.length >= 10) s++;
+        if (v.length >= 14) s++;
         if (/[0-9]/.test(v) && /[a-zA-Z]/.test(v)) s++;
         if (/[^a-zA-Z0-9]/.test(v) || /[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
         var txt = L(['Muy corta', 'Débil', 'Aceptable', 'Buena', 'Excelente'][s]);
         var col = ['#d63638', '#e0a200', '#e0a200', '#3CA297', '#2A6698'][s];
         meter.style.setProperty('--s', (v ? Math.max(12, s * 25) : 0) + '%');
         meter.style.setProperty('--c', col);
-        meter.querySelector('em').textContent = v ? L('Seguridad: %s').replace('%s', txt) : L('Usa al menos 8 caracteres, con números y letras.');
+        meter.querySelector('em').textContent = v ? L('Seguridad: %s').replace('%s', txt) : L('Usa al menos 10 caracteres, con números y letras.');
       });
     }
   });

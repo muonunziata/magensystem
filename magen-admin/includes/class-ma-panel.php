@@ -184,6 +184,7 @@ class Magen_Admin_Panel {
 	</main>
 </div>
 <script src="<?php echo esc_url( MAGEN_ADMIN_URL . 'assets/panel.js?v=' . MAGEN_ADMIN_VERSION ); ?>"></script>
+<?php if ( class_exists( 'Magen_Security' ) ) { Magen_Security::idle_script(); } ?>
 </body>
 </html>
 		<?php
