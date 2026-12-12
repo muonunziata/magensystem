@@ -83,3 +83,104 @@
     });
   });
 })();
+
+/* Sign-in screen: tabs, show password, strength meter and the animated DNA helix (canvas, no libraries). */
+(function () {
+  'use strict';
+  document.querySelectorAll('.mp-auth2').forEach(function (box) {
+    function go(tab) {
+      box.setAttribute('data-active', tab);
+      box.querySelectorAll('.mp-tab').forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-tab') === tab); });
+      box.querySelectorAll('.mp-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== tab; });
+    }
+    box.querySelectorAll('.mp-tab').forEach(function (t) { t.addEventListener('click', function () { go(t.getAttribute('data-tab')); }); });
+    box.querySelectorAll('[data-go]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); go(a.getAttribute('data-go')); }); });
+    box.querySelectorAll('.mp-eye').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = b.parentNode.querySelector('input');
+        i.type = i.type === 'password' ? 'text' : 'password';
+        b.classList.toggle('is-on', i.type === 'text');
+      });
+    });
+    var pw = box.querySelector('input[data-strength]'), meter = box.querySelector('.mp-strength');
+    if (pw && meter) {
+      pw.addEventListener('input', function () {
+        var v = pw.value, s = 0;
+        if (v.length >= 8) s++;
+        if (v.length >= 12) s++;
+        if (/[0-9]/.test(v) && /[a-zA-Z]/.test(v)) s++;
+        if (/[^a-zA-Z0-9]/.test(v) || /[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+        var txt = ['Muy corta', 'Débil', 'Aceptable', 'Buena', 'Excelente'][s];
+        var col = ['#d63638', '#e0a200', '#e0a200', '#3CA297', '#2A6698'][s];
+        meter.style.setProperty('--s', (v ? Math.max(12, s * 25) : 0) + '%');
+        meter.style.setProperty('--c', col);
+        meter.querySelector('em').textContent = v ? 'Seguridad: ' + txt : 'Usa al menos 8 caracteres, con números y letras.';
+      });
+    }
+  });
+
+  document.querySelectorAll('.mp-helix').forEach(function (cv) {
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), mx = 0, my = 0;
+    var dust = [];
+    function size() {
+      var r = cv.getBoundingClientRect();
+      W = r.width; H = r.height;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dust = [];
+      for (var i = 0; i < 46; i++) dust.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .4, v: Math.random() * .25 + .05 });
+    }
+    size();
+    window.addEventListener('resize', size);
+    cv.parentNode.addEventListener('pointermove', function (e) {
+      var r = cv.getBoundingClientRect();
+      mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5;
+    });
+    function frame(t) {
+      t = t || 0;
+      ctx.clearRect(0, 0, W, H);
+      // floating particles
+      dust.forEach(function (d) {
+        d.y -= reduce ? 0 : d.v; if (d.y < -4) { d.y = H + 4; d.x = Math.random() * W; }
+        ctx.fillStyle = 'rgba(150,200,240,.35)';
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283); ctx.fill();
+      });
+      // double helix along a slanted axis, on the right side of the panel
+      var cx = W * (W < 600 ? .78 : .8) + mx * 20, R = Math.min(W * .13, 90), n = 46, ph = reduce ? 0 : t * .0007;
+      var tilt = -0.18 + my * .1, pts = [];
+      for (var i = 0; i < n; i++) {
+        var k = i / (n - 1), y = -40 + k * (H + 80), a = k * 9.5 + ph;
+        var xo = (y - H / 2) * tilt;
+        pts.push([cx + xo + Math.sin(a) * R, y, Math.cos(a), cx + xo + Math.sin(a + Math.PI) * R, Math.cos(a + Math.PI)]);
+      }
+      for (var j = 0; j < n; j += 2) {           // base pairs
+        var p = pts[j], al = .1 + .25 * (1 - Math.abs(p[2]));
+        var g = ctx.createLinearGradient(p[0], p[1], p[3], p[1]);
+        g.addColorStop(0, 'rgba(124,196,255,' + al + ')'); g.addColorStop(1, 'rgba(95,227,200,' + al + ')');
+        ctx.strokeStyle = g; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[3], p[1]); ctx.stroke();
+      }
+      [[0, 2, '124,196,255'], [3, 4, '95,227,200']].forEach(function (s) {
+        ctx.strokeStyle = 'rgba(' + s[2] + ',.35)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        pts.forEach(function (p, i) { if (i) ctx.lineTo(p[s[0]], p[1]); else ctx.moveTo(p[s[0]], p[1]); });
+        ctx.stroke();
+        pts.forEach(function (p) {
+          var z = (p[s[1]] + 1) / 2, r = 2.2 + z * 3.6;
+          ctx.fillStyle = 'rgba(' + s[2] + ',' + (.35 + z * .65) + ')';
+          ctx.shadowColor = 'rgba(' + s[2] + ',.9)'; ctx.shadowBlur = z * 12;
+          ctx.beginPath(); ctx.arc(p[s[0]], p[1], r, 0, 6.283); ctx.fill();
+        });
+        ctx.shadowBlur = 0;
+      });
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    if ('IntersectionObserver' in window && !reduce) {
+      var running = false;
+      new IntersectionObserver(function (es) { if (es[0].isIntersecting && !running) { running = true; requestAnimationFrame(frame); } }).observe(cv);
+    } else { frame(0); }
+  });
+})();

@@ -1,5 +1,11 @@
 # Bitácora
 
+## 12-dic-2026 · versión 1.1.0 (acceso y registro nuevos)
+**Qué:** `MP_Front::auth_forms()` se rehace como pantalla dividida (`.mp-auth2`): panel con hélice de ADN animada en canvas, ventajas y pasos; pestañas de acceso/registro con indicador deslizante, campos con icono SVG, ver contraseña y medidor de seguridad. Estilos y script añadidos al final de `portal.css` y `portal.js`, sin librerías externas.
+**Por qué:** muo pidió «una página de registro y login muy hermosa y tecnológica» y el enlace «Portal de clientes» en la cabecera de Magen Fold (eso va en el repo wakoo, paquete magen-fold-blanco).
+**Probado:** WordPress con Elementor 4.0.8 + Wakoo alpha160 + paquete importado, Playwright a 1440, 820, 390 y 360 px: sin errores de consola, sin desbordes; pestañas, ver contraseña y medidor funcionan; inicio de sesión y registro completo (con las cinco casillas legales) a través de los formularios nuevos.
+**Archivos:** `magen-portal/magen-portal.php`, `includes/class-mp-front.php`, `assets/portal.css`, `assets/portal.js`.
+
 ## 12-dic-2026 · versión 1.0.1 (portal con la cabecera de Magen Fold)
 **Qué:** `Magen_Portal::page_id()` busca la página publicada que contiene `[magen_portal]` o `[magen_legal]`, en el contenido o en el diseño de Elementor, cuando la página guardada ya no existe. Los estilos se cargan también si el shortcode está en un diseño de Elementor.
 **Por qué:** muo quiere el portal con la cabecera de Magen Fold; esa página se diseña con Wakoo (paquete magen-fold-blanco) y sustituye a la que crea el plugin.

@@ -466,43 +466,98 @@ class Magen_Portal_Front {
 		return '<input type="hidden" name="magen_action" value="' . esc_attr( $action ) . '">' . wp_nonce_field( 'magen_' . $action, '_magen_nonce', false, false );
 	}
 
+	/** Inline SVG icons for the sign-in screen (no icon font needed). */
+	private static function icon( $name ) {
+		$p = array(
+			'lock'   => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+			'check'  => '<path d="M20 6 9 17l-5-5"/>',
+			'file'   => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2 2 4-4"/>',
+			'shield' => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+			'mail'   => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+			'key'    => '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M16 7l3 3"/>',
+			'user'   => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+			'phone'  => '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+			'id'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4M14 14h4"/>',
+			'eye'    => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+		);
+		return '<svg class="mp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ( isset( $p[ $name ] ) ? $p[ $name ] : '' ) . '</svg>';
+	}
+
+	/** Text field with an icon inside. */
+	private static function field( $label, $name, $type, $icon, $attrs = '', $value = '' ) {
+		$eye = 'password' === $type ? '<button type="button" class="mp-eye" aria-label="Mostrar contraseña" tabindex="-1">' . self::icon( 'eye' ) . '</button>' : '';
+		return '<label class="mp-field"><span class="mp-field-l">' . $label . '</span><span class="mp-field-in">' . self::icon( $icon )
+			. '<input type="' . esc_attr( $type ) . '" name="' . esc_attr( $name ) . '" value="' . $value . '" ' . $attrs . '>' . $eye . '</span></label>';
+	}
+
 	public static function auth_forms( $active ) {
+		if ( isset( $_GET['vista'] ) && 'registro' === $_GET['vista'] && ! self::$form ) { // phpcs:ignore
+			$active = 'registro';
+		}
+		$login_email = 'login' === self::$form ? self::val( 'email' ) : '';
+		$reg_email   = 'register' === self::$form ? self::val( 'email' ) : '';
 		ob_start();
 		?>
-		<div class="mp-auth" data-active="<?php echo esc_attr( $active ); ?>">
-			<div class="mp-tabs" role="tablist">
-				<button type="button" class="mp-tab<?php echo 'acceso' === $active ? ' is-on' : ''; ?>" data-tab="acceso">Iniciar sesión</button>
-				<button type="button" class="mp-tab<?php echo 'registro' === $active ? ' is-on' : ''; ?>" data-tab="registro">Crear cuenta</button>
-			</div>
-			<?php echo self::errors(); // phpcs:ignore ?>
-			<form method="post" class="mp-card mp-pane" data-pane="acceso"<?php echo 'acceso' === $active ? '' : ' hidden'; ?>>
-				<?php echo self::nonce( 'login' ); // phpcs:ignore ?>
-				<label>Correo<input type="email" name="email" required autocomplete="username" value="<?php echo 'login' === self::$form ? self::val( 'email' ) : ''; ?>"></label>
-				<label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label>
-				<label class="mp-check"><input type="checkbox" name="remember" value="1"> Recordarme</label>
-				<button class="mp-btn" type="submit">Entrar</button>
-				<p class="mp-small"><a href="<?php echo esc_url( wp_lostpassword_url( Magen_Portal::portal_url() ) ); ?>">¿Olvidaste tu contraseña?</a></p>
-			</form>
-			<form method="post" class="mp-card mp-pane" data-pane="registro"<?php echo 'registro' === $active ? '' : ' hidden'; ?>>
-				<?php echo self::nonce( 'register' ); // phpcs:ignore ?>
-				<div class="mp-grid2">
-					<label>Nombre<input type="text" name="first_name" required value="<?php echo self::val( 'first_name' ); ?>"></label>
-					<label>Apellido<input type="text" name="last_name" required value="<?php echo self::val( 'last_name' ); ?>"></label>
+		<div class="mp-auth2" data-active="<?php echo esc_attr( $active ); ?>">
+			<aside class="mp-hero" aria-hidden="false">
+				<canvas class="mp-helix" aria-hidden="true"></canvas>
+				<div class="mp-hero-in">
+					<span class="mp-chip"><span class="mp-dot"></span> Portal seguro de clientes</span>
+					<h2 class="mp-hero-t">Tu ADN, leído con <em>precisión</em>.</h2>
+					<p class="mp-hero-p">Envía tu informe de laboratorio, sigue tu solicitud en tiempo real y recibe tu informe completo, claro y con evidencia, en tu perfil.</p>
+					<ul class="mp-feats">
+						<li><?php echo self::icon( 'lock' ); // phpcs:ignore ?><span><strong>Archivos privados</strong>Guardados fuera de la web pública y con enlaces que caducan.</span></li>
+						<li><?php echo self::icon( 'shield' ); // phpcs:ignore ?><span><strong>Datos genéticos protegidos</strong>Conexión firmada y registro de cada acceso.</span></li>
+						<li><?php echo self::icon( 'file' ); // phpcs:ignore ?><span><strong>Informe en tu perfil</strong>Te avisamos por correo en cada paso.</span></li>
+					</ul>
+					<ol class="mp-flow"><li><b>1</b>Sube tu informe</li><li><b>2</b>Verificamos el pago</li><li><b>3</b>Recibe tu análisis</li></ol>
 				</div>
-				<label>Correo<input type="email" name="email" required autocomplete="email" value="<?php echo 'register' === self::$form ? self::val( 'email' ) : ''; ?>"></label>
-				<div class="mp-grid2">
-					<label>Teléfono<input type="tel" name="phone" required value="<?php echo self::val( 'phone' ); ?>"></label>
-					<label>Cédula o pasaporte <span class="mp-opt">(opcional)</span><input type="text" name="document" value="<?php echo self::val( 'document' ); ?>"></label>
+			</aside>
+			<section class="mp-panel">
+				<div class="mp-seg" role="tablist">
+					<button type="button" class="mp-tab<?php echo 'acceso' === $active ? ' is-on' : ''; ?>" data-tab="acceso" role="tab">Iniciar sesión</button>
+					<button type="button" class="mp-tab<?php echo 'registro' === $active ? ' is-on' : ''; ?>" data-tab="registro" role="tab">Crear cuenta</button>
+					<span class="mp-seg-glow" aria-hidden="true"></span>
 				</div>
-				<div class="mp-grid2">
-					<label>Contraseña<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-					<label>Repite la contraseña<input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
-				</div>
-				<label class="mp-hp" aria-hidden="true">Web<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-				<p class="mp-small">Para crear tu cuenta lee y acepta cada documento:</p>
-				<?php echo Magen_Portal_Legal::checkboxes(); // phpcs:ignore ?>
-				<button class="mp-btn" type="submit">Crear mi cuenta</button>
-			</form>
+				<?php echo self::errors(); // phpcs:ignore ?>
+				<form method="post" class="mp-pane" data-pane="acceso"<?php echo 'acceso' === $active ? '' : ' hidden'; ?>>
+					<h3 class="mp-pane-t">Bienvenido de nuevo</h3>
+					<p class="mp-pane-p">Entra para ver tus solicitudes y descargar tus informes.</p>
+					<?php echo self::nonce( 'login' ); // phpcs:ignore ?>
+					<?php echo self::field( 'Correo', 'email', 'email', 'mail', 'required autocomplete="username" placeholder="tu@correo.com"', $login_email ); // phpcs:ignore ?>
+					<?php echo self::field( 'Contraseña', 'password', 'password', 'key', 'required autocomplete="current-password" placeholder="••••••••"' ); // phpcs:ignore ?>
+					<div class="mp-row-between">
+						<label class="mp-check"><input type="checkbox" name="remember" value="1"> <span>Recordarme</span></label>
+						<a class="mp-small" href="<?php echo esc_url( wp_lostpassword_url( Magen_Portal::portal_url() ) ); ?>">¿Olvidaste tu contraseña?</a>
+					</div>
+					<button class="mp-btn mp-btn-glow" type="submit">Entrar <span aria-hidden="true">→</span></button>
+					<p class="mp-switch">¿Primera vez? <a href="#" data-go="registro">Crea tu cuenta</a></p>
+				</form>
+				<form method="post" class="mp-pane" data-pane="registro"<?php echo 'registro' === $active ? '' : ' hidden'; ?>>
+					<h3 class="mp-pane-t">Crea tu cuenta</h3>
+					<p class="mp-pane-p">Solo te pedimos lo necesario para atender tu estudio.</p>
+					<?php echo self::nonce( 'register' ); // phpcs:ignore ?>
+					<div class="mp-grid2">
+						<?php echo self::field( 'Nombre', 'first_name', 'text', 'user', 'required autocomplete="given-name"', self::val( 'first_name' ) ); // phpcs:ignore ?>
+						<?php echo self::field( 'Apellido', 'last_name', 'text', 'user', 'required autocomplete="family-name"', self::val( 'last_name' ) ); // phpcs:ignore ?>
+					</div>
+					<?php echo self::field( 'Correo', 'email', 'email', 'mail', 'required autocomplete="email" placeholder="tu@correo.com"', $reg_email ); // phpcs:ignore ?>
+					<div class="mp-grid2">
+						<?php echo self::field( 'Teléfono', 'phone', 'tel', 'phone', 'required autocomplete="tel"', self::val( 'phone' ) ); // phpcs:ignore ?>
+						<?php echo self::field( 'Cédula o pasaporte <span class="mp-opt">(opcional)</span>', 'document', 'text', 'id', '', self::val( 'document' ) ); // phpcs:ignore ?>
+					</div>
+					<div class="mp-grid2">
+						<?php echo self::field( 'Contraseña', 'password', 'password', 'key', 'required minlength="8" autocomplete="new-password" data-strength="1"' ); // phpcs:ignore ?>
+						<?php echo self::field( 'Repite la contraseña', 'password2', 'password', 'key', 'required minlength="8" autocomplete="new-password"' ); // phpcs:ignore ?>
+					</div>
+					<div class="mp-strength" aria-live="polite"><span></span><em>Usa al menos 8 caracteres, con números y letras.</em></div>
+					<label class="mp-hp" aria-hidden="true">Web<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+					<p class="mp-legal-h"><?php echo self::icon( 'shield' ); // phpcs:ignore ?> Lee y acepta cada documento</p>
+					<?php echo Magen_Portal_Legal::checkboxes(); // phpcs:ignore ?>
+					<button class="mp-btn mp-btn-glow" type="submit">Crear mi cuenta <span aria-hidden="true">→</span></button>
+					<p class="mp-switch">¿Ya tienes cuenta? <a href="#" data-go="acceso">Inicia sesión</a></p>
+				</form>
+			</section>
 		</div>
 		<?php
 		return ob_get_clean();

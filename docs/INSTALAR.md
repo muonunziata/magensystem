@@ -31,3 +31,8 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 2. Wakoo → Exportar / importar → sube `magen-fold-blanco.zip`, marca **Publicar** y **Actualizar** → Importar.
 3. Abre `/portal-clientes/`: ya sale con la cabecera, las banderas y el pie de Magen Fold. El plugin detecta solo la página nueva.
 4. Si tienes caché (LiteSpeed u otra), vacíala.
+
+### Actualizar a MAGEN Portal 1.1.0 (acceso nuevo + enlace en la cabecera)
+1. Plugins → Añadir nuevo → Subir `magen-portal.zip` → **Reemplazar el actual**. No se pierden datos ni ajustes.
+2. Wakoo → Exportar / importar → sube el `magen-fold-blanco.zip` nuevo con **Publicar** y **Actualizar**. Esto pone el botón «Portal de clientes» en todas las cabeceras.
+3. Vacía la caché y abre `/portal-clientes/` en una ventana privada para ver el acceso nuevo.
