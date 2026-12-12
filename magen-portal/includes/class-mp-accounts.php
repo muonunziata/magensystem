@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Portal_Accounts {
 
-	const META = 'magen_account_state'; // '' (active), 'suspendido', 'anonimizado'.
+	const META = 'magen_account_state'; // '' (active), 'pendiente', 'suspendido', 'anonimizado'.
 
 	public static function init() {
 		add_filter( 'wp_authenticate_user', array( __CLASS__, 'block_login' ), 20 );
@@ -20,8 +20,17 @@ class Magen_Portal_Accounts {
 		return (string) get_user_meta( $user_id, self::META, true );
 	}
 
+	public static function is_pending( $user_id ) {
+		return 'pendiente' === self::state( $user_id );
+	}
+
+	/** Pending accounts may sign in (to see that they are under review); suspended and anonymized ones may not. */
+	private static function blocked( $user_id ) {
+		return in_array( self::state( $user_id ), array( 'suspendido', 'anonimizado' ), true );
+	}
+
 	public static function block_login( $user ) {
-		if ( $user instanceof WP_User && '' !== self::state( $user->ID ) ) {
+		if ( $user instanceof WP_User && self::blocked( $user->ID ) ) {
 			return new WP_Error( 'magen_suspended', Magen_Portal_I18n::t( 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' ) );
 		}
 		return $user;
@@ -30,7 +39,7 @@ class Magen_Portal_Accounts {
 	/** A suspended client that still had a session open is signed out on the next page. */
 	public static function kick_out() {
 		$id = get_current_user_id();
-		if ( $id && '' !== self::state( $id ) ) {
+		if ( $id && self::blocked( $id ) ) {
 			wp_destroy_current_session();
 			wp_clear_auth_cookie();
 			wp_set_current_user( 0 );
@@ -48,6 +57,7 @@ class Magen_Portal_Accounts {
 	 * @return array|WP_Error
 	 */
 	public static function apply( $p ) {
+		$src  = isset( $p['source'] ) ? sanitize_text_field( $p['source'] ) : 'desde MAGEN Hub';
 		$id   = isset( $p['portal_user_id'] ) ? absint( $p['portal_user_id'] ) : 0;
 		$op   = isset( $p['op'] ) ? sanitize_key( $p['op'] ) : '';
 		$user = $id ? get_userdata( $id ) : null;
@@ -62,25 +72,46 @@ class Magen_Portal_Accounts {
 			case 'suspend':
 				update_user_meta( $id, self::META, 'suspendido' );
 				self::end_sessions( $id );
-				Magen_Portal_DB::audit( 'account_suspended', 0, 'Usuario #' . $id . ' · desde MAGEN Hub' );
+				Magen_Portal_DB::audit( 'account_suspended', 0, 'Usuario #' . $id . ' · ' . $src );
 				break;
 			case 'restore':
 				if ( 'anonimizado' === self::state( $id ) ) {
 					return new WP_Error( 'anonymized', 'Una cuenta anonimizada no se puede reactivar.', array( 'status' => 409 ) );
 				}
 				delete_user_meta( $id, self::META );
-				Magen_Portal_DB::audit( 'account_restored', 0, 'Usuario #' . $id . ' · desde MAGEN Hub' );
+				Magen_Portal_DB::audit( 'account_restored', 0, 'Usuario #' . $id . ' · ' . $src );
+				break;
+			case 'approve':
+				delete_user_meta( $id, self::META );
+				Magen_Portal_DB::audit( 'account_approved', 0, 'Usuario #' . $id . ' · ' . $src );
+				self::mail( $user, 'Tu cuenta fue aprobada', 'Ya revisamos tu registro. Puedes entrar al portal y enviar tu solicitud cuando quieras.', true );
+				break;
+			case 'reject':
+				self::mail( $user, 'No pudimos aprobar tu cuenta', 'Revisamos tu registro y no pudimos aprobarlo. Si crees que es un error, responde a este correo.', false );
+				self::delete( $user, true, $src );
 				break;
 			case 'anonymize':
-				self::anonymize( $user );
+				self::anonymize( $user, $src );
 				break;
 			case 'delete':
-				self::delete( $user, ! empty( $p['delete_files'] ) );
+				self::delete( $user, ! empty( $p['delete_files'] ), $src );
 				break;
 			default:
 				return new WP_Error( 'bad_op', 'Operación desconocida.', array( 'status' => 400 ) );
 		}
 		return array( 'ok' => true );
+	}
+
+	/** Short email in the client's language. */
+	private static function mail( $user, $subject, $text, $with_link ) {
+		Magen_Portal_I18n::with_lang( Magen_Portal_I18n::user_lang( $user->ID ), function () use ( $user, $subject, $text, $with_link ) {
+			$t    = array( 'Magen_Portal_I18n', 't' );
+			$name = $user->first_name ? $user->first_name : $user->display_name;
+			$html = Magen_Portal_Mail::wrap( '<p>' . sprintf( esc_html( call_user_func( $t, 'Hola %s,' ) ), esc_html( $name ) ) . '</p><p>' . esc_html( call_user_func( $t, $text ) ) . '</p>'
+				. ( $with_link ? '<p><a href="' . esc_url( Magen_Portal::portal_url() ) . '" style="display:inline-block;background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">' . esc_html( call_user_func( $t, 'Ir a mi perfil' ) ) . '</a></p>' : '' ) );
+			$html = Magen_Portal_I18n::html( Magen_Portal_I18n::is_rtl() ? '<div dir="rtl">' . $html . '</div>' : $html );
+			Magen_Portal_Mail::send( $user->user_email, call_user_func( $t, $subject ), $html );
+		} );
 	}
 
 	private static function end_sessions( $id ) {
@@ -131,7 +162,7 @@ class Magen_Portal_Accounts {
 	}
 
 	/** Remove personal data; keep codes, amounts, references, dates, statuses and the legal acceptance (versions, hashes, dates). */
-	private static function anonymize( $user ) {
+	private static function anonymize( $user, $src = 'desde MAGEN Hub' ) {
 		global $wpdb;
 		$id = (int) $user->ID;
 		foreach ( Magen_Portal_DB::for_user( $id ) as $r ) {
@@ -176,7 +207,7 @@ class Magen_Portal_Accounts {
 		clean_user_cache( $id );
 		update_user_meta( $id, self::META, 'anonimizado' );
 		self::end_sessions( $id );
-		Magen_Portal_DB::audit( 'account_anonymized', 0, 'Usuario #' . $id . ' · desde MAGEN Hub' );
+		Magen_Portal_DB::audit( 'account_anonymized', 0, 'Usuario #' . $id . ' · ' . $src );
 	}
 
 	private static function mask_ip( $ip ) {
@@ -186,7 +217,7 @@ class Magen_Portal_Accounts {
 		return preg_replace( '/\.\d+$/', '.0', $ip );
 	}
 
-	private static function delete( $user, $delete_files ) {
+	private static function delete( $user, $delete_files, $src = 'desde MAGEN Hub' ) {
 		global $wpdb;
 		$id   = (int) $user->ID;
 		$kept = 0;
@@ -200,6 +231,6 @@ class Magen_Portal_Accounts {
 		}
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		wp_delete_user( $id );
-		Magen_Portal_DB::audit( 'account_deleted', 0, 'Usuario #' . $id . ' · desde MAGEN Hub · ' . ( $delete_files ? 'archivos borrados' : $kept . ' carpeta(s) de archivos conservadas' ) );
+		Magen_Portal_DB::audit( 'account_deleted', 0, 'Usuario #' . $id . ' · ' . $src . ' · ' . ( $delete_files ? 'archivos borrados' : $kept . ' carpeta(s) de archivos conservadas' ) );
 	}
 }

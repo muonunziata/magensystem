@@ -212,6 +212,11 @@ class Magen_Portal {
 	}
 
 	/** Request status keys shared with MAGEN Hub. */
+	/** True when MAGEN Admin (same site) reviews payments: requests go to the hub only once paid. */
+	public static function admin_mode() {
+		return (bool) apply_filters( 'magen_portal_admin_mode', false );
+	}
+
 	public static function statuses() {
 		return array(
 			'pago_verificacion' => 'Pago en verificación',

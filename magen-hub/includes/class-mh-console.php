@@ -28,6 +28,16 @@ class Magen_Hub_Console {
 		return $args ? add_query_arg( $args, $base ) : $base;
 	}
 
+	/** Where admin-post actions may send the user back to: this console, or another MAGEN panel (filter). */
+	public static function back_ok( $url ) {
+		foreach ( apply_filters( 'magen_hub_back_prefixes', array( self::url() ) ) as $pre ) {
+			if ( $pre && 0 === strpos( $url, $pre ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** True when the request path is the console address (works with any permalink setting, no rewrite flush). */
 	private static function is_console_request() {
 		if ( isset( $_GET['magen_hub_console'] ) ) { // phpcs:ignore
@@ -69,6 +79,9 @@ class Magen_Hub_Console {
 		}
 		$v = isset( $_GET['v'] ) ? sanitize_key( $_GET['v'] ) : 'resumen'; // phpcs:ignore
 		$v = in_array( $v, self::VIEWS, true ) ? $v : 'resumen';
+		if ( Magen_Hub::operational_only() && 'pagos' === $v ) {
+			$v = 'analisis';
+		}
 		$titles = array(
 			'resumen'     => 'Resumen',
 			'solicitudes' => 'Solicitudes',
@@ -108,7 +121,7 @@ class Magen_Hub_Console {
 		$failed   = self::outbox_counts();
 		$nav      = array(
 			array( 'resumen', 'Resumen', 'grid', 0 ),
-			array( 'pagos', 'Pagos por conciliar', 'wallet', $pending ),
+			Magen_Hub::operational_only() ? null : array( 'pagos', 'Pagos por conciliar', 'wallet', $pending ),
 			array( 'analisis', 'En análisis', 'flask', $analysis ),
 			array( 'solicitudes', 'Todas las solicitudes', 'list', 0 ),
 			array( 'clientes', 'Clientes', 'users', 0 ),
@@ -137,7 +150,7 @@ class Magen_Hub_Console {
 	<aside class="hc-side" id="hc-side">
 		<a class="hc-brand" href="<?php echo esc_url( self::url() ); ?>"><span class="hc-logo"><?php echo self::icon( 'dna' ); // phpcs:ignore ?></span><span><strong>MAGEN</strong> Hub</span></a>
 		<nav class="hc-nav">
-			<?php foreach ( $nav as $n ) : ?>
+			<?php foreach ( array_filter( $nav ) as $n ) : ?>
 				<a class="<?php echo ( $view === $n[0] || ( 'solicitud' === $view && 'solicitudes' === $n[0] ) || ( 'cliente' === $view && 'clientes' === $n[0] ) ) ? 'is-on' : ''; ?>" href="<?php echo esc_url( self::url( 'resumen' === $n[0] ? array() : array( 'v' => $n[0] ) ) ); ?>"><?php echo self::icon( $n[2] ); // phpcs:ignore ?><span><?php echo esc_html( $n[1] ); ?></span><?php echo $n[3] ? '<b class="hc-count">' . (int) $n[3] . '</b>' : ''; ?></a>
 			<?php endforeach; ?>
 		</nav>
@@ -293,8 +306,9 @@ class Magen_Hub_Console {
 		$kpi = function ( $label, $n, $icon, $tone, $href, $sub ) {
 			return '<a class="hc-kpi hc-' . $tone . '" href="' . esc_url( $href ) . '"><span class="hc-kpi-ico">' . self::icon( $icon ) . '</span><span class="hc-kpi-n">' . (int) $n . '</span><span class="hc-kpi-l">' . esc_html( $label ) . '</span><span class="hc-kpi-s">' . esc_html( $sub ) . '</span></a>';
 		};
-		$out  = '<section class="hc-kpis">';
-		$out .= $kpi( 'Pagos por conciliar', $counts['pago_verificacion'] ?? 0, 'wallet', 'amber', self::url( array( 'v' => 'pagos' ) ), 'Esperan tu revisión' );
+		$op_only = Magen_Hub::operational_only();
+		$out     = '<section class="hc-kpis' . ( $op_only ? ' hc-kpis-4' : '' ) . '">';
+		$out    .= $op_only ? '' : $kpi( 'Pagos por conciliar', $counts['pago_verificacion'] ?? 0, 'wallet', 'amber', self::url( array( 'v' => 'pagos' ) ), 'Esperan tu revisión' );
 		$out .= $kpi( 'En análisis', $counts['en_analisis'] ?? 0, 'flask', 'blue', self::url( array( 'v' => 'analisis' ) ), 'Pago aprobado, falta el informe' );
 		$out .= $kpi( 'Informes entregados', $ready_m, 'check', 'green', self::url( array( 'v' => 'solicitudes', 'status' => 'listo' ) ), 'Este mes' );
 		$out .= $kpi( 'Solicitudes', $in_mon, 'list', 'navy', self::url( array( 'v' => 'solicitudes' ) ), 'Este mes · ' . $total . ' en total' );
@@ -326,7 +340,9 @@ class Magen_Hub_Console {
 		$pend = array_slice( Magen_Hub_DB::query( array( 'status' => 'pago_verificacion' ) ), 0, 6 );
 		$ana  = array_slice( Magen_Hub_DB::query( array( 'status' => 'en_analisis' ) ), 0, 6 );
 		$out .= '<section class="hc-grid2">';
-		$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Pagos por conciliar</h2><a href="' . esc_url( self::url( array( 'v' => 'pagos' ) ) ) . '">Ver todos</a></div>' . self::queue( $pend, 'pay', 'No hay pagos esperando revisión.' ) . '</div>';
+		$out .= $op_only
+			? '<div class="hc-card"><div class="hc-card-h"><h2>Informes entregados</h2><a href="' . esc_url( self::url( array( 'v' => 'solicitudes', 'status' => 'listo' ) ) ) . '">Ver todos</a></div>' . self::queue( array_slice( Magen_Hub_DB::query( array( 'status' => 'listo' ) ), 0, 6 ), 'ana', 'Todavía no hay informes entregados.' ) . '</div>'
+			: '<div class="hc-card"><div class="hc-card-h"><h2>Pagos por conciliar</h2><a href="' . esc_url( self::url( array( 'v' => 'pagos' ) ) ) . '">Ver todos</a></div>' . self::queue( $pend, 'pay', 'No hay pagos esperando revisión.' ) . '</div>';
 		$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Esperan informe</h2><a href="' . esc_url( self::url( array( 'v' => 'analisis' ) ) ) . '">Ver todos</a></div>' . self::queue( $ana, 'ana', 'No hay estudios en análisis.' ) . '</div>';
 		$out .= '</section>';
 
@@ -406,6 +422,11 @@ class Magen_Hub_Console {
 			$f[ $k ] = isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : ''; // phpcs:ignore
 		}
 		$rows = Magen_Hub_DB::query( $f );
+		if ( Magen_Hub::operational_only() ) {
+			$rows = array_values( array_filter( $rows, function ( $r ) {
+				return in_array( $r['status'], array( 'en_analisis', 'listo' ), true );
+			} ) );
+		}
 		return ( $intro ? '<p class="hc-intro">' . esc_html( $intro ) . '</p>' : '' ) . '<div class="hc-card hc-card-flush">' . self::rows_table( $rows, 'No hay solicitudes aquí.' ) . '</div>';
 	}
 
@@ -413,6 +434,9 @@ class Magen_Hub_Console {
 		$cur  = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : ''; // phpcs:ignore
 		$tabs = '<nav class="hc-tabs"><a class="' . ( '' === $cur ? 'is-on' : '' ) . '" href="' . esc_url( self::url( array( 'v' => 'solicitudes' ) ) ) . '">Todas</a>';
 		foreach ( Magen_Hub::statuses() as $k => $l ) {
+			if ( Magen_Hub::operational_only() && ! in_array( $k, array( 'en_analisis', 'listo' ), true ) ) {
+				continue;
+			}
 			$n     = Magen_Hub_DB::count_status( $k );
 			$tabs .= '<a class="' . ( $cur === $k ? 'is-on' : '' ) . '" href="' . esc_url( self::url( array( 'v' => 'solicitudes', 'status' => $k ) ) ) . '">' . esc_html( $l ) . ' <b>' . (int) $n . '</b></a>';
 		}
@@ -457,6 +481,9 @@ class Magen_Hub_Console {
 		$r  = Magen_Hub_DB::get( $id );
 		if ( ! $r ) {
 			return '<div class="hc-card"><div class="hc-empty"><h2>Solicitud no encontrada</h2></div></div>';
+		}
+		if ( Magen_Hub::operational_only() && ! in_array( $r['status'], array( 'en_analisis', 'listo' ), true ) && ! current_user_can( Magen_Hub::payment_cap() ) ) {
+			return '<div class="hc-card"><div class="hc-empty"><h2>' . esc_html( $r['code'] ) . ' todavía no está pagada</h2><p>El pago se revisa en MAGEN Admin (sitio del portal). Cuando se apruebe, la solicitud aparece aquí en «En análisis».</p></div></div>';
 		}
 		Magen_Hub_DB::audit( 'view_request', $r['id'] );
 		$c        = Magen_Hub_DB::client( $r['client_id'] );
@@ -581,18 +608,14 @@ class Magen_Hub_Console {
 	}
 
 	private static function state_badge( $state ) {
-		$cls = array( '' => 'ok', 'suspendido' => 'warn', 'anonimizado' => 'mute' );
+		$cls = array( '' => 'ok', 'pendiente' => 'warn', 'suspendido' => 'bad', 'anonimizado' => 'mute' );
 		return '<span class="hc-pill ' . esc_attr( $cls[ $state ] ?? '' ) . '">' . esc_html( Magen_Hub_Clients::state_label( $state ) ) . '</span>';
 	}
 
 	/** Bulk / single account actions: op selector, typed confirmation for destructive ones, optional file deletion. */
 	private static function account_controls( $single = false ) {
-		$admin = current_user_can( 'manage_options' );
-		$opts  = '<option value="">' . ( $single ? 'Elige una acción…' : 'Acción para los marcados…' ) . '</option>';
-		foreach ( Magen_Hub_Clients::ops() as $k => $o ) {
-			if ( 'manage_options' === $o[1] && ! $admin ) {
-				continue;
-			}
+		$opts = '<option value="">' . ( $single ? 'Elige una acción…' : 'Acción para los marcados…' ) . '</option>';
+		foreach ( Magen_Hub_Clients::allowed_ops() as $k => $o ) {
 			$opts .= '<option value="' . esc_attr( $k ) . '" data-word="' . esc_attr( $o[2] ) . '">' . esc_html( $o[0] ) . '</option>';
 		}
 		return '<div class="hc-acct">'
@@ -664,7 +687,7 @@ class Magen_Hub_Console {
 		$out  = '<a class="hc-back" href="' . esc_url( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::icon( 'back' ) . 'Clientes</a>';
 		$out .= '<div class="hc-dhead"><div><h2>' . esc_html( $c['name'] ) . ' ' . self::state_badge( $state ) . ' ' . self::lang_flag( $c['lang'] ?? '' ) . '</h2><p class="hc-muted">' . esc_html( $c['email'] . ' · cliente desde ' . self::dt( $c['created'], 'd/m/Y' ) ) . ( $state && ! empty( $c['state_note'] ) ? ' · ' . esc_html( $c['state_note'] ) : '' ) . '</p></div></div>';
 		$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Datos</h2></div><dl class="hc-dl"><dt>Correo</dt><dd>' . esc_html( $c['email'] ) . '</dd><dt>Teléfono</dt><dd>' . esc_html( $c['phone'] ? $c['phone'] : '—' ) . '</dd><dt>Documento</dt><dd>' . esc_html( $c['document'] ? $c['document'] : '—' ) . '</dd><dt>Cuenta en el portal</dt><dd>#' . (int) $c['portal_user_id'] . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl></div>';
-		$out .= '<div class="hc-card hc-danger"><div class="hc-card-h"><h2>Acceso y eliminación</h2></div>' . self::accounts_form_open() . '<input type="hidden" name="client_ids[]" value="' . (int) $c['id'] . '">' . self::account_controls( true ) . '</form></div></section>';
+		$out .= '<div class="hc-card hc-danger"><div class="hc-card-h"><h2>Acceso y eliminación</h2></div>' . self::accounts_form_open() . '<input type="hidden" name="client_ids[]" value="' . (int) $c['id'] . '"><input type="hidden" name="_mh_list" value="' . esc_attr( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::account_controls( true ) . '</form></div></section>';
 		$out .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Solicitudes (' . count( $reqs ) . ')</h2></div>' . self::rows_table( $reqs, 'Sin solicitudes.' ) . '</div>';
 		$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Historial de la cuenta</h2></div><ul class="hc-feed">' . ( $aud ? $aud : '<li class="hc-muted">Sin cambios de acceso.</li>' ) . '</ul></div>';
 		return $out;

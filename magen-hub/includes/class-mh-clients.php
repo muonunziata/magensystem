@@ -13,11 +13,26 @@ class Magen_Hub_Clients {
 	/** op => array( label, capability, word the user must type, or '' ). */
 	public static function ops() {
 		return array(
-			'suspend'   => array( 'Suspender acceso', Magen_Hub::CAP, '' ),
-			'restore'   => array( 'Reactivar', Magen_Hub::CAP, '' ),
+			'suspend'   => array( 'Suspender acceso', apply_filters( 'magen_hub_clients_cap', Magen_Hub::CAP ), '' ),
+			'restore'   => array( 'Reactivar', apply_filters( 'magen_hub_clients_cap', Magen_Hub::CAP ), '' ),
 			'anonymize' => array( 'Anonimizar', 'manage_options', 'ANONIMIZAR' ),
 			'delete'    => array( 'Eliminar definitivamente', 'manage_options', 'ELIMINAR' ),
 		);
+	}
+
+	/** Operations the current user may run. */
+	public static function allowed_ops() {
+		$out = array();
+		foreach ( self::ops() as $k => $o ) {
+			if ( current_user_can( $o[1] ) || current_user_can( 'manage_options' ) ) {
+				$out[ $k ] = $o;
+			}
+		}
+		return $out;
+	}
+
+	public static function can_any() {
+		return (bool) self::allowed_ops();
 	}
 
 	public static function init() {
@@ -31,7 +46,7 @@ class Magen_Hub_Clients {
 
 	private static function back( $msg, $ok ) {
 		$to = isset( $_POST['_mh_back'] ) ? esc_url_raw( wp_unslash( $_POST['_mh_back'] ) ) : ''; // phpcs:ignore
-		if ( ! $to || 0 !== strpos( $to, Magen_Hub_Console::url() ) ) {
+		if ( ! $to || ! Magen_Hub_Console::back_ok( $to ) ) {
 			$to = Magen_Hub_Console::url( array( 'v' => 'clientes' ) );
 		}
 		wp_safe_redirect( add_query_arg( array( 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => $ok ? 1 : 0 ), remove_query_arg( array( 'magen_msg', 'magen_ok' ), $to ) ) );
@@ -39,7 +54,7 @@ class Magen_Hub_Clients {
 	}
 
 	public static function handle() {
-		if ( ! Magen_Hub::can() || ! check_admin_referer( 'magen_hub_clients' ) ) {
+		if ( ! self::can_any() || ! check_admin_referer( 'magen_hub_clients' ) ) {
 			wp_die( 'No autorizado.', 'MAGEN Hub', array( 'response' => 403 ) );
 		}
 		$in  = wp_unslash( $_POST ); // phpcs:ignore
@@ -71,15 +86,15 @@ class Magen_Hub_Clients {
 			$ok = self::apply( $c, $op, $delete_files, $note );
 			$ok ? $done++ : $skipped++;
 		}
-		$msg = sprintf( '%s: %d cliente(s).', $ops[ $op ][0], $done ) . ( $skipped ? sprintf( ' %d no se cambiaron (por ejemplo, una cuenta anonimizada no se reactiva).', $skipped ) : '' ) . ( 'delete' === $op || 'anonymize' === $op ? ' El portal se actualiza en segundos; revisa la cola de envíos si algo queda pendiente.' : '' );
-		if ( 'delete' === $op && 1 === count( $ids ) && $done ) {
-			$_POST['_mh_back'] = Magen_Hub_Console::url( array( 'v' => 'clientes' ) );
+		$msg = sprintf( '%s: %d cliente(s).', $ops[ $op ][0], $done ) . ( $skipped ? sprintf( ' %d no se cambiaron (por ejemplo, una cuenta anonimizada no se reactiva).', $skipped ) : '' ) . ( in_array( $op, array( 'delete', 'anonymize' ), true ) ? ' El portal se actualiza en segundos; revisa la cola de envíos si algo queda pendiente.' : '' );
+		if ( 'delete' === $op && 1 === count( $ids ) && $done && isset( $in['_mh_list'] ) ) {
+			$_POST['_mh_back'] = esc_url_raw( $in['_mh_list'] );
 		}
 		self::back( $msg, $done > 0 );
 	}
 
 	/** @return bool whether something changed. */
-	public static function apply( $c, $op, $delete_files = true, $note = '' ) {
+	public static function apply( $c, $op, $delete_files = true, $note = '', $notify_portal = true ) {
 		global $wpdb;
 		$t     = Magen_Hub_DB::t( 'clients' );
 		$state = (string) ( $c['state'] ?? '' );
@@ -154,7 +169,7 @@ class Magen_Hub_Clients {
 			default:
 				return false;
 		}
-		if ( (int) $c['portal_user_id'] ) {
+		if ( $notify_portal && (int) $c['portal_user_id'] ) {
 			Magen_Hub_API::enqueue( '/magen-portal/v1/events', array(
 				'type'           => 'client',
 				'op'             => $op,

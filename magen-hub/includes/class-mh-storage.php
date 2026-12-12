@@ -238,7 +238,8 @@ class Magen_Hub_Storage {
 
 	public static function admin_serve() {
 		$id = isset( $_GET['r'] ) ? absint( $_GET['r'] ) : 0; // phpcs:ignore
-		if ( ! Magen_Hub::can() || ! check_admin_referer( 'magen_hub_file_' . $id ) ) {
+		$kind_ok = isset( $_GET['k'] ) && 'receipt' === $_GET['k'] && current_user_can( Magen_Hub::payment_cap() ); // phpcs:ignore
+		if ( ! ( Magen_Hub::can() || $kind_ok ) || ! check_admin_referer( 'magen_hub_file_' . $id ) ) {
 			wp_die( 'No autorizado.', 'MAGEN Hub', array( 'response' => 403 ) );
 		}
 		$r    = Magen_Hub_DB::get( $id );

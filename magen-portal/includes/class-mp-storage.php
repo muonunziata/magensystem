@@ -265,7 +265,7 @@ class Magen_Portal_Storage {
 			self::deny( 'Inicia sesión con tu cuenta para descargar este archivo.' );
 		}
 		$r = Magen_Portal_DB::get( (int) $rid );
-		if ( ! $r || ( (int) $r['user_id'] !== get_current_user_id() && ! current_user_can( 'manage_options' ) ) ) {
+		if ( ! $r || ( (int) $r['user_id'] !== get_current_user_id() && ! apply_filters( 'magen_portal_staff_can_download', current_user_can( 'manage_options' ), $kind, $r ) ) ) {
 			self::deny( 'No tienes acceso a este archivo.' );
 		}
 		$file = null;

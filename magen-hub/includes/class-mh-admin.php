@@ -60,7 +60,7 @@ class Magen_Hub_Admin {
 	private static function back( $args, $msg, $ok = true ) {
 		// Actions sent from the Hub console (front-end dashboard) go back to the console page they came from.
 		$console = isset( $_REQUEST['_mh_back'] ) ? esc_url_raw( wp_unslash( $_REQUEST['_mh_back'] ) ) : ''; // phpcs:ignore
-		if ( $console && 0 === strpos( $console, Magen_Hub_Console::url() ) ) {
+		if ( $console && Magen_Hub_Console::back_ok( $console ) ) {
 			wp_safe_redirect( add_query_arg( array( 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => $ok ? 1 : 0 ), remove_query_arg( array( 'magen_msg', 'magen_ok' ), $console ) ) );
 			exit;
 		}
@@ -77,7 +77,7 @@ class Magen_Hub_Admin {
 
 	private static function request_from_post( $action ) {
 		$id = isset( $_POST['request_id'] ) ? absint( $_POST['request_id'] ) : 0; // phpcs:ignore
-		self::guard( $action . '_' . $id );
+		self::guard( $action . '_' . $id, in_array( $action, array( 'magen_hub_approve', 'magen_hub_reject' ), true ) ? Magen_Hub::payment_cap() : null );
 		$r = Magen_Hub_DB::get( $id );
 		if ( ! $r ) {
 			wp_die( 'Solicitud no encontrada.' );
@@ -100,6 +100,7 @@ class Magen_Hub_Admin {
 		Magen_Hub_DB::set_status( $r['id'], 'en_analisis', 'Pago aprobado' );
 		Magen_Hub_DB::audit( 'payment_approved', $r['id'], $p['method_label'] . ' ' . $p['reference'] );
 		Magen_Hub_API::push_status( Magen_Hub_DB::get( $r['id'] ) );
+		do_action( 'magen_hub_payment_approved', Magen_Hub_DB::get( $r['id'] ) );
 		self::back( array( 'page' => 'magen-hub', 'view' => $r['id'] ), 'Pago aprobado. El cliente ya ve «En análisis» y recibió un correo.' );
 	}
 

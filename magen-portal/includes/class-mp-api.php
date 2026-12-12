@@ -323,6 +323,74 @@ class Magen_Portal_API {
 		return $permanent; // a permanent error must not block the queue
 	}
 
+	/** Client data sent to the hub (registration and every request). */
+	public static function client_payload( $user_id ) {
+		$u = get_userdata( (int) $user_id );
+		return array(
+			'portal_user_id' => (int) $user_id,
+			'name'           => $u ? trim( $u->first_name . ' ' . $u->last_name ) : '',
+			'email'          => $u ? $u->user_email : '',
+			'phone'          => $u ? get_user_meta( $u->ID, 'magen_phone', true ) : '',
+			'document'       => $u ? get_user_meta( $u->ID, 'magen_document', true ) : '',
+			'consent_at'     => $u ? (int) get_user_meta( $u->ID, 'magen_consent_at', true ) : 0,
+			'legal'          => $u ? Magen_Portal_Legal::summary( $u->ID ) : array(),
+			'lang'           => $u ? Magen_Portal_I18n::user_lang( $u->ID ) : 'es',
+			'state'          => $u ? Magen_Portal_Accounts::state( $u->ID ) : '',
+		);
+	}
+
+	/** A new request or receipt: straight to the hub, or (with MAGEN Admin) held here until the payment is approved. */
+	public static function submit( $r, $type ) {
+		if ( Magen_Portal::admin_mode() ) {
+			Magen_Portal_DB::audit( 'payment_held', $r['id'], 'Pago para revisar en MAGEN Admin' );
+			do_action( 'magen_portal_payment_submitted', $r, $type );
+			return;
+		}
+		self::push_request( $r, $type );
+	}
+
+	/** MAGEN Admin approved the payment: the client sees «En análisis» and the paid case goes to the operational hub. */
+	public static function approve_payment( $r ) {
+		if ( ! in_array( $r['status'], array( 'pago_verificacion', 'pago_rechazado' ), true ) ) {
+			return false;
+		}
+		$p           = (array) $r['payment'];
+		$p['result'] = 'aprobado';
+		$p['by']     = get_current_user_id();
+		$p['at_rev'] = time();
+		Magen_Portal_DB::update( $r['id'], array( 'payment' => $p, 'reason' => '' ) );
+		Magen_Portal_DB::set_status( $r['id'], 'en_analisis', 'Pago aprobado' );
+		Magen_Portal_DB::audit( 'payment_approved', $r['id'], ( $p['method_label'] ?? '' ) . ' ' . ( $p['reference'] ?? '' ) );
+		$r                = Magen_Portal_DB::get( $r['id'] );
+		$payload          = self::request_payload( $r, 'created' );
+		$payload['approved']   = 1;
+		$payload['admin_mode'] = 1;
+		self::enqueue( '/magen-hub/v1/requests', $payload );
+		Magen_Portal_Mail::status_changed( $r );
+		do_action( 'magen_portal_payment_approved', $r );
+		return true;
+	}
+
+	public static function reject_payment( $r, $reason ) {
+		if ( 'pago_verificacion' !== $r['status'] ) {
+			return false;
+		}
+		$p           = (array) $r['payment'];
+		$p['result'] = 'rechazado';
+		$p['by']     = get_current_user_id();
+		$p['at_rev'] = time();
+		Magen_Portal_DB::update( $r['id'], array( 'payment' => $p, 'reason' => $reason ) );
+		Magen_Portal_DB::set_status( $r['id'], 'pago_rechazado', $reason );
+		Magen_Portal_DB::audit( 'payment_rejected', $r['id'], $reason );
+		Magen_Portal_Mail::status_changed( Magen_Portal_DB::get( $r['id'] ) );
+		return true;
+	}
+
+	/** Client account changed in MAGEN Admin: the hub updates (or removes) its copy. */
+	public static function push_account( $op, $user_id, $delete_files ) {
+		self::enqueue( '/magen-hub/v1/clients', array( 'type' => 'account', 'op' => $op, 'portal_user_id' => (int) $user_id, 'delete_files' => $delete_files ? 1 : 0 ) );
+	}
+
 	/** Payload describing a request (without private paths). */
 	public static function request_payload( $r, $type ) {
 		$u     = get_userdata( (int) $r['user_id'] );
@@ -348,16 +416,7 @@ class Magen_Portal_API {
 				'payment'     => $pay,
 				'created'     => strtotime( $r['created'] . ' UTC' ),
 			),
-			'client'  => array(
-				'portal_user_id' => (int) $r['user_id'],
-				'name'           => $u ? trim( $u->first_name . ' ' . $u->last_name ) : '',
-				'email'          => $u ? $u->user_email : '',
-				'phone'          => $u ? get_user_meta( $u->ID, 'magen_phone', true ) : '',
-				'document'       => $u ? get_user_meta( $u->ID, 'magen_document', true ) : '',
-				'consent_at'     => $u ? (int) get_user_meta( $u->ID, 'magen_consent_at', true ) : 0,
-				'legal'          => $u ? Magen_Portal_Legal::summary( $u->ID ) : array(),
-				'lang'           => $u ? Magen_Portal_I18n::user_lang( $u->ID ) : 'es',
-			),
+			'client'  => self::client_payload( (int) $r['user_id'] ),
 		);
 	}
 

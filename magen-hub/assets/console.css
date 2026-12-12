@@ -316,3 +316,4 @@ body.hc > .hc-empty { max-width: 520px; margin: 12vh auto; background: #fff; bor
 .hc-danger .hc-acct { flex-direction: column; align-items: stretch; }
 .hc-danger .hc-acct .hc-btn { align-self: flex-start; }
 .hc-pad { padding: 16px 20px 0; }
+.hc-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }

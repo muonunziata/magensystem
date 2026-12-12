@@ -63,8 +63,27 @@ class Magen_Hub_API {
 			'callback'            => array( __CLASS__, 'receive' ),
 			'permission_callback' => array( __CLASS__, 'auth' ),
 		) );
+		register_rest_route( self::NS, '/clients', array(
+			'methods'             => 'POST',
+			'callback'            => array( __CLASS__, 'receive_client' ),
+			'permission_callback' => array( __CLASS__, 'auth' ),
+		) );
 	}
 
+	/** MAGEN Admin (on the portal site) changed a client account: update or remove the hub copy, without echoing back. */
+	public static function receive_client( WP_REST_Request $req ) {
+		global $wpdb;
+		$p = json_decode( (string) $req->get_body(), true );
+		if ( ! is_array( $p ) || empty( $p['portal_user_id'] ) || 'account' !== ( $p['type'] ?? '' ) ) {
+			return new WP_Error( 'bad_payload', 'Datos incompletos.', array( 'status' => 400 ) );
+		}
+		$id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . Magen_Hub_DB::t( 'clients' ) . ' WHERE portal_user_id = %d', (int) $p['portal_user_id'] ) );
+		$c  = $id ? Magen_Hub_DB::client( $id ) : null;
+		if ( $c ) {
+			Magen_Hub_Clients::apply( $c, sanitize_key( (string) $p['op'] ), ! empty( $p['delete_files'] ), 'desde MAGEN Admin', false );
+		}
+		return array( 'ok' => true );
+	}
 	/**
 	 * The portal downloads the final report from here (signed GET, streamed). Sending it inside the POST body
 	 * failed on hosts whose post_max_size or firewall drops large requests.
@@ -100,6 +119,11 @@ class Magen_Hub_API {
 		if ( strlen( $uid ) < 8 ) {
 			return new WP_Error( 'bad_uid', 'Identificador no válido.', array( 'status' => 400 ) );
 		}
+		if ( ! empty( $p['admin_mode'] ) && empty( Magen_Hub::setting( 'operational_only' ) ) ) {
+			$s                     = Magen_Hub::settings();
+			$s['operational_only'] = 1; // Payments are now reviewed in MAGEN Admin on the portal site.
+			update_option( 'magen_hub_settings', $s );
+		}
 		$client_id = Magen_Hub_DB::upsert_client( $p['client'] );
 		$payment   = self::clean_payment( isset( $in['payment'] ) ? (array) $in['payment'] : array() );
 
@@ -118,6 +142,17 @@ class Magen_Hub_API {
 		}
 
 		$existing = Magen_Hub_DB::get_by_uid( $uid );
+		$approved = ! empty( $p['approved'] );
+		if ( $approved && $existing ) {
+			// Case that reached the hub before MAGEN Admin: approved there, so it moves on to analysis here.
+			if ( in_array( $existing['status'], array( 'pago_verificacion', 'pago_rechazado' ), true ) ) {
+				$payment['result'] = 'aprobado';
+				Magen_Hub_DB::update( $existing['id'], array( 'payment' => $payment, 'reason' => '' ) );
+				Magen_Hub_DB::set_status( $existing['id'], 'en_analisis', 'Pago aprobado en MAGEN Admin' );
+				Magen_Hub_Storage::schedule_pull();
+			}
+			return array( 'ok' => true, 'id' => (int) $existing['id'] );
+		}
 		if ( 'created' === $type && $existing ) {
 			return array( 'ok' => true, 'duplicate' => true, 'id' => (int) $existing['id'] );
 		}
@@ -167,14 +202,16 @@ class Magen_Hub_API {
 			'study'       => sanitize_key( (string) $in['study'] ),
 			'study_label' => sanitize_text_field( (string) $in['study_label'] ),
 			'price'       => sanitize_text_field( (string) $in['price'] ),
-			'status'      => 'pago_verificacion',
+			'status'      => $approved ? 'en_analisis' : 'pago_verificacion',
 			'pay_ref'     => Magen_Hub_DB::norm_ref( $payment['reference'] ),
 			'pay_method'  => $payment['method'],
 			'files'       => $files,
 			'notes'       => sanitize_textarea_field( isset( $in['notes'] ) ? (string) $in['notes'] : '' ),
 			'payment'     => $payment,
 			'payments'    => array(),
-			'history'     => array( array( 'status' => 'pago_verificacion', 'at' => time(), 'note' => 'Recibida desde el portal' ) ),
+			'history'     => $approved
+				? array( array( 'status' => 'en_analisis', 'at' => time(), 'note' => 'Pagada y aprobada en MAGEN Admin' ) )
+				: array( array( 'status' => 'pago_verificacion', 'at' => time(), 'note' => 'Recibida desde el portal' ) ),
 		) );
 		if ( ! $id ) {
 			return new WP_Error( 'db', 'No se pudo guardar la solicitud.', array( 'status' => 500 ) );

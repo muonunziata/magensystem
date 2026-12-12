@@ -159,6 +159,16 @@ class Magen_Hub {
 		return current_user_can( self::CAP ) || current_user_can( 'manage_options' );
 	}
 
+	/** Capability needed to approve or reject payments (MAGEN Admin moves this to its payments role). */
+	public static function payment_cap() {
+		return apply_filters( 'magen_hub_payment_cap', self::CAP );
+	}
+
+	/** True when MAGEN Admin handles payments and clients: the hub console then shows only paid cases (hub operativo). */
+	public static function operational_only() {
+		return (bool) apply_filters( 'magen_hub_operational_only', ! empty( self::setting( 'operational_only' ) ) );
+	}
+
 	/** Public config for the portal: active payment methods and study types with prices. */
 	public static function public_config() {
 		$s       = self::settings();

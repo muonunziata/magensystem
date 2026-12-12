@@ -230,6 +230,10 @@ class Magen_Portal_Front {
 		wp_set_auth_cookie( $uid, false, is_ssl() );
 		Magen_Portal_DB::audit( 'register', 0, $email );
 		Magen_Portal_Legal::record( $uid );
+		if ( apply_filters( 'magen_portal_approve_accounts', false ) ) {
+			update_user_meta( $uid, Magen_Portal_Accounts::META, 'pendiente' );
+		}
+		do_action( 'magen_portal_registered', $uid );
 		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'bienvenida' ) ) );
 		exit;
 	}
@@ -330,6 +334,10 @@ class Magen_Portal_Front {
 		if ( ! is_user_logged_in() ) {
 			return;
 		}
+		if ( Magen_Portal_Accounts::is_pending( get_current_user_id() ) ) {
+			self::$errors[] = 'Tu cuenta está en revisión. Te escribiremos en cuanto la aprobemos y podrás enviar tu solicitud.';
+			return;
+		}
 		$cfg     = Magen_Portal::remote_config();
 		$studies = array();
 		foreach ( $cfg['studies'] as $s ) {
@@ -403,7 +411,7 @@ class Magen_Portal_Front {
 		Magen_Portal_DB::update( $id, array( 'code' => sprintf( 'MAG-%s-%05d', gmdate( 'Y' ), $id ) ) );
 		$r = Magen_Portal_DB::get( $id );
 		Magen_Portal_DB::audit( 'request_created', $id, count( $files ) . ' archivo(s), ' . size_format( $total ) );
-		Magen_Portal_API::push_request( $r, 'created' );
+		Magen_Portal_API::submit( $r, 'created' );
 		Magen_Portal_Mail::status_changed( $r );
 		wp_safe_redirect( Magen_Portal::portal_url( array( 'solicitud' => $id, 'mp_msg' => 'enviada' ) ) );
 		exit;
@@ -432,7 +440,7 @@ class Magen_Portal_Front {
 		Magen_Portal_DB::set_status( $r['id'], 'pago_verificacion', 'Nuevo comprobante' );
 		Magen_Portal_DB::audit( 'payment_resubmitted', $r['id'], $payment['method_label'] . ' ' . $payment['reference'] );
 		$r = Magen_Portal_DB::get( $r['id'] );
-		Magen_Portal_API::push_request( $r, 'payment' );
+		Magen_Portal_API::submit( Magen_Portal_DB::get( $r['id'] ), 'payment' );
 		Magen_Portal_Mail::status_changed( $r );
 		wp_safe_redirect( Magen_Portal::portal_url( array( 'solicitud' => $r['id'], 'mp_msg' => 'pago' ) ) );
 		exit;
@@ -446,7 +454,10 @@ class Magen_Portal_Front {
 			return self::wrap( self::auth_forms( 'registro' === self::$form || 'register' === self::$form ? 'registro' : 'acceso' ) );
 		}
 		$out = self::notices();
-		if ( isset( $_GET['nueva'] ) ) { // phpcs:ignore
+		if ( Magen_Portal_Accounts::is_pending( get_current_user_id() ) ) {
+			$out .= '<div class="mp-notice mp-info"><strong>Tu cuenta está en revisión.</strong> Te escribiremos en cuanto la aprobemos y podrás enviar tu solicitud.</div>';
+		}
+		if ( isset( $_GET['nueva'] ) && ! Magen_Portal_Accounts::is_pending( get_current_user_id() ) ) { // phpcs:ignore
 			$out .= self::new_request_form();
 		} elseif ( isset( $_GET['solicitud'] ) ) { // phpcs:ignore
 			$out .= self::detail( absint( $_GET['solicitud'] ) ); // phpcs:ignore
@@ -609,7 +620,7 @@ class Magen_Portal_Front {
 		?>
 		<div class="mp-head">
 			<div><h2>Hola, <?php echo esc_html( $u->first_name ? $u->first_name : $u->display_name ); ?></h2><p class="mp-small"><?php echo esc_html( $u->user_email ); ?> · <a href="<?php echo esc_url( wp_logout_url( Magen_Portal::portal_url() ) ); ?>">Cerrar sesión</a></p></div>
-			<a class="mp-btn" href="<?php echo esc_url( Magen_Portal::portal_url( array( 'nueva' => 1 ) ) ); ?>">+ Nueva solicitud</a>
+			<?php if ( ! Magen_Portal_Accounts::is_pending( $u->ID ) ) : ?><a class="mp-btn" href="<?php echo esc_url( Magen_Portal::portal_url( array( 'nueva' => 1 ) ) ); ?>">+ Nueva solicitud</a><?php endif; ?>
 		</div>
 		<?php echo self::legal_gate(); // phpcs:ignore ?>
 		<div class="mp-card">

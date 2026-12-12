@@ -1,0 +1,56 @@
+/* MAGEN Admin additions on top of the shared panel styles. */
+.ma .hc-logo { background: linear-gradient(135deg, var(--hc-navy-2), var(--hc-blue)); }
+.ma-kpis { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.ma-role { color: #8fb3d9; font-size: 11px; margin-bottom: 2px; }
+.hc-pill.bad { background: #fdecea; color: var(--hc-red); }
+.ma-period { display: flex; align-items: center; gap: 10px; }
+.ma-period b { font-size: 16px; color: var(--hc-navy); min-width: 150px; text-align: center; text-transform: capitalize; }
+.ma-noshift { margin-top: 0; }
+.ma-num { text-align: right; white-space: nowrap; }
+.ma-neg { color: var(--hc-red); }
+.ma-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
+.ma-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--hc-navy); }
+.ma-form input, .ma-form select, .ma-form textarea, .ma-inline-form select { height: 38px; border: 1px solid var(--hc-line); border-radius: 9px; padding: 0 10px; font: inherit; font-weight: 400; background: #fff; color: var(--hc-text); }
+.ma-form textarea { height: auto; padding: 8px 10px; }
+.ma-form .hc-btn { justify-self: start; }
+.ma-form .hc-muted { font-weight: 400; margin: 0; }
+.ma-wide { grid-column: 1 / -1; }
+.ma-form-inline { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+.ma-check { flex-direction: row !important; align-items: center; gap: 8px !important; font-weight: 500 !important; }
+.ma-check input { height: auto; }
+.ma-prefix { display: flex; align-items: center; gap: 6px; }
+.ma-prefix input { flex: 1; }
+.ma-seg { grid-column: 1 / -1; display: inline-flex; gap: 6px; }
+.ma-seg label { flex-direction: row; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--hc-line); border-radius: 999px; cursor: pointer; font-weight: 600; }
+.ma-seg label:has(input:checked) { background: var(--hc-navy); color: #fff; border-color: var(--hc-navy); }
+.ma-seg input { height: auto; accent-color: var(--hc-green); }
+.ma-rates { margin-top: 12px; }
+.ma-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ma-cats li { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.ma-bar { height: 8px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+.ma-bar i { display: block; height: 100%; border-radius: 999px; }
+.ma-bar i.in, .ma-legend i.in { background: var(--hc-green); }
+.ma-bar i.out, .ma-legend i.out { background: #e07a6c; }
+.ma-chart rect.in { fill: var(--hc-green); }
+.ma-chart rect.out { fill: #e07a6c; }
+.ma-chart-x { display: flex; justify-content: space-around; color: var(--hc-muted); font-size: 12px; margin-top: 6px; text-transform: capitalize; }
+.ma-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--hc-muted); }
+.ma-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; }
+.ma-in { width: 110px; height: 34px; border: 1px solid var(--hc-line); border-radius: 8px; padding: 0 8px; font: inherit; text-align: right; }
+.ma-in[disabled] { background: #f3f6fa; color: var(--hc-muted); }
+.ma-pb { padding-bottom: 16px; justify-content: space-between; }
+.ma-inline-form { display: flex; gap: 8px; align-items: center; margin: 0; }
+.ma-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ma-role-card { background: #fff; border: 1px solid var(--hc-line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--hc-shadow); }
+.ma-role-card b { color: var(--hc-navy); }
+.ma-role-card span { color: var(--hc-muted); font-size: 13px; }
+.ma-role-card.is-admin { background: var(--hc-navy); border-color: var(--hc-navy); }
+.ma-role-card.is-admin b { color: #fff; }
+.ma-role-card.is-admin span { color: #a9c3df; }
+@media (max-width: 720px) {
+	.ma-form, .ma-form-inline { grid-template-columns: 1fr; }
+	.ma-cats li { grid-template-columns: 1fr auto; }
+	.ma-cats .ma-bar { grid-column: 1 / -1; grid-row: 2; }
+	.hc-row-between { flex-direction: column; align-items: stretch; }
+}
+.ma-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
