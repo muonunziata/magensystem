@@ -1,5 +1,23 @@
 # Bitácora
 
+## 12-dic-2026 · Portal 1.5.6 + Hub 1.4.6 + Admin 1.0.2 (sin WordPress a la vista)
+**Qué:** en `class-magen-brand.php`, compartido:
+- `panel_icons()`: los paneles propios siempre imprimen el icono (el del sitio o el M). La causa del fallo era que `has_site_icon()` siempre es verdadero, porque el filtro de icono ya devuelve uno, así que `head_links()` no imprimía nada en esos paneles.
+- `faviconico()` en `do_faviconico`.
+- `home_screen()` en `load-index.php`: pantalla Inicio con `home_tiles()`, ampliable con el filtro `magen_brand_home_tiles`. Reemplaza el escritorio entero, con su bienvenida, widgets y versión.
+- `menu_labels()`, `no_help()`, `no_about()` y el filtro `gettext` en admin y wp-login.
+- Se quitó `dashboard()`. El `remove_action('welcome_panel')` no funcionaba, porque se ejecutaba antes de que wp-admin lo registrara.
+
+MAGEN Admin y el panel del hub llaman a `panel_icons()`.
+**Por qué:** muo (12-dic) vio el icono de WordPress en la pestaña de /administracion/ y el escritorio con «Welcome to WordPress!» y «WordPress 7.2 running…». Pidió que WordPress no salga por ningún lado.
+**Probado:** ~/mgenv con WP 7.2, en los dos sitios, con y sin icono propio:
+- wp-admin abre Inicio, con título «Inicio · Magen Fold», menú «Inicio», sin Ayuda y sin la palabra WordPress.
+- plugins, update-core, options-general, profile y pages tampoco la muestran; about.php redirige a Inicio.
+- Los paneles traen los enlaces de icono, y /favicon.ico devuelve el .ico de Magen.
+- Capturas en 1366 y 390 sin errores de consola.
+
+**Archivos:** `magen-portal/includes/class-magen-brand.php`, `magen-hub/includes/class-magen-brand.php`, `magen-admin/includes/class-ma-panel.php`, `magen-hub/includes/class-mh-console.php`, `magen-portal.php`, `magen-hub.php`, `magen-admin.php`.
+
 ## 12-dic-2026 · MAGEN Mail 1.0.0 (correo propio con DKIM) + Portal 1.5.5 + Hub 1.4.5
 **Qué:** plugin `magen-mail/`. `class-mm-core.php`: remitente, `wp_mail_from(_name)`, filtro `wp_mail` (asunto sin WordPress, Reply-To), `phpmailer_init` (SMTP; plantilla HTML + AltBody, Sender = From, Hostname del dominio, XMailer vacío, firma). `class-mm-dkim.php`: par RSA 2048 con OpenSSL (privada con `seal`, misma clave que Magen_Security), selector por sitio («magen» en el dominio del remitente, «magen<host>» en otro), firma con `DKIM_private_string`, consultas `dns_get_record` (DKIM/SPF/DMARC; sin NS = «no se pudo consultar») y propuestas de SPF/DMARC. `class-mm-log.php`: tabla `wp_magen_mail_log` y purga diaria. `class-mm-admin.php`: menú MAGEN Mail con Ajustes y prueba, DNS y DKIM, Registro. `Magen_Brand` cede el correo si existe `Magen_Mail` (sender/email_html delegan). Sin servicios externos, por decisión de muo.
 **Por qué:** muo (12-dic): el correo de prueba llegaba «vía p3plzcpnl505663.prod.phx3.secureserver.net», no autenticado y a spam; pidió «un plugin que haga ese envío más limpio y profesional», «sin depender de nadie externo», con el correo de info@ y la identidad de Magen.

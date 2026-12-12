@@ -143,7 +143,7 @@ class Magen_Hub_Console {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?php echo esc_html( $title ); ?> · MAGEN Hub</title>
-<?php if ( class_exists( 'Magen_Brand' ) ) { Magen_Brand::head_links(); } ?>
+<?php if ( class_exists( 'Magen_Brand' ) ) { method_exists( 'Magen_Brand', 'panel_icons' ) ? Magen_Brand::panel_icons() : Magen_Brand::head_links(); } ?>
 <link rel="stylesheet" href="<?php echo esc_url( MAGEN_HUB_URL . 'assets/console.css?v=' . MAGEN_HUB_VERSION ); ?>">
 </head>
 <body class="hc">

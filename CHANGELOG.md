@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Portal 1.5.6 + MAGEN Hub 1.4.6 + MAGEN Admin 1.0.2 (12-dic-2026)
+- **Pestaña con el icono de Magen en los paneles** /administracion/ y /hub/. Antes, si el sitio tenía icono propio, estos paneles no indicaban ninguno y el navegador mostraba el de WordPress. Además, /favicon.ico devuelve el icono M cuando el sitio no tiene uno propio.
+- **El escritorio de WordPress ya no existe**: wp-admin abre una pantalla **Inicio** de Magen Fold con saludo, logo y accesos (MAGEN Admin o MAGEN Hub, Portal de clientes, Páginas, MAGEN Mail, Seguridad, Usuarios y Ver el sitio), cada uno según los permisos de la cuenta. En el menú lateral, «Dashboard» pasa a llamarse «Inicio» y lleva el icono M.
+- Desaparecen la pestaña de Ayuda y las páginas «Acerca de», créditos y libertades (redirigen a Inicio). En los textos de las pantallas del equipo y del acceso, «WordPress» se reemplaza por «Magen Fold» (direcciones como wordpress.org no se tocan).
+
 ## MAGEN Mail 1.0.0 (plugin nuevo) + MAGEN Portal 1.5.5 + MAGEN Hub 1.4.5 (12-dic-2026)
 - **MAGEN Mail 1.0.0**: plugin propio para el correo, sin depender de servicios externos. Se instala en los dos sitios y se encarga de todos los correos (registro, avisos, contraseñas, alertas y los de WordPress):
   - Remitente **Magen Fold <info@magenfold.com>** y Responder a info@.

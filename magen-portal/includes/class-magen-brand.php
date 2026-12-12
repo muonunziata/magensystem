@@ -49,8 +49,18 @@ class Magen_Brand {
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar' ), 999 );
 		add_filter( 'admin_footer_text', array( __CLASS__, 'footer_text' ), 99 );
 		add_filter( 'update_footer', '__return_empty_string', 99 );
-		add_action( 'wp_dashboard_setup', array( __CLASS__, 'dashboard' ), 99 );
-		remove_action( 'welcome_panel', 'wp_welcome_panel' );
+		add_action( 'load-index.php', array( __CLASS__, 'home_screen' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'menu_labels' ), 999 );
+		add_action( 'admin_head', array( __CLASS__, 'no_help' ), 1 );
+		add_action( 'admin_init', array( __CLASS__, 'no_about' ) );
+		add_action( 'do_faviconico', array( __CLASS__, 'faviconico' ) );
+		$pagenow = isset( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
+		if ( is_admin() || 'wp-login.php' === $pagenow ) {
+			// Core and plugin texts on staff screens say Magen Fold instead of WordPress.
+			add_filter( 'gettext', array( __CLASS__, 'gettext' ), 99 );
+			add_filter( 'gettext_with_context', array( __CLASS__, 'gettext' ), 99 );
+			add_filter( 'ngettext', array( __CLASS__, 'gettext' ), 99 );
+		}
 
 		// Emails: MAGEN Mail takes over all of it when it is active; this is the fallback without it.
 		if ( ! class_exists( 'Magen_Mail' ) ) {
@@ -106,11 +116,149 @@ class Magen_Brand {
 	/** Tab and home-screen icons; the site's own icon (Ajustes → Generales) wins when it has one. */
 	public static function head_links() {
 		if ( function_exists( 'has_site_icon' ) && has_site_icon() ) {
+			return; // WordPress prints the site icon itself on these hooks.
+		}
+		self::icon_links();
+	}
+
+	/** For MAGEN's own panels, which print their own <head>: always name an icon, or the browser asks /favicon.ico. */
+	public static function panel_icons() {
+		self::icon_links();
+	}
+
+	private static function icon_links() {
+		$has = function_exists( 'has_site_icon' ) && has_site_icon();
+		$i32 = $has ? get_site_icon_url( 32 ) : self::asset( 'magen-icon-32.png' );
+		$i192 = $has ? get_site_icon_url( 192 ) : self::asset( 'magen-icon-192.png' );
+		$i180 = $has ? get_site_icon_url( 180 ) : self::asset( 'magen-icon-180.png' );
+		echo '<link rel="icon" href="' . esc_url( $i32 ) . '" sizes="32x32">' . "\n";
+		echo '<link rel="icon" href="' . esc_url( $i192 ) . '" sizes="192x192">' . "\n";
+		echo '<link rel="apple-touch-icon" href="' . esc_url( $i180 ) . '">' . "\n";
+	}
+
+	/** /favicon.ico served by the site: the Magen icon, never WordPress's. */
+	public static function faviconico() {
+		$ico = dirname( __DIR__ ) . '/assets/brand/favicon.ico';
+		if ( ! get_option( 'site_icon' ) && is_readable( $ico ) ) {
+			header( 'Content-Type: image/x-icon' );
+			header( 'Cache-Control: public, max-age=604800' );
+			readfile( $ico ); // phpcs:ignore
+			exit;
+		}
+	}
+
+	/** Staff texts: "WordPress" → "Magen Fold" (addresses such as wordpress.org stay as they are). */
+	public static function gettext( $text ) {
+		if ( false === strpos( (string) $text, 'WordPress' ) ) {
+			return $text;
+		}
+		return preg_replace( '/(?<![\w.\/@-])WordPress(?!\.(?:org|com|net)|[\w\/-])/', self::NAME, $text );
+	}
+
+	public static function no_help() {
+		echo '<style>#adminmenu #menu-dashboard .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;border-radius:5px;opacity:1}</style>' . "\n";
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen ) {
+			$screen->remove_help_tabs();
+			$screen->set_help_sidebar( '' );
+		}
+	}
+
+	/** Core's "About", credits and freedoms pages go to the Magen home. */
+	public static function no_about() {
+		$page = isset( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
+		if ( in_array( $page, array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' ), true ) ) {
+			wp_safe_redirect( admin_url() );
+			exit;
+		}
+	}
+
+	/** Side menu: "Dashboard" becomes "Inicio" with the Magen icon. */
+	public static function menu_labels() {
+		global $menu, $submenu;
+		foreach ( (array) $menu as $k => $item ) {
+			if ( isset( $item[2] ) && 'index.php' === $item[2] ) {
+				$menu[ $k ][0] = 'Inicio'; // phpcs:ignore
+				$menu[ $k ][6] = self::asset( 'magen-icon-32.png' ); // phpcs:ignore
+			}
+		}
+		if ( isset( $submenu['index.php'] ) ) {
+			foreach ( $submenu['index.php'] as $k => $item ) {
+				if ( 'index.php' === $item[2] ) {
+					$submenu['index.php'][ $k ][0] = 'Inicio'; // phpcs:ignore
+				}
+			}
+		}
+	}
+
+	/** The panel links MAGEN can offer on this site and to this user. */
+	private static function home_tiles() {
+		$t = array();
+		if ( class_exists( 'Magen_Admin_Panel' ) && ( current_user_can( 'manage_options' ) || current_user_can( 'magen_adm_access' ) ) ) {
+			$t[] = array( Magen_Admin_Panel::url(), 'chart-area', 'MAGEN Admin', 'Clientes, pagos, contabilidad y RRHH.', true );
+		}
+		if ( class_exists( 'Magen_Hub_Console' ) && class_exists( 'Magen_Hub' ) && Magen_Hub::can() ) {
+			$t[] = array( Magen_Hub_Console::url(), 'analytics', 'MAGEN Hub', 'Casos pagados, análisis e informes.', true );
+		}
+		if ( class_exists( 'Magen_Portal' ) && method_exists( 'Magen_Portal', 'portal_url' ) ) {
+			$t[] = array( Magen_Portal::portal_url(), 'groups', 'Portal de clientes', 'Lo que ven los clientes al entrar.', false );
+		}
+		if ( current_user_can( 'edit_pages' ) ) {
+			$t[] = array( admin_url( 'edit.php?post_type=page' ), 'admin-page', 'Páginas del sitio', 'Editar el contenido de la web.', false );
+		}
+		if ( class_exists( 'Magen_Mail' ) && current_user_can( 'manage_options' ) ) {
+			$t[] = array( admin_url( 'admin.php?page=magen-mail' ), 'email-alt', 'MAGEN Mail', 'Remitente, DKIM y registro de envíos.', false );
+		}
+		if ( class_exists( 'Magen_Security' ) && current_user_can( 'manage_options' ) ) {
+			$t[] = array( admin_url( 'options-general.php?page=magen-security' ), 'shield', 'Seguridad', 'Doble factor, bloqueos y alertas.', false );
+		}
+		if ( current_user_can( 'list_users' ) ) {
+			$t[] = array( admin_url( 'users.php' ), 'admin-users', 'Usuarios y roles', 'Cuentas del equipo.', false );
+		}
+		$t[] = array( home_url( '/' ), 'admin-site-alt3', 'Ver el sitio', wp_parse_url( home_url(), PHP_URL_HOST ), false );
+		return apply_filters( 'magen_brand_home_tiles', $t );
+	}
+
+	/** wp-admin's dashboard is replaced by a Magen home. */
+	public static function home_screen() {
+		if ( is_network_admin() || is_user_admin() ) {
 			return;
 		}
-		echo '<link rel="icon" href="' . esc_url( self::asset( 'magen-icon-32.png' ) ) . '" sizes="32x32">' . "\n";
-		echo '<link rel="icon" href="' . esc_url( self::asset( 'magen-icon-192.png' ) ) . '" sizes="192x192">' . "\n";
-		echo '<link rel="apple-touch-icon" href="' . esc_url( self::asset( 'magen-icon-180.png' ) ) . '">' . "\n";
+		$GLOBALS['title']       = 'Inicio';
+		$GLOBALS['parent_file'] = 'index.php';
+		require_once ABSPATH . 'wp-admin/admin-header.php';
+		$u     = wp_get_current_user();
+		$tiles = '';
+		foreach ( self::home_tiles() as $x ) {
+			$tiles .= '<a class="mgh-tile' . ( $x[4] ? ' is-main' : '' ) . '" href="' . esc_url( $x[0] ) . '"><span class="dashicons dashicons-' . esc_attr( $x[1] ) . '"></span><b>' . esc_html( $x[2] ) . '</b><small>' . esc_html( $x[3] ) . '</small></a>';
+		}
+		$h = (int) current_time( 'G' );
+		$hello = $h < 12 ? 'Buenos días' : ( $h < 19 ? 'Buenas tardes' : 'Buenas noches' );
+		$days  = array( 'domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado' );
+		$mons  = array( '', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre' );
+		$today = $days[ (int) current_time( 'w' ) ] . ' ' . (int) current_time( 'j' ) . ' de ' . $mons[ (int) current_time( 'n' ) ];
+		?>
+<style>
+#wpbody-content .mgh{max-width:1180px;margin:22px 20px 40px 0;font-family:inherit}
+.mgh-hero{position:relative;overflow:hidden;border-radius:18px;padding:34px 36px;color:#fff;background:#0f2742;background-image:radial-gradient(circle at 85% 20%,rgba(60,162,151,.45),transparent 45%),radial-gradient(circle at 10% 110%,rgba(42,102,152,.7),transparent 55%),linear-gradient(120deg,#0f2742,#163a5f);display:flex;align-items:center;gap:26px}
+.mgh-hero img{width:86px;height:auto;flex:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}
+.mgh-hero h1{color:#fff;font-size:30px;line-height:1.2;margin:0 0 6px;padding:0;font-weight:600}
+.mgh-hero p{margin:0;color:#cfe0ee;font-size:15px}
+.mgh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:22px}
+.mgh-tile{display:flex;flex-direction:column;gap:6px;padding:20px 20px 18px;border-radius:14px;background:#fff;border:1px solid #e3eaf2;text-decoration:none;color:#1c2533;box-shadow:0 1px 2px rgba(15,39,66,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
+.mgh-tile:hover,.mgh-tile:focus{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,39,66,.1);border-color:#3CA297;color:#1c2533}
+.mgh-tile .dashicons{width:40px;height:40px;font-size:22px;line-height:40px;text-align:center;border-radius:11px;background:#eaf2f9;color:#2A6698;margin-bottom:6px}
+.mgh-tile.is-main .dashicons{background:linear-gradient(135deg,#2A6698,#3CA297);color:#fff}
+.mgh-tile b{font-size:15px}.mgh-tile small{color:#5b6575;font-size:13px;line-height:1.45}
+@media (max-width:600px){.mgh-hero{flex-direction:column;align-items:flex-start;padding:26px}.mgh-hero h1{font-size:24px}#wpbody-content .mgh{margin-right:10px}}
+</style>
+<div class="wrap mgh">
+	<div class="mgh-hero"><img src="<?php echo esc_url( self::asset( 'magen-fold-mark.webp' ) ); ?>" alt="Magen Fold"><div><h1><?php echo esc_html( $hello . ', ' . $u->display_name ); ?></h1><p><?php echo esc_html( get_bloginfo( 'name' ) . ' · ' . $today ); ?></p></div></div>
+	<div class="mgh-grid"><?php echo $tiles; // phpcs:ignore ?></div>
+</div>
+		<?php
+		require_once ABSPATH . 'wp-admin/admin-footer.php';
+		exit;
 	}
 
 	public static function admin_bar( $bar ) {
@@ -119,11 +267,6 @@ class Magen_Brand {
 
 	public static function footer_text() {
 		return '<span>' . esc_html( self::NAME ) . '</span>';
-	}
-
-	public static function dashboard() {
-		remove_meta_box( 'dashboard_primary', 'dashboard', 'side' );
-		remove_meta_box( 'dashboard_site_health', 'dashboard', 'normal' );
 	}
 
 	/* ------------------------------------------------------------------- email */

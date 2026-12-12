@@ -88,6 +88,11 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 3. Si usas Google Workspace o Microsoft 365, la contraseña tiene que ser una «contraseña de aplicación» (se crea en la seguridad de la cuenta).
 4. Con SMTP y el SPF/DKIM del dominio (ver arriba), los correos dejan de caer en spam. Puedes comprobarlo con mail-tester.com.
 
+### Sin WordPress a la vista (MAGEN Portal 1.5.6 + MAGEN Hub 1.4.6 + MAGEN Admin 1.0.2)
+1. Actualiza los tres plugins (Plugins → Añadir nuevo → Subir → Reemplazar): Portal y Admin en magenfold.com, Hub en el sitio del hub.
+2. Al entrar a wp-admin verás la pantalla **Inicio** de Magen Fold en lugar del escritorio de WordPress.
+3. Si la pestaña todavía muestra el icono viejo, es la caché del navegador: recarga con Ctrl+F5 o abre la página en una ventana privada. Si el hosting tiene un archivo `favicon.ico` propio en la raíz del sitio (el administrador de archivos de GoDaddy, carpeta `public_html`), bórralo o cámbialo por el de Magen (`magen-portal/assets/brand/favicon.ico`).
+
 ## MAGEN Mail 1.0.0 (correo profesional con DKIM propio)
 Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios externos.
 1. Actualiza MAGEN Portal (1.5.5) y MAGEN Hub (1.4.5), y sube `magen-mail.zip` en Plugins → Añadir nuevo → Subir → Activar. Al activarse crea su clave DKIM.

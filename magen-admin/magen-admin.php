@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Admin
  * Description: Hub administrativo de MAGEN, en el mismo sitio que MAGEN Portal (donde se registran los clientes): aprueba registros, gestiona cuentas, concilia pagos, lleva la contabilidad (ingresos, gastos, tasa Bs/USD, cierre mensual) y RRHH. Cada área entra a su panel con su propio rol. El sitio de MAGEN Hub queda como hub operativo y solo recibe casos ya pagados.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-admin
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_ADMIN_VERSION', '1.0.1' );
+define( 'MAGEN_ADMIN_VERSION', '1.0.2' );
 define( 'MAGEN_ADMIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_ADMIN_URL', plugin_dir_url( __FILE__ ) );
 

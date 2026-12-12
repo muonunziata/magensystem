@@ -149,7 +149,7 @@ class Magen_Admin_Panel {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?php echo esc_html( $title ); ?> · MAGEN Admin</title>
-<?php if ( class_exists( 'Magen_Brand' ) ) { Magen_Brand::head_links(); } ?>
+<?php if ( class_exists( 'Magen_Brand' ) ) { method_exists( 'Magen_Brand', 'panel_icons' ) ? Magen_Brand::panel_icons() : Magen_Brand::head_links(); } ?>
 <link rel="stylesheet" href="<?php echo esc_url( MAGEN_ADMIN_URL . 'assets/panel.css?v=' . MAGEN_ADMIN_VERSION ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( MAGEN_ADMIN_URL . 'assets/admin.css?v=' . MAGEN_ADMIN_VERSION ); ?>">
 </head>
