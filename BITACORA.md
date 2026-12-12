@@ -1,5 +1,11 @@
 # Bitácora
 
+## 12-dic-2026 · Portal 1.2.0 + Hub 1.1.0 (informe que no llegaba, arrastrar archivos, sin bloque «Estudio»)
+**Qué:** el hub sirve el informe en `GET /magen-hub/v1/report/{uid}` (firmado) y `push_status()` manda solo `report_pull`, nombre, huella y tamaño; el portal (`pull_report()`) lo descarga en streaming a la carpeta privada, comprueba `%PDF` y la huella, y si algo falla responde 502 para que el hub reintente. Las filas viejas con `_attach.report_b64` se convierten al enviarlas. `portal.js`: `preventDefault` en dragover/drop y asignación de los archivos con DataTransfer; el comprobante también es zona de arrastre. Formulario sin el bloque «Estudio». `auth()` reutiliza el resultado para la misma petición.
+**Por qué:** muo (12-dic): el informe enviado desde el hub no llegaba al perfil del cliente (se quedaba en «En análisis»), no podía arrastrar el informe a la zona de carga y pidió quitar la elección del estudio.
+**Probado:** e2e en ~/mgenv (portal :8081, hub :8082): registro, archivos y comprobante soltados con arrastrar, rechazo, reenvío de comprobante, aprobación, envío del informe → el portal lo descarga del hub, «Listo» y el cliente baja final.pdf (285708 bytes). Fila antigua con base64 en la cola → enviada bien. Sin errores de consola y sin falsos `api_denied`.
+**Archivos:** `magen-hub/includes/class-mh-api.php`, `magen-portal/includes/class-mp-api.php`, `class-mp-front.php`, `assets/portal.js`, `assets/portal.css`, versiones.
+
 ## 12-dic-2026 · versión 1.1.1 (botón del portal en cabeceras editadas)
 **Qué:** script nuevo `assets/header-link.js` (en todo el sitio, ajuste `header_link`, activo por defecto): busca la cabecera de Magen Fold (`.mfb-nav`/`.mfw-nav`) y, si no tiene ya un enlace al portal, inserta antes de las banderas un botón con el mismo marcado que los botones de Elementor, en el idioma de la página. Estilos mínimos en línea.
 **Por qué:** muo vio la portada de magenfold.com sin el botón. Al actualizar un paquete, Wakoo no reemplaza las páginas editadas en el sitio, y su portada ya se había editado.

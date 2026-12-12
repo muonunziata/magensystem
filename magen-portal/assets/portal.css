@@ -58,6 +58,9 @@
 .mp-drop{border:2px dashed #b9c5d6;border-radius:12px;padding:22px!important;text-align:center;font-weight:400!important;background:#fbfcfe;cursor:pointer}
 .mp-drop.is-over{border-color:var(--mp-green);background:var(--mp-mint)}
 .mp-drop input{margin:0 auto 8px}
+.mp-drop--sm{padding:16px!important}
+.mp-lbl{font-weight:600;font-size:.92em;margin:0 0 6px}
+.mp-receipt{margin:0 0 14px}
 .mp-filelist{list-style:none;padding:0;margin:0 0 14px}
 .mp-filelist li{font-size:.9em;padding:4px 0}
 .mp-progress{margin:10px 0 16px}

@@ -36,3 +36,8 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 1. Plugins → Añadir nuevo → Subir `magen-portal.zip` → **Reemplazar el actual**. No se pierden datos ni ajustes.
 2. Wakoo → Exportar / importar → sube el `magen-fold-blanco.zip` nuevo con **Publicar** y **Actualizar**. Esto pone el botón «Portal de clientes» en todas las cabeceras.
 3. Vacía la caché y abre `/portal-clientes/` en una ventana privada para ver el acceso nuevo.
+
+### Actualizar a MAGEN Portal 1.2.0 + MAGEN Hub 1.1.0 (informe al perfil del cliente)
+1. Actualiza **los dos** plugins (Plugins → Añadir nuevo → Subir → «Reemplazar el actual»): `magen-hub.zip` en el sitio del analizador y `magen-portal.zip` en magenfold.com. No se pierden datos.
+2. En el hub: MAGEN Hub → Cola de envíos → **Reintentar ahora**. Los informes que se quedaron atascados se entregan y la solicitud pasa a «Listo».
+3. Si alguno sigue sin llegar, en esa misma pantalla aparece el error de cada envío: mándamelo.

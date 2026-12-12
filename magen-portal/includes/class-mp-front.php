@@ -333,9 +333,13 @@ class Magen_Portal_Front {
 		foreach ( $cfg['studies'] as $s ) {
 			$studies[ $s['key'] ] = $s;
 		}
+		// The study type is no longer chosen by the client (muo, 12-dic): the first study set in the hub is used.
 		$study = sanitize_key( self::post( 'study' ) );
 		if ( ! isset( $studies[ $study ] ) ) {
-			self::$errors[] = 'Elige el tipo de estudio.';
+			$study = $studies ? (string) key( $studies ) : 'informe';
+		}
+		if ( ! isset( $studies[ $study ] ) ) {
+			$studies[ $study ] = array( 'key' => $study, 'label' => 'Interpretación de informe', 'price' => '', 'currency' => '' );
 		}
 		if ( empty( $_POST['authorize'] ) ) { // phpcs:ignore
 			self::$errors[] = 'Confirma que tienes autorización para compartir estos archivos.';
@@ -668,7 +672,11 @@ class Magen_Portal_Front {
 				<label>Monto pagado<input type="text" name="pay_amount" required inputmode="decimal" placeholder="Ej. 150,00 USD" value="<?php echo self::val( 'pay_amount' ); ?>"></label>
 				<label>Banco de origen <span class="mp-opt">(si aplica)</span><input type="text" name="pay_bank" value="<?php echo self::val( 'pay_bank' ); ?>"></label>
 				<label>Titular de la cuenta<input type="text" name="pay_holder" required value="<?php echo self::val( 'pay_holder' ); ?>"></label>
-				<label>Comprobante (imagen o PDF)<input type="file" name="pay_receipt" required accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf"></label>
+			</div>
+			<div class="mp-receipt">
+				<div class="mp-lbl">Comprobante (imagen o PDF)</div>
+				<label class="mp-drop mp-drop--sm"><input type="file" name="pay_receipt" required accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf"><span>Arrastra aquí la captura o el PDF del pago, o pulsa para elegirlo.</span></label>
+				<ul class="mp-filelist"></ul>
 			</div>
 		</fieldset>
 		<?php
@@ -677,7 +685,7 @@ class Magen_Portal_Front {
 
 	private static function new_request_form() {
 		$cfg = Magen_Portal::remote_config();
-		if ( ! $cfg['studies'] || ! $cfg['methods'] ) {
+		if ( ! $cfg['methods'] ) {
 			Magen_Portal_API::refresh_config();
 			$cfg = Magen_Portal::remote_config();
 		}
@@ -689,26 +697,12 @@ class Magen_Portal_Front {
 		if ( $gate ) {
 			return $back . $gate;
 		}
-		$sel = self::post( 'study' );
 		ob_start();
 		echo $back; // phpcs:ignore
 		?>
 		<form method="post" enctype="multipart/form-data" class="mp-card mp-request" data-upload="1">
 			<h2>Nueva solicitud</h2>
 			<?php echo self::nonce( 'new_request' ); // phpcs:ignore ?>
-			<fieldset>
-				<legend>Estudio</legend>
-				<div class="mp-studies">
-				<?php foreach ( $cfg['studies'] as $s ) : ?>
-					<label class="mp-study">
-						<input type="radio" name="study" value="<?php echo esc_attr( $s['key'] ); ?>" required <?php checked( $sel, $s['key'] ); ?>>
-						<span class="mp-study-name"><?php echo esc_html( $s['label'] ); ?></span>
-						<?php if ( '' !== $s['price'] ) : ?><span class="mp-price"><?php echo esc_html( trim( $s['price'] . ' ' . $s['currency'] ) ); ?></span><?php endif; ?>
-						<?php if ( ! empty( $s['description'] ) ) : ?><span class="mp-small"><?php echo esc_html( $s['description'] ); ?></span><?php endif; ?>
-					</label>
-				<?php endforeach; ?>
-				</div>
-			</fieldset>
 			<fieldset>
 				<legend>Informe de laboratorio</legend>
 				<label class="mp-drop">

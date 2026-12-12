@@ -18,6 +18,13 @@
     return n.toFixed(i ? 1 : 0) + ' ' + u[i];
   }
 
+  // A file dropped next to a zone must not replace the page.
+  if (document.querySelector('.mp-drop')) {
+    ['dragover', 'drop'].forEach(function (ev) {
+      window.addEventListener(ev, function (e) { if (!(e.target.closest && e.target.closest('.mp-drop'))) e.preventDefault(); });
+    });
+  }
+
   document.querySelectorAll('.mp-drop').forEach(function (drop) {
     var input = drop.querySelector('input[type=file]');
     var list = drop.parentNode.querySelector('.mp-filelist');
@@ -39,8 +46,24 @@
       }
     }
     input.addEventListener('change', paint);
-    ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.add('is-over'); }); });
-    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove('is-over'); }); });
+    // Drag and drop on the whole zone: without preventDefault the browser opens the file instead.
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; drop.classList.add('is-over'); });
+    });
+    drop.addEventListener('dragleave', function (e) { if (!drop.contains(e.relatedTarget)) drop.classList.remove('is-over'); });
+    drop.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      drop.classList.remove('is-over');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || !files.length) return;
+      try {
+        var dt = new DataTransfer();
+        if (input.multiple) { Array.prototype.forEach.call(input.files, function (f) { dt.items.add(f); }); }
+        Array.prototype.forEach.call(input.multiple ? files : [files[0]], function (f) { dt.items.add(f); });
+        input.files = dt.files;
+      } catch (err) { input.files = files; }
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
   });
 
   // Upload with a progress bar; the server answers with a redirect (success) or the same page with errors.

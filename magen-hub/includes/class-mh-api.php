@@ -22,11 +22,19 @@ class Magen_Hub_API {
 	}
 
 	public static function auth( WP_REST_Request $req ) {
+		// WordPress calls the permission check again for the Allow header after the callback; the nonce is
+		// single-use, so the first result is reused for the same request instead of logging a false replay.
+		static $done = array();
+		$k = spl_object_hash( $req );
+		if ( isset( $done[ $k ] ) ) {
+			return $done[ $k ];
+		}
 		$s  = Magen_Hub::settings();
 		$ok = Magen_Hub_Signer::verify( $req, $s['shared_secret'], $s['allowed_ips'] );
 		if ( is_wp_error( $ok ) ) {
 			Magen_Hub_DB::audit( 'api_denied', 0, $ok->get_error_code() . ' ' . $req->get_route() );
 		}
+		$done[ $k ] = $ok;
 		return $ok;
 	}
 
@@ -45,11 +53,31 @@ class Magen_Hub_API {
 			},
 			'permission_callback' => array( __CLASS__, 'auth' ),
 		) );
+		register_rest_route( self::NS, '/report/(?P<uid>[a-z0-9]{8,40})', array(
+			'methods'             => 'GET',
+			'callback'            => array( __CLASS__, 'serve_report' ),
+			'permission_callback' => array( __CLASS__, 'auth' ),
+		) );
 		register_rest_route( self::NS, '/requests', array(
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'receive' ),
 			'permission_callback' => array( __CLASS__, 'auth' ),
 		) );
+	}
+
+	/**
+	 * The portal downloads the final report from here (signed GET, streamed). Sending it inside the POST body
+	 * failed on hosts whose post_max_size or firewall drops large requests.
+	 */
+	public static function serve_report( WP_REST_Request $req ) {
+		$r = Magen_Hub_DB::get_by_uid( $req['uid'] );
+		if ( ! $r || empty( $r['report']['path'] ) || ! is_file( Magen_Hub_Storage::abs( $r['report']['path'] ) ) ) {
+			return new WP_Error( 'not_found', 'Informe no encontrado.', array( 'status' => 404 ) );
+		}
+		Magen_Hub_DB::audit( 'report_pulled', $r['id'], $r['report']['name'] );
+		header( 'X-Magen-Sha256: ' . $r['report']['sha256'] );
+		Magen_Hub_Storage::send_file( Magen_Hub_Storage::abs( $r['report']['path'] ), $r['report']['name'] );
+		exit;
 	}
 
 	private static function clean_payment( $p ) {
@@ -220,6 +248,10 @@ class Magen_Hub_API {
 		global $wpdb;
 		$t       = Magen_Hub_DB::t( 'outbox' );
 		$payload = json_decode( (string) $row['payload'], true );
+		if ( isset( $payload['_attach']['report_b64'] ) ) { // Queued by 1.0.0: switch to the pull format.
+			unset( $payload['_attach']['report_b64'] );
+			$payload['report_pull'] = 1;
+		}
 		if ( ! empty( $payload['_attach'] ) ) {
 			foreach ( (array) $payload['_attach'] as $key => $rel ) {
 				$path = Magen_Hub_Storage::abs( $rel );
@@ -248,13 +280,14 @@ class Magen_Hub_API {
 	/** Tell the portal about a status change (and attach the final report when there is one). */
 	public static function push_status( $r, $with_report = false ) {
 		$payload = array( 'type' => 'status', 'uid' => $r['uid'], 'status' => $r['status'], 'reason' => (string) $r['reason'] );
-		$attach  = array();
 		if ( $with_report && ! empty( $r['report']['path'] ) ) {
+			// Small message only: the portal pulls the PDF from /magen-hub/v1/report/{uid}.
+			$payload['report_pull']   = 1;
 			$payload['report_name']   = $r['report']['name'];
 			$payload['report_sha256'] = $r['report']['sha256'];
-			$attach['report_b64']     = $r['report']['path'];
+			$payload['report_size']   = (int) ( isset( $r['report']['size'] ) ? $r['report']['size'] : 0 );
 		}
-		self::enqueue( '/magen-portal/v1/events', $payload, $attach );
+		self::enqueue( '/magen-portal/v1/events', $payload );
 	}
 
 	public static function push_config() {

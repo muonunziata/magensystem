@@ -24,11 +24,19 @@ class Magen_Portal_API {
 	}
 
 	public static function auth( WP_REST_Request $req ) {
-		$s = Magen_Portal::settings();
+		// WordPress calls the permission check again for the Allow header after the callback; the nonce is
+		// single-use, so the first result is reused for the same request instead of logging a false replay.
+		static $done = array();
+		$k = spl_object_hash( $req );
+		if ( isset( $done[ $k ] ) ) {
+			return $done[ $k ];
+		}
+		$s  = Magen_Portal::settings();
 		$ok = Magen_Portal_Signer::verify( $req, $s['shared_secret'], $s['allowed_ips'] );
 		if ( is_wp_error( $ok ) ) {
 			Magen_Portal_DB::audit( 'api_denied', 0, $ok->get_error_code() . ' ' . $req->get_route() );
 		}
+		$done[ $k ] = $ok;
 		return $ok;
 	}
 
@@ -101,7 +109,20 @@ class Magen_Portal_API {
 			return new WP_Error( 'bad_status', 'Estado no válido.', array( 'status' => 400 ) );
 		}
 		$data = array( 'reason' => isset( $p['reason'] ) ? sanitize_textarea_field( $p['reason'] ) : '' );
-		if ( ! empty( $p['report_b64'] ) ) {
+		if ( ! empty( $p['report_pull'] ) && ! empty( $p['report_sha256'] ) && ( empty( $r['report']['sha256'] ) || ! hash_equals( (string) $r['report']['sha256'], (string) $p['report_sha256'] ) ) ) {
+			$name = ! empty( $p['report_name'] ) ? $p['report_name'] : 'informe-' . $r['code'] . '.pdf';
+			$file = self::pull_report( $r, (string) $p['report_sha256'], $name );
+			if ( is_wp_error( $file ) ) {
+				// 502 makes the hub keep the message and try again later; the status is not changed meanwhile.
+				Magen_Portal_DB::audit( 'report_pull_failed', $r['id'], $file->get_error_message() );
+				return new WP_Error( 'report_pull', 'No se pudo descargar el informe del hub: ' . $file->get_error_message(), array( 'status' => 502 ) );
+			}
+			if ( ! empty( $r['report']['path'] ) ) {
+				Magen_Portal_Storage::delete_file( $r['report']['path'] );
+			}
+			$data['report'] = $file;
+			Magen_Portal_DB::audit( 'report_received', $r['id'], $file['name'] );
+		} elseif ( ! empty( $p['report_b64'] ) ) { // MAGEN Hub 1.0.0 sent the PDF inside the message.
 			$bytes = base64_decode( (string) $p['report_b64'], true );
 			if ( false === $bytes || 0 !== strpos( $bytes, '%PDF' ) ) {
 				return new WP_Error( 'bad_report', 'El informe no es un PDF.', array( 'status' => 400 ) );
@@ -128,6 +149,58 @@ class Magen_Portal_API {
 			Magen_Portal_Mail::status_changed( Magen_Portal_DB::get( $r['id'] ) );
 		}
 		return array( 'ok' => true );
+	}
+
+	/** Download the final report from the hub (signed, streamed to the private folder) and check it. */
+	public static function pull_report( $r, $sha256, $name ) {
+		$s = Magen_Portal::settings();
+		if ( ! $s['hub_url'] || ! $s['shared_secret'] ) {
+			return new WP_Error( 'cfg', 'Falta la URL del hub o la clave compartida.' );
+		}
+		$dir = Magen_Portal_Storage::dir() . '/' . preg_replace( '/[^a-z0-9]/', '', $r['uid'] );
+		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
+			return new WP_Error( 'dir', 'No se pudo preparar la carpeta privada.' );
+		}
+		$id    = strtolower( wp_generate_password( 16, false, false ) );
+		$dest  = $dir . '/' . $id . '.bin';
+		$route = '/magen-hub/v1/report/' . $r['uid'];
+		$res   = wp_remote_get( add_query_arg( 'rest_route', $route, trailingslashit( $s['hub_url'] ) ), array(
+			'timeout'  => 300,
+			'stream'   => true,
+			'filename' => $dest,
+			'headers'  => Magen_Portal_Signer::headers( $s['shared_secret'], 'GET', $route, '' ),
+		) );
+		if ( is_wp_error( $res ) ) {
+			@unlink( $dest );
+			return $res;
+		}
+		$code = (int) wp_remote_retrieve_response_code( $res );
+		if ( 200 !== $code ) {
+			$body = @file_get_contents( $dest, false, null, 0, 2000 );
+			@unlink( $dest );
+			$j = json_decode( (string) $body, true );
+			return new WP_Error( 'http', 'HTTP ' . $code . ( isset( $j['message'] ) ? ': ' . $j['message'] : '' ) );
+		}
+		if ( '%PDF' !== (string) @file_get_contents( $dest, false, null, 0, 4 ) ) {
+			@unlink( $dest );
+			return new WP_Error( 'pdf', 'El informe recibido no es un PDF.' );
+		}
+		$sha = hash_file( 'sha256', $dest );
+		if ( ! hash_equals( $sha256, $sha ) ) {
+			@unlink( $dest );
+			return new WP_Error( 'hash', 'El informe llegó incompleto o dañado (huella distinta).' );
+		}
+		@chmod( $dest, 0640 );
+		$name = sanitize_file_name( $name );
+		return array(
+			'id'     => $id,
+			'name'   => $name,
+			'ext'    => Magen_Portal_Storage::ext_of( $name ),
+			'size'   => filesize( $dest ),
+			'sha256' => $sha,
+			'path'   => Magen_Portal_Storage::rel( $dest ),
+			'at'     => time(),
+		);
 	}
 
 	/* ---------- config from the hub ---------- */

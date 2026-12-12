@@ -1,5 +1,11 @@
 # Cambios
 
+## MAGEN Portal 1.2.0 + MAGEN Hub 1.1.0 (12-dic-2026)
+- El informe final ya no viaja dentro del mensaje del hub al portal: el hub avisa con un mensaje pequeño y el portal descarga el PDF del hub con una petición firmada (ruta nueva `/magen-hub/v1/report/{uid}`). En magenfold.com la solicitud se quedaba en «En análisis» porque un informe grande no cabía en el POST (límite de PHP o firewall del hosting). Si la descarga falla, el portal responde 502 y el hub lo reintenta solo; el estado pasa a «Listo» solo cuando el informe está guardado. Los envíos antiguos que quedaron en la cola se convierten solos al nuevo formato.
+- Arrastrar y soltar funciona en toda la zona de carga del informe y también en la del comprobante (antes el navegador abría el archivo).
+- La nueva solicitud ya no pide elegir el tipo de estudio (pedido de muo); se usa el primer estudio configurado en el hub.
+- La API ya no anota en la auditoría un falso «api_denied magen_replay» después de cada mensaje correcto (WordPress repetía la comprobación de permisos para la cabecera Allow).
+
 ## 1.1.1 (12-dic-2026)
 - MAGEN Portal 1.1.1: si una página de Magen Fold no trae el botón «Portal de clientes» en la cabecera (por ejemplo, una portada editada en el sitio, que la actualización del paquete de Wakoo no reemplaza), el plugin lo añade solo, en el idioma de la página. Se puede apagar en MAGEN Portal → Ajustes → Cabecera del sitio.
 - Paquete magen-fold-blanco: en móviles el logo se compacta para que quepan el botón del portal, las banderas y el menú (por debajo de 375 px queda solo el escudo).
