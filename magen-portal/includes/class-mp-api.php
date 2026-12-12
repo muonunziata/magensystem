@@ -353,6 +353,7 @@ class Magen_Portal_API {
 				'document'       => $u ? get_user_meta( $u->ID, 'magen_document', true ) : '',
 				'consent_at'     => $u ? (int) get_user_meta( $u->ID, 'magen_consent_at', true ) : 0,
 				'legal'          => $u ? Magen_Portal_Legal::summary( $u->ID ) : array(),
+				'lang'           => $u ? Magen_Portal_I18n::user_lang( $u->ID ) : 'es',
 			),
 		);
 	}

@@ -41,3 +41,9 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 1. Actualiza **los dos** plugins (Plugins → Añadir nuevo → Subir → «Reemplazar el actual»): `magen-hub.zip` en el sitio del analizador y `magen-portal.zip` en magenfold.com. No se pierden datos.
 2. En el hub: MAGEN Hub → Cola de envíos → **Reintentar ahora**. Los informes que se quedaron atascados se entregan y la solicitud pasa a «Listo».
 3. Si alguno sigue sin llegar, en esa misma pantalla aparece el error de cada envío: mándamelo.
+
+### Actualizar a MAGEN Portal 1.3.0 + MAGEN Hub 1.2.0 (idiomas y panel del hub)
+1. Actualiza los dos plugins como siempre («Reemplazar el actual»). No se pierden datos.
+2. En magenfold.com importa el `magen-fold-blanco.zip` nuevo (Wakoo → Exportar / importar, con Publicar y Actualizar): crea las páginas del portal y de los documentos legales en inglés, francés y hebreo, enlazadas con la española por las banderas.
+3. Panel del hub: entra a **https://(sitio del analizador)/hub/** con tu usuario administrador de WordPress. También está en MAGEN Hub → «Abrir el panel» y en la barra superior. La dirección se cambia en MAGEN Hub → Ajustes → Dirección del panel.
+4. Si quieres retocar una traducción de los documentos legales: MAGEN Portal → Documentos legales → pestaña del idioma.

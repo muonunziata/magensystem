@@ -12,6 +12,7 @@ class Magen_Hub_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
+		add_action( 'admin_init', array( __CLASS__, 'console_redirect' ) );
 		foreach ( array( 'approve', 'reject', 'report', 'save', 'test', 'retry', 'pull', 'delete_raw' ) as $a ) {
 			add_action( 'admin_post_magen_hub_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
@@ -26,6 +27,7 @@ class Magen_Hub_Admin {
 		add_submenu_page( 'magen-hub', 'Ajustes', 'Ajustes', 'manage_options', 'magen-hub-settings', array( __CLASS__, 'page_settings' ) );
 		add_submenu_page( 'magen-hub', 'Auditoría', 'Auditoría', Magen_Hub::CAP, 'magen-hub-audit', array( __CLASS__, 'page_audit' ) );
 		add_submenu_page( 'magen-hub', 'Cola de envíos', 'Cola de envíos', 'manage_options', 'magen-hub-outbox', array( __CLASS__, 'page_outbox' ) );
+		add_submenu_page( 'magen-hub', 'Panel del hub', 'Abrir el panel ↗', Magen_Hub::CAP, 'magen-hub-console', array( __CLASS__, 'page_console' ) );
 	}
 
 	public static function assets( $hook ) {
@@ -56,6 +58,12 @@ class Magen_Hub_Admin {
 	}
 
 	private static function back( $args, $msg, $ok = true ) {
+		// Actions sent from the Hub console (front-end dashboard) go back to the console page they came from.
+		$console = isset( $_REQUEST['_mh_back'] ) ? esc_url_raw( wp_unslash( $_REQUEST['_mh_back'] ) ) : ''; // phpcs:ignore
+		if ( $console && 0 === strpos( $console, Magen_Hub_Console::url() ) ) {
+			wp_safe_redirect( add_query_arg( array( 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => $ok ? 1 : 0 ), remove_query_arg( array( 'magen_msg', 'magen_ok' ), $console ) ) );
+			exit;
+		}
 		wp_safe_redirect( add_query_arg( array_merge( $args, array( 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => $ok ? 1 : 0 ) ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
@@ -188,6 +196,8 @@ class Magen_Hub_Admin {
 		$s['notify_email'] = sanitize_text_field( $in['notify_email'] );
 		$s['analyzer_url'] = esc_url_raw( trim( (string) $in['analyzer_url'] ) );
 		$s['delete_days']  = max( 0, (int) $in['delete_days'] );
+		$slug              = sanitize_title( isset( $in['console_slug'] ) ? (string) $in['console_slug'] : '' );
+		$s['console_slug'] = '' !== $slug ? $slug : 'hub';
 		$dir               = untrailingslashit( trim( (string) $in['private_dir'] ) );
 		if ( $dir && $dir !== $s['private_dir'] ) {
 			if ( Magen_Hub_Storage::prepare_dir( $dir ) && wp_is_writable( $dir ) ) {
@@ -504,6 +514,18 @@ class Magen_Hub_Admin {
 		<?php
 	}
 
+	/** Menu entry for the front-end console; the redirect happens before output in admin_init. */
+	public static function page_console() {
+		echo '<div class="wrap"><h1>Panel del hub</h1><p><a class="button button-primary" href="' . esc_url( Magen_Hub_Console::url() ) . '">Abrir el panel</a></p></div>';
+	}
+
+	public static function console_redirect() {
+		if ( isset( $_GET['page'] ) && 'magen-hub-console' === $_GET['page'] && Magen_Hub::can() ) { // phpcs:ignore
+			wp_safe_redirect( Magen_Hub_Console::url() );
+			exit;
+		}
+	}
+
 	public static function page_settings() {
 		$s = Magen_Hub::settings();
 		?>
@@ -544,6 +566,7 @@ class Magen_Hub_Admin {
 
 				<h2>Avisos, analizador y archivos</h2>
 				<table class="form-table">
+					<tr><th>Dirección del panel</th><td><code><?php echo esc_html( home_url( '/' ) ); ?></code><input type="text" name="console_slug" value="<?php echo esc_attr( Magen_Hub_Console::slug() ); ?>" style="width:12em"> <a href="<?php echo esc_url( Magen_Hub_Console::url() ); ?>" target="_blank">Abrir el panel</a><p class="description">El panel del hub fuera de wp-admin. Se entra con el usuario de WordPress (administradores y operadores MAGEN). Usa una palabra que no sea el nombre de otra página.</p></td></tr>
 					<tr><th>Correo(s) para avisos</th><td><input class="regular-text" type="text" name="notify_email" value="<?php echo esc_attr( $s['notify_email'] ); ?>"><p class="description">Separados por comas. Reciben un aviso con cada solicitud y comprobante nuevos.</p></td></tr>
 					<tr><th>Página del analizador NGS</th><td><input class="regular-text" type="url" name="analyzer_url" value="<?php echo esc_attr( $s['analyzer_url'] ); ?>" placeholder="<?php echo esc_attr( Magen_Hub_NGS::detect_analyzer_url() ); ?>">
 						<p class="description"><?php echo Magen_Hub_NGS::is_active() ? '✓ Analizador NGS activo en este sitio.' : '⚠ El plugin del analizador NGS no está activo en este sitio.'; ?> Vacío = se busca sola la página con <code>[ngs_alphafold_analyzer]</code>. El rol «Operador MAGEN» debe estar en los roles permitidos del analizador.</p></td></tr>

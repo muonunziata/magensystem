@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Hub_DB {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 
 	private static $json_cols = array( 'files', 'payment', 'payments', 'report', 'history', 'legal' );
 
@@ -34,6 +34,7 @@ class Magen_Hub_DB {
 			email varchar(190) NOT NULL DEFAULT '',
 			phone varchar(60) NOT NULL DEFAULT '',
 			document varchar(60) NOT NULL DEFAULT '',
+			lang varchar(8) NOT NULL DEFAULT '',
 			consent_at bigint(20) NOT NULL DEFAULT 0,
 			legal longtext NULL,
 			created datetime NOT NULL,
@@ -137,6 +138,7 @@ class Magen_Hub_DB {
 			'email'      => sanitize_email( $c['email'] ),
 			'phone'      => sanitize_text_field( $c['phone'] ),
 			'document'   => sanitize_text_field( $c['document'] ),
+			'lang'       => isset( $c['lang'] ) ? substr( sanitize_key( $c['lang'] ), 0, 8 ) : '',
 			'consent_at' => (int) $c['consent_at'],
 			'legal'      => wp_json_encode( isset( $c['legal'] ) && is_array( $c['legal'] ) ? $c['legal'] : array() ),
 			'updated'    => $now,
