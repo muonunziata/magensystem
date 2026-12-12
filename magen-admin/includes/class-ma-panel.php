@@ -361,7 +361,7 @@ class Magen_Admin_Panel {
 		}
 		$feed = '';
 		foreach ( Magen_Portal_DB::audit_rows( 0, 40 ) as $a ) {
-			if ( 0 !== strpos( $a['action'], 'adm_' ) && ! in_array( $a['action'], array( 'payment_approved', 'payment_rejected', 'register', 'payment_held', 'account_approved', 'account_suspended', 'account_deleted', 'account_anonymized' ), true ) ) {
+			if ( 0 !== strpos( $a['action'], 'adm_' ) && ! in_array( $a['action'], array( 'payment_approved', 'payment_rejected', 'register', 'payment_held', 'verify_ok', 'account_approved', 'account_suspended', 'account_deleted', 'account_anonymized' ), true ) ) {
 				continue;
 			}
 			$u     = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
@@ -378,6 +378,7 @@ class Magen_Admin_Panel {
 	private static function action_label( $a ) {
 		$m = array(
 			'register'           => 'Registro nuevo',
+			'verify_ok'          => 'Correo confirmado',
 			'payment_held'       => 'Comprobante recibido',
 			'payment_approved'   => 'Pago aprobado',
 			'payment_rejected'   => 'Pago no verificado',
@@ -447,7 +448,7 @@ class Magen_Admin_Panel {
 		foreach ( $rows as $u ) {
 			$link = self::url( array( 'v' => 'cliente', 'id' => $u->ID ) );
 			$n    = count( Magen_Portal_DB::for_user( $u->ID ) );
-			$out .= '<tr data-href="' . esc_url( $link ) . '"><td class="hc-cb"><input type="checkbox" name="user_ids[]" value="' . (int) $u->ID . '" aria-label="Marcar"></td><td><a href="' . esc_url( $link ) . '"><b>' . esc_html( $u->display_name ) . '</b></a><small>' . esc_html( $u->user_email ) . '</small></td><td>' . self::state_badge( $state[ $u->ID ] ) . '</td><td>' . esc_html( get_user_meta( $u->ID, 'magen_phone', true ) ) . '</td><td>' . esc_html( get_user_meta( $u->ID, 'magen_document', true ) ?: '—' ) . '</td><td>' . self::lang_flag( get_user_meta( $u->ID, 'magen_lang', true ) ) . '</td><td>' . (int) $n . '</td><td>' . esc_html( get_date_from_gmt( $u->user_registered, 'd/m/Y' ) ) . '<small>' . esc_html( self::ago( strtotime( $u->user_registered . ' UTC' ) ) ) . '</small></td></tr>';
+			$out .= '<tr data-href="' . esc_url( $link ) . '"><td class="hc-cb"><input type="checkbox" name="user_ids[]" value="' . (int) $u->ID . '" aria-label="Marcar"></td><td><a href="' . esc_url( $link ) . '"><b>' . esc_html( $u->display_name ) . '</b></a><small>' . esc_html( $u->user_email ) . '</small></td><td>' . self::state_badge( $state[ $u->ID ] ) . '</td><td>' . esc_html( get_user_meta( $u->ID, 'magen_phone', true ) ) . '</td><td>' . esc_html( Magen_Portal_Crypto::document( $u->ID )['number'] ?: '—' ) . '</td><td>' . self::lang_flag( get_user_meta( $u->ID, 'magen_lang', true ) ) . '</td><td>' . (int) $n . '</td><td>' . esc_html( get_date_from_gmt( $u->user_registered, 'd/m/Y' ) ) . '<small>' . esc_html( self::ago( strtotime( $u->user_registered . ' UTC' ) ) ) . '</small></td></tr>';
 		}
 		return $out . '</tbody></table></div></div></form>';
 	}
@@ -475,7 +476,7 @@ class Magen_Admin_Panel {
 			}
 		}
 		$out  = $back . '<div class="hc-dhead"><div><h2>' . esc_html( $u->display_name ) . ' ' . self::state_badge( $state ) . ' ' . self::lang_flag( get_user_meta( $u->ID, 'magen_lang', true ) ) . '</h2><p class="hc-muted">' . esc_html( $u->user_email . ' · registrado el ' . get_date_from_gmt( $u->user_registered, 'd/m/Y H:i' ) ) . '</p></div></div>';
-		$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Datos</h2></div><dl class="hc-dl"><dt>Correo</dt><dd>' . esc_html( $u->user_email ) . '</dd><dt>Teléfono</dt><dd>' . esc_html( get_user_meta( $u->ID, 'magen_phone', true ) ?: '—' ) . '</dd><dt>Documento</dt><dd>' . esc_html( get_user_meta( $u->ID, 'magen_document', true ) ?: '—' ) . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl></div>';
+		$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Datos</h2></div><dl class="hc-dl"><dt>Correo</dt><dd>' . esc_html( $u->user_email ) . '</dd><dt>Teléfono</dt><dd>' . esc_html( get_user_meta( $u->ID, 'magen_phone', true ) ?: '—' ) . '</dd><dt>Documento</dt><dd>' . esc_html( ( $doc = Magen_Portal_Crypto::document( $u->ID ) )['number'] ? Magen_Portal_Crypto::doc_label( $doc['type'] ) . ' ' . $doc['number'] : '—' ) . '</dd><dt>Correo confirmado</dt><dd>' . ( Magen_Portal_Accounts::unverified( $u->ID ) ? '<b class="hc-warn">todavía no</b>' : 'sí' ) . '</dd><dt>Legal aceptado</dt><dd>' . ( $legal ? '<ul class="hc-mini">' . $legal . '</ul>' : '—' ) . '</dd></dl></div>';
 		$out .= '<div class="hc-card hc-danger"><div class="hc-card-h"><h2>Acceso y eliminación</h2></div>' . Magen_Admin_Actions::form_open( 'accounts', 'class="hc-accounts"' ) . '<input type="hidden" name="user_ids[]" value="' . (int) $u->ID . '"><input type="hidden" name="_ma_list" value="' . esc_attr( self::url( array( 'v' => 'clientes' ) ) ) . '">' . self::account_controls( true ) . '</form></div></section>';
 		$out .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Solicitudes</h2></div>' . ( $reqs ? '<div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Solicitud</th><th>Estudio</th><th>Pago</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>' . $reqs . '</tbody></table></div>' : '<div class="hc-empty-row">Sin solicitudes.</div>' ) . '</div>';
 		$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Historial de la cuenta</h2></div><ul class="hc-feed">' . ( $hist ? $hist : '<li class="hc-muted">Sin cambios de acceso.</li>' ) . '</ul></div>';

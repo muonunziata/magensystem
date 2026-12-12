@@ -173,3 +173,21 @@
 .magen-portal.mp-rtl :is(input[type=text],textarea){direction:rtl}
 .magen-portal.mp-rtl :is(input[type=email],input[type=password],input[type=tel],input[type=date]){direction:ltr;text-align:right}
 .magen-portal.mp-rtl .mp-drop,.magen-portal.mp-rtl .mp-seg{text-align:center}
+/* Phone with country code, identity document, resend link (1.5.0) */
+.mp-phone-row{display:grid;grid-template-columns:minmax(0,150px) 1fr;gap:8px;align-items:stretch}
+.magen-portal .mp-phone-row select{margin:0;padding:12px 10px;border-radius:12px;border:1.5px solid #dbe3ee;background:#fff;font:inherit;font-size:.92em;color:var(--mp-navy);min-width:0;text-overflow:ellipsis}
+.magen-portal .mp-phone-row select:focus{outline:0;border-color:var(--mp-blue);box-shadow:0 0 0 4px rgba(42,102,152,.14)}
+.mp-doc-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.mp-seg-opt{flex:1 1 0;min-width:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:12px;border:1.5px solid #dbe3ee;background:#fff;font-weight:700;font-size:.9em;color:var(--mp-muted);cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.mp-seg-opt input{margin:0;accent-color:var(--mp-blue)}
+.mp-seg-opt:has(input:checked){border-color:var(--mp-blue);background:#eef5fb;color:var(--mp-navy)}
+.mp-seg-opt:focus-within{box-shadow:0 0 0 4px rgba(42,102,152,.14)}
+.mp-resend{margin:-8px 0 18px}
+.mp-resend .mp-btn{width:100%}
+.magen-portal .mp-phone-row .mp-field-in input{padding-right:12px}
+.mp-panel{container-type:inline-size}
+@container (max-width:250px){.mp-phone-row{grid-template-columns:1fr}.mp-doc-row{flex-direction:column}}
+.magen-portal.mp-rtl .mp-phone-row{direction:rtl}
+.magen-portal.mp-rtl .mp-phone-row select,.magen-portal.mp-rtl input[name=document]{direction:ltr}
+.magen-portal.mp-rtl .mp-doc-row{direction:rtl}
+.magen-portal.mp-rtl :is(.mp-seg-opt,.mp-field-l){direction:rtl}

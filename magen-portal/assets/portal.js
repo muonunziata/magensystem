@@ -208,4 +208,11 @@
       new IntersectionObserver(function (es) { if (es[0].isIntersecting && !running) { running = true; requestAnimationFrame(frame); } }).observe(cv);
     } else { frame(0); }
   });
+
+  // Country code: keep the chosen country (several share +1) in the hidden field.
+  document.querySelectorAll('select[data-mp-cc]').forEach(function (sel) {
+    var hid = sel.parentNode.querySelector('input[name="phone_cc_iso"]');
+    function sync() { var o = sel.options[sel.selectedIndex]; if (hid && o) hid.value = o.getAttribute('data-iso') || ''; }
+    sel.addEventListener('change', sync); sync();
+  });
 })();

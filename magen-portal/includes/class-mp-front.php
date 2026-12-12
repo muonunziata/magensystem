@@ -137,6 +137,9 @@ class Magen_Portal_Front {
 			case 'legal_accept':
 				self::do_legal_accept();
 				break;
+			case 'resend_verify':
+				self::do_resend_verify();
+				break;
 		}
 	}
 
@@ -165,11 +168,107 @@ class Magen_Portal_Front {
 			'remember'      => ! empty( $_POST['remember'] ), // phpcs:ignore
 		), is_ssl() );
 		if ( is_wp_error( $user ) ) {
-			self::$errors[] = 'magen_suspended' === $user->get_error_code() ? 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' : 'Correo o contraseña incorrectos.';
+			$code = $user->get_error_code();
+			if ( 'magen_unverified' === $code ) {
+				self::$errors[]     = 'Confirma tu correo antes de entrar: abre el enlace que te enviamos.';
+				self::$resend_email = self::post( 'email' );
+			} else {
+				self::$errors[] = 'magen_suspended' === $code ? 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' : 'Correo o contraseña incorrectos.';
+			}
 			return;
 		}
 		wp_safe_redirect( Magen_Portal::portal_url() );
 		exit;
+	}
+
+	/** Email typed at login when the account still has to confirm its address. */
+	private static $resend_email = '';
+
+	private static function do_resend_verify() {
+		if ( self::rate_limited( 'resend', 5 ) ) {
+			self::$errors[] = 'Demasiados intentos. Espera unos minutos.';
+			return;
+		}
+		$u = get_user_by( 'email', sanitize_email( self::post( 'email' ) ) );
+		if ( $u && Magen_Portal_Accounts::unverified( $u->ID ) ) {
+			Magen_Portal_Accounts::start_email_check( $u->ID );
+		}
+		// Same answer whether or not the account exists.
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'verifica' ) ) );
+		exit;
+	}
+
+	/** Country code + number → "+58 4141234567" (empty if the number is too short). */
+	private static function phone_from_post() {
+		$cc  = preg_replace( '/[^0-9]/', '', self::post( 'phone_cc' ) );
+		$num = preg_replace( '/[^0-9]/', '', self::post( 'phone' ) );
+		if ( '' === $cc ) {
+			return strlen( $num ) >= 7 ? $num : '';
+		}
+		$num = ltrim( $num, '0' );
+		return strlen( $num ) >= 6 ? '+' . $cc . ' ' . $num : '';
+	}
+
+	public static function countries() {
+		return array(
+			array( 'VE', '58', 'Venezuela' ), array( 'US', '1', 'Estados Unidos / Canadá' ), array( 'CO', '57', 'Colombia' ), array( 'ES', '34', 'España' ),
+			array( 'MX', '52', 'México' ), array( 'AR', '54', 'Argentina' ), array( 'CL', '56', 'Chile' ), array( 'PE', '51', 'Perú' ),
+			array( 'EC', '593', 'Ecuador' ), array( 'PA', '507', 'Panamá' ), array( 'CR', '506', 'Costa Rica' ), array( 'DO', '1', 'República Dominicana' ),
+			array( 'PR', '1', 'Puerto Rico' ), array( 'BO', '591', 'Bolivia' ), array( 'PY', '595', 'Paraguay' ), array( 'UY', '598', 'Uruguay' ),
+			array( 'GT', '502', 'Guatemala' ), array( 'HN', '504', 'Honduras' ), array( 'SV', '503', 'El Salvador' ), array( 'NI', '505', 'Nicaragua' ),
+			array( 'CU', '53', 'Cuba' ), array( 'BR', '55', 'Brasil' ), array( 'IL', '972', 'Israel' ), array( 'FR', '33', 'Francia' ),
+			array( 'IT', '39', 'Italia' ), array( 'PT', '351', 'Portugal' ), array( 'DE', '49', 'Alemania' ), array( 'GB', '44', 'Reino Unido' ),
+			array( 'CH', '41', 'Suiza' ), array( 'BE', '32', 'Bélgica' ), array( 'NL', '31', 'Países Bajos' ), array( 'IE', '353', 'Irlanda' ),
+			array( 'CA', '1', 'Canadá' ), array( 'AU', '61', 'Australia' ), array( 'AE', '971', 'Emiratos Árabes Unidos' ), array( 'CN', '86', 'China' ),
+			array( 'TW', '886', 'Taiwán' ), array( 'JP', '81', 'Japón' ), array( 'IN', '91', 'India' ), array( 'RU', '7', 'Rusia' ),
+		);
+	}
+
+	private static function flag( $iso ) {
+		$out = '';
+		foreach ( str_split( $iso ) as $ch ) {
+			$out .= mb_chr( 0x1F1E6 + ord( $ch ) - 65, 'UTF-8' );
+		}
+		return $out;
+	}
+
+	/** Phone with country code selector. $current: stored "+58 4141234567" (or old free text). */
+	private static function phone_field( $current = '', $required = true ) {
+		$def = array( 'es' => 'VE', 'en' => 'US', 'fr' => 'FR', 'he' => 'IL' );
+		$cc  = '';
+		$num = (string) $current;
+		if ( preg_match( '/^\+(\d{1,4})\s*(.*)$/', $num, $m ) ) {
+			$cc  = $m[1];
+			$num = $m[2];
+		}
+		$sel_iso = '';
+		if ( isset( $_POST['phone_cc'] ) ) { // phpcs:ignore
+			$sel_iso = sanitize_text_field( wp_unslash( $_POST['phone_cc_iso'] ?? '' ) ); // phpcs:ignore
+			$num     = self::val( 'phone' );
+		} elseif ( '' === $cc ) {
+			$sel_iso = $def[ Magen_Portal_I18n::lang() ] ?? 'VE';
+		}
+		$opts = '';
+		foreach ( self::countries() as $c ) {
+			$on    = $sel_iso ? $sel_iso === $c[0] : ( $cc === $c[1] && '' === $opts );
+			$opts .= '<option value="' . esc_attr( $c[1] ) . '" data-iso="' . esc_attr( $c[0] ) . '"' . ( $on ? ' selected' : '' ) . '>' . self::flag( $c[0] ) . ' +' . esc_html( $c[1] ) . ' · ' . esc_html( Magen_Portal_I18n::t( $c[2] ) ) . '</option>';
+			if ( $on ) {
+				$sel_iso = $c[0];
+			}
+		}
+		return '<label class="mp-field mp-phone"><span class="mp-field-l">Teléfono</span><span class="mp-phone-row"><select name="phone_cc" aria-label="Código de país" data-mp-cc>' . $opts . '</select><input type="hidden" name="phone_cc_iso" value="' . esc_attr( $sel_iso ) . '"><span class="mp-field-in">' . self::icon( 'phone' ) . '<input type="tel" name="phone" inputmode="tel" value="' . esc_attr( $num ) . '" ' . ( $required ? 'required ' : '' ) . 'autocomplete="tel-national" placeholder="414 1234567"></span></span></label>';
+	}
+
+	/** Identity document: type (ID card or passport) + number. */
+	private static function document_field( $type = '', $number = '' ) {
+		if ( isset( $_POST['document_type'] ) ) { // phpcs:ignore
+			$type   = self::post( 'document_type' );
+			$number = self::val( 'document' );
+		}
+		return '<div class="mp-field mp-doc"><span class="mp-field-l">Documento de identidad</span><span class="mp-doc-row">'
+			. '<label class="mp-seg-opt"><input type="radio" name="document_type" value="cedula"' . checked( 'pasaporte' !== $type, true, false ) . '> Cédula / ID</label>'
+			. '<label class="mp-seg-opt"><input type="radio" name="document_type" value="pasaporte"' . checked( 'pasaporte', $type, false ) . '> Pasaporte</label></span>'
+			. '<span class="mp-field-in">' . self::icon( 'id' ) . '<input type="text" name="document" value="' . esc_attr( $number ) . '" required minlength="5" maxlength="30" autocomplete="off" placeholder="V-12345678 / AB1234567" aria-label="Número del documento"></span></div>';
 	}
 
 	private static function do_register() {
@@ -180,8 +279,9 @@ class Magen_Portal_Front {
 		$first = self::post( 'first_name' );
 		$last  = self::post( 'last_name' );
 		$email = sanitize_email( self::post( 'email' ) );
-		$phone = self::post( 'phone' );
-		$doc   = self::post( 'document' );
+		$phone    = self::phone_from_post();
+		$doc      = preg_replace( '/[^A-Za-z0-9\-]/', '', self::post( 'document' ) );
+		$doc_type = 'pasaporte' === self::post( 'document_type' ) ? 'pasaporte' : 'cedula';
 		$pass  = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore
 		$pass2 = isset( $_POST['password2'] ) ? (string) wp_unslash( $_POST['password2'] ) : ''; // phpcs:ignore
 		if ( '' === $first || '' === $last ) {
@@ -193,7 +293,10 @@ class Magen_Portal_Front {
 			self::$errors[] = 'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.';
 		}
 		if ( '' === $phone ) {
-			self::$errors[] = 'Escribe un teléfono de contacto.';
+			self::$errors[] = 'Escribe un teléfono de contacto con su código de país.';
+		}
+		if ( strlen( $doc ) < 5 ) {
+			self::$errors[] = 'Escribe el número de tu cédula, ID o pasaporte.';
 		}
 		if ( strlen( $pass ) < 8 ) {
 			self::$errors[] = 'La contraseña debe tener al menos 8 caracteres.';
@@ -224,17 +327,17 @@ class Magen_Portal_Front {
 			return;
 		}
 		update_user_meta( $uid, 'magen_phone', $phone );
-		update_user_meta( $uid, 'magen_document', $doc );
+		Magen_Portal_Crypto::save_document( $uid, $doc_type, $doc );
 		update_user_meta( $uid, 'magen_lang', Magen_Portal_I18n::lang() );
-		wp_set_current_user( $uid );
-		wp_set_auth_cookie( $uid, false, is_ssl() );
-		Magen_Portal_DB::audit( 'register', 0, $email );
+		Magen_Portal_DB::audit( 'register', 0, 'Usuario #' . $uid );
+		wp_set_current_user( $uid ); // Legal record keeps the user, IP and browser of this request.
 		Magen_Portal_Legal::record( $uid );
+		wp_set_current_user( 0 );
 		if ( apply_filters( 'magen_portal_approve_accounts', false ) ) {
 			update_user_meta( $uid, Magen_Portal_Accounts::META, 'pendiente' );
 		}
-		do_action( 'magen_portal_registered', $uid );
-		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'bienvenida' ) ) );
+		Magen_Portal_Accounts::start_email_check( $uid );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'verifica' ) ) );
 		exit;
 	}
 
@@ -278,8 +381,14 @@ class Magen_Portal_Front {
 			return;
 		}
 		wp_update_user( array( 'ID' => $id, 'first_name' => $first, 'last_name' => $last, 'display_name' => $first . ' ' . $last ) );
-		update_user_meta( $id, 'magen_phone', self::post( 'phone' ) );
-		update_user_meta( $id, 'magen_document', self::post( 'document' ) );
+		$phone = self::phone_from_post();
+		if ( '' !== $phone ) {
+			update_user_meta( $id, 'magen_phone', $phone );
+		}
+		$doc = preg_replace( '/[^A-Za-z0-9\-]/', '', self::post( 'document' ) );
+		if ( strlen( $doc ) >= 5 ) {
+			Magen_Portal_Crypto::save_document( $id, self::post( 'document_type' ), $doc );
+		}
 		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'datos' ) ) );
 		exit;
 	}
@@ -480,6 +589,9 @@ class Magen_Portal_Front {
 	private static function notices() {
 		$msgs = array(
 			'bienvenida' => 'Tu cuenta está lista. Ya puedes crear tu primera solicitud.',
+			'verifica'   => 'Te enviamos un correo para confirmar tu dirección. Abre el enlace para activar tu cuenta (revisa también la carpeta de spam).',
+			'verificado' => 'Correo confirmado. ¡Bienvenido!',
+			'enlace'     => 'El enlace de confirmación no es válido o caducó. Inicia sesión para recibir uno nuevo.',
 			'enviada'    => 'Recibimos tu solicitud. Estamos verificando tu pago y te avisaremos por correo.',
 			'pago'       => 'Recibimos tu nuevo comprobante. Lo verificaremos de inmediato.',
 			'datos'      => 'Tus datos se guardaron.',
@@ -565,7 +677,10 @@ class Magen_Portal_Front {
 					<button type="button" class="mp-tab<?php echo 'registro' === $active ? ' is-on' : ''; ?>" data-tab="registro" role="tab">Crear cuenta</button>
 					<span class="mp-seg-glow" aria-hidden="true"></span>
 				</div>
-				<?php echo self::errors(); // phpcs:ignore ?>
+				<?php echo self::notices(); // phpcs:ignore ?>
+				<?php if ( self::$resend_email ) : ?>
+					<form method="post" class="mp-resend"><?php echo self::nonce( 'resend_verify' ); // phpcs:ignore ?><input type="hidden" name="email" value="<?php echo esc_attr( self::$resend_email ); ?>"><button class="mp-btn mp-btn-sec" type="submit">Enviarme otro enlace de confirmación</button></form>
+				<?php endif; ?>
 				<form method="post" class="mp-pane" data-pane="acceso"<?php echo 'acceso' === $active ? '' : ' hidden'; ?>>
 					<h3 class="mp-pane-t">Bienvenido de nuevo</h3>
 					<p class="mp-pane-p">Entra para ver tus solicitudes y descargar tus informes.</p>
@@ -588,10 +703,8 @@ class Magen_Portal_Front {
 						<?php echo self::field( 'Apellido', 'last_name', 'text', 'user', 'required autocomplete="family-name"', self::val( 'last_name' ) ); // phpcs:ignore ?>
 					</div>
 					<?php echo self::field( 'Correo', 'email', 'email', 'mail', 'required autocomplete="email" placeholder="tu@correo.com"', $reg_email ); // phpcs:ignore ?>
-					<div class="mp-grid2">
-						<?php echo self::field( 'Teléfono', 'phone', 'tel', 'phone', 'required autocomplete="tel"', self::val( 'phone' ) ); // phpcs:ignore ?>
-						<?php echo self::field( 'Cédula o pasaporte <span class="mp-opt">(opcional)</span>', 'document', 'text', 'id', '', self::val( 'document' ) ); // phpcs:ignore ?>
-					</div>
+					<?php echo self::phone_field(); // phpcs:ignore ?>
+					<?php echo self::document_field(); // phpcs:ignore ?>
 					<div class="mp-grid2">
 						<?php echo self::field( 'Contraseña', 'password', 'password', 'key', 'required minlength="8" autocomplete="new-password" data-strength="1"' ); // phpcs:ignore ?>
 						<?php echo self::field( 'Repite la contraseña', 'password2', 'password', 'key', 'required minlength="8" autocomplete="new-password"' ); // phpcs:ignore ?>
@@ -651,9 +764,10 @@ class Magen_Portal_Front {
 				<div class="mp-grid2">
 					<label>Nombre<input type="text" name="first_name" required value="<?php echo esc_attr( $u->first_name ); ?>"></label>
 					<label>Apellido<input type="text" name="last_name" required value="<?php echo esc_attr( $u->last_name ); ?>"></label>
-					<label>Teléfono<input type="tel" name="phone" value="<?php echo esc_attr( get_user_meta( $u->ID, 'magen_phone', true ) ); ?>"></label>
-					<label>Cédula o pasaporte<input type="text" name="document" value="<?php echo esc_attr( get_user_meta( $u->ID, 'magen_document', true ) ); ?>"></label>
 				</div>
+				<?php $d = Magen_Portal_Crypto::document( $u->ID ); ?>
+				<?php echo self::phone_field( get_user_meta( $u->ID, 'magen_phone', true ), false ); // phpcs:ignore ?>
+				<?php echo self::document_field( $d['type'], $d['number'] ); // phpcs:ignore ?>
 				<?php $c = (int) get_user_meta( $u->ID, 'magen_consent_at', true ); ?>
 				<?php if ( $c ) : ?><p class="mp-small">Documentos legales aceptados el <?php echo esc_html( wp_date( 'd/m/Y H:i', $c ) ); ?>. <a href="<?php echo esc_url( Magen_Portal::legal_url() ); ?>" target="_blank">Ver documentos</a></p><?php endif; ?>
 				<button class="mp-btn mp-btn-sec" type="submit">Guardar mis datos</button>

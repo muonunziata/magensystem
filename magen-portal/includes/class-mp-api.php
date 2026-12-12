@@ -331,7 +331,7 @@ class Magen_Portal_API {
 			'name'           => $u ? trim( $u->first_name . ' ' . $u->last_name ) : '',
 			'email'          => $u ? $u->user_email : '',
 			'phone'          => $u ? get_user_meta( $u->ID, 'magen_phone', true ) : '',
-			'document'       => $u ? get_user_meta( $u->ID, 'magen_document', true ) : '',
+			'document'       => $u ? trim( Magen_Portal_Crypto::doc_label( Magen_Portal_Crypto::document( $u->ID )['type'] ) . ' ' . Magen_Portal_Crypto::document( $u->ID )['number'] ) : '',
 			'consent_at'     => $u ? (int) get_user_meta( $u->ID, 'magen_consent_at', true ) : 0,
 			'legal'          => $u ? Magen_Portal_Legal::summary( $u->ID ) : array(),
 			'lang'           => $u ? Magen_Portal_I18n::user_lang( $u->ID ) : 'es',

@@ -11,7 +11,10 @@ class Magen_Portal_Accounts {
 
 	const META = 'magen_account_state'; // '' (active), 'pendiente', 'suspendido', 'anonimizado'.
 
+	const VERIFY_HOURS = 48;
+
 	public static function init() {
+		add_action( 'template_redirect', array( __CLASS__, 'maybe_verify' ), 1 );
 		add_filter( 'wp_authenticate_user', array( __CLASS__, 'block_login' ), 20 );
 		add_action( 'init', array( __CLASS__, 'kick_out' ), 5 );
 	}
@@ -33,7 +36,61 @@ class Magen_Portal_Accounts {
 		if ( $user instanceof WP_User && self::blocked( $user->ID ) ) {
 			return new WP_Error( 'magen_suspended', Magen_Portal_I18n::t( 'Esta cuenta está suspendida. Escríbenos si crees que es un error.' ) );
 		}
+		if ( $user instanceof WP_User && self::unverified( $user->ID ) ) {
+			return new WP_Error( 'magen_unverified', Magen_Portal_I18n::t( 'Confirma tu correo antes de entrar: abre el enlace que te enviamos.' ) );
+		}
 		return $user;
+	}
+
+	/* ---------- email confirmation ---------- */
+
+	/** Only accounts created with confirmation pending are blocked; older accounts have no flag. */
+	public static function unverified( $user_id ) {
+		return '0' === (string) get_user_meta( $user_id, 'magen_email_verified', true );
+	}
+
+	public static function start_email_check( $user_id ) {
+		$user  = get_userdata( $user_id );
+		$token = wp_generate_password( 40, false, false );
+		update_user_meta( $user_id, 'magen_email_verified', '0' );
+		update_user_meta( $user_id, 'magen_verify', array( 'hash' => wp_hash_password( $token ), 'exp' => time() + self::VERIFY_HOURS * HOUR_IN_SECONDS ) );
+		$link = add_query_arg( 'magen_verify', $user_id . '.' . $token, Magen_Portal::portal_url() );
+		Magen_Portal_DB::audit( 'verify_sent', 0, 'Usuario #' . $user_id );
+		Magen_Portal_I18n::with_lang( Magen_Portal_I18n::user_lang( $user_id ), function () use ( $user, $link ) {
+			$t    = array( 'Magen_Portal_I18n', 't' );
+			$html = Magen_Portal_Mail::wrap( '<p>' . sprintf( esc_html( call_user_func( $t, 'Hola %s,' ) ), esc_html( $user->first_name ? $user->first_name : $user->display_name ) ) . '</p><p>' . esc_html( call_user_func( $t, 'Confirma tu correo para activar tu cuenta. El enlace vale 48 horas.' ) ) . '</p>'
+				. '<p><a href="' . esc_url( $link ) . '" style="display:inline-block;background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">' . esc_html( call_user_func( $t, 'Confirmar mi correo' ) ) . '</a></p><p style="color:#5b6575;font-size:13px">' . esc_html( call_user_func( $t, 'Si no creaste esta cuenta, ignora este correo.' ) ) . '</p>' );
+			$html = Magen_Portal_I18n::html( Magen_Portal_I18n::is_rtl() ? '<div dir="rtl">' . $html . '</div>' : $html );
+			Magen_Portal_Mail::send( $user->user_email, call_user_func( $t, 'Confirma tu correo' ), $html );
+		} );
+	}
+
+	public static function maybe_verify() {
+		if ( empty( $_GET['magen_verify'] ) ) { // phpcs:ignore
+			return;
+		}
+		$raw   = sanitize_text_field( wp_unslash( $_GET['magen_verify'] ) ); // phpcs:ignore
+		$parts = explode( '.', $raw, 2 );
+		$id    = absint( $parts[0] );
+		$v     = $id ? get_user_meta( $id, 'magen_verify', true ) : null;
+		$ok    = 2 === count( $parts ) && is_array( $v ) && time() < (int) $v['exp'] && wp_check_password( $parts[1], $v['hash'] ) && ! self::blocked( $id );
+		if ( ! $ok ) {
+			if ( $id && ! self::unverified( $id ) && get_userdata( $id ) ) {
+				wp_safe_redirect( Magen_Portal::portal_url() ); // Already confirmed (link opened twice).
+				exit;
+			}
+			Magen_Portal_DB::audit( 'verify_failed', 0, 'Usuario #' . $id );
+			wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'enlace' ) ) );
+			exit;
+		}
+		update_user_meta( $id, 'magen_email_verified', '1' );
+		delete_user_meta( $id, 'magen_verify' );
+		Magen_Portal_DB::audit( 'verify_ok', 0, 'Usuario #' . $id );
+		wp_set_current_user( $id );
+		wp_set_auth_cookie( $id, false, is_ssl() );
+		do_action( 'magen_portal_registered', $id );
+		wp_safe_redirect( Magen_Portal::portal_url( array( 'mp_msg' => 'verificado' ) ) );
+		exit;
 	}
 
 	/** A suspended client that still had a session open is signed out on the next page. */
@@ -199,7 +256,7 @@ class Magen_Portal_Accounts {
 			}
 			update_user_meta( $id, 'magen_legal_log', $log );
 		}
-		foreach ( array( 'magen_phone', 'magen_document', 'first_name', 'last_name', 'nickname', 'description' ) as $m ) {
+		foreach ( array( 'magen_phone', 'magen_document', 'magen_document_type', 'first_name', 'last_name', 'nickname', 'description' ) as $m ) {
 			delete_user_meta( $id, $m );
 		}
 		$anon = 'anon-' . $id . '@anonimizado.invalid';
