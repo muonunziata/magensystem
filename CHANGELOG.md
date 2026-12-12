@@ -1,5 +1,8 @@
 # Cambios
 
+## MAGEN Portal 1.5.4 + MAGEN Hub 1.4.4 (12-dic-2026)
+- Remitente por defecto: **Magen Fold <info@magenfold.com>**, el correo corporativo de muo. Se cambia en Ajustes → Correo MAGEN.
+
 ## MAGEN Portal 1.5.3 + MAGEN Hub 1.4.3 (12-dic-2026)
 - Pantalla nueva **Ajustes → Correo MAGEN**, en los dos sitios, para usar el correo corporativo de muo. Se configura el remitente (nombre y correo) y el **envío por SMTP** (servidor, puerto, cifrado SSL/TLS, usuario y contraseña). La contraseña se guarda cifrada y no se vuelve a mostrar. Al guardar se puede enviar un correo de prueba; si falla, la pantalla dice por qué (por ejemplo «Could not authenticate»). Vale para todos los correos del sitio. Tiene prioridad sobre el remitente de MAGEN Portal → Ajustes, y si se deja vacío usa el usuario del SMTP o no-reply@dominio.
 

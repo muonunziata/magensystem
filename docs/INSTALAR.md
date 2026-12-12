@@ -82,7 +82,7 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 ### Correo corporativo como remitente (MAGEN Portal 1.5.3 + MAGEN Hub 1.4.3)
 1. Crea el buzón en tu hosting, por ejemplo info@magenfold.com, y anota sus datos SMTP. Suelen estar en el panel de correo, en «Configurar cliente de correo»: servidor (p. ej. `mail.magenfold.com`), puerto 465 con SSL o 587 con TLS, y usuario (el correo completo) con su contraseña.
 2. Reemplaza los dos plugins. En cada sitio entra en **Ajustes → Correo MAGEN**:
-   - Nombre: Magen Fold. Correo: info@magenfold.com.
+   - Ya viene con Magen Fold <info@magenfold.com> por defecto; solo cámbialo si quieres otro.
    - Marca «Enviar todos los correos por SMTP» y rellena servidor, puerto, cifrado, usuario y contraseña.
    - Deja marcada «Enviar una prueba al guardar» y pulsa **Guardar**. Si la prueba falla, el mensaje dice qué revisar.
 3. Si usas Google Workspace o Microsoft 365, la contraseña tiene que ser una «contraseña de aplicación» (se crea en la seguridad de la cuenta).

@@ -1,5 +1,8 @@
 # Bitácora
 
+## 12-dic-2026 · Remitente info@magenfold.com (Portal 1.5.4, Hub 1.4.4)
+**Qué:** valores por defecto de la opción `magen_mail`: from_name «Magen Fold», from info@magenfold.com. **Por qué:** muo (12-dic): «info@magenfold.com este es el correo». **Probado:** sin ajustes guardados, la confirmación de registro sale como «Magen Fold <info@magenfold.com>». **Archivos:** `class-magen-brand.php` (portal y hub), `magen-portal.php`, `magen-hub.php`.
+
 ## 12-dic-2026 · Correo corporativo y SMTP (Portal 1.5.3, Hub 1.4.3)
 **Qué:** en `class-magen-brand.php`, opción `magen_mail` (remitente + SMTP, contraseña con `Magen_Security::seal`), `sender()` como fuente única (Correo MAGEN → filtro `magen_mail_sender_fallback` con los ajustes del portal → usuario SMTP → no-reply@dominio), `phpmailer_init` para el SMTP, y la página Ajustes → Correo MAGEN con correo de prueba y su error. `Magen_Portal_Mail::sender()` delega en ella.
 **Por qué:** muo (12-dic): «voy a crear un correo corporativo para que sea el que aparece como remitente».

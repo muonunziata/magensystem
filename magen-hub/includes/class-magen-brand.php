@@ -123,8 +123,8 @@ class Magen_Brand {
 	public static function mail_settings() {
 		$m = get_option( self::MAIL_OPT, array() );
 		return wp_parse_args( is_array( $m ) ? $m : array(), array(
-			'from_name' => '',
-			'from'      => '',
+			'from_name' => self::NAME,
+			'from'      => 'info@magenfold.com', // Corporate mailbox (muo, 12-dic); can be changed in Ajustes → Correo MAGEN.
 			'smtp'      => 0,
 			'host'      => '',
 			'port'      => 465,
@@ -204,7 +204,7 @@ class Magen_Brand {
 		wp_nonce_field( 'magen_mail_save' );
 		echo '<h2>Remitente</h2><table class="form-table">';
 		echo '<tr><th><label for="mm-name">Nombre</label></th><td><input class="regular-text" id="mm-name" name="from_name" value="' . esc_attr( $m['from_name'] ) . '" placeholder="Magen Fold"></td></tr>';
-		echo '<tr><th><label for="mm-from">Correo</label></th><td><input class="regular-text" type="email" id="mm-from" name="from" value="' . esc_attr( $m['from'] ) . '" placeholder="info@magenfold.com"><p class="description">Tu correo corporativo. Con SMTP, usa el mismo buzón o un alias suyo.</p></td></tr>';
+		echo '<tr><th><label for="mm-from">Correo</label></th><td><input class="regular-text" type="email" id="mm-from" name="from" value="' . esc_attr( $m['from'] ) . '" placeholder="info@magenfold.com"><p class="description">Tu correo corporativo (por defecto info@magenfold.com). Con SMTP, usa el mismo buzón o un alias suyo.</p></td></tr>';
 		echo '</table><h2>Enviar por SMTP (recomendado)</h2><p>Los correos salen desde tu buzón corporativo en vez del servidor web, y casi nunca caen en spam. Los datos están en el panel de correo de tu hosting (o de Google Workspace / Microsoft 365 / Zoho).</p><table class="form-table">';
 		echo '<tr><th>SMTP</th><td><label><input type="checkbox" name="smtp" value="1"' . checked( 1, (int) $m['smtp'], false ) . '> Enviar todos los correos por SMTP</label></td></tr>';
 		echo '<tr><th><label for="mm-host">Servidor</label></th><td><input class="regular-text" id="mm-host" name="host" value="' . esc_attr( $m['host'] ) . '" placeholder="mail.magenfold.com · smtp.gmail.com · smtp.office365.com"></td></tr>';
