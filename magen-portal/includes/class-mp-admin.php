@@ -136,7 +136,7 @@ class Magen_Portal_Admin {
 				<h2>Correos al cliente</h2>
 				<table class="form-table">
 					<tr><th>Nombre del remitente</th><td><input class="regular-text" type="text" name="mail_from_name" value="<?php echo esc_attr( $s['mail_from_name'] ); ?>"></td></tr>
-					<tr><th>Correo del remitente</th><td><input class="regular-text" type="email" name="mail_from" value="<?php echo esc_attr( $s['mail_from'] ); ?>"><p class="description">Vacío = <code><?php echo esc_html( Magen_Portal_Mail::sender()[1] ); ?></code>. Este remitente se usa en todos los correos del sitio (también los de contraseña). Usa uno de tu dominio, autorizado en el SPF/DKIM o en tu plugin SMTP, para que no llegue a spam.</p></td></tr>
+					<tr><th>Correo del remitente</th><td><input class="regular-text" type="email" name="mail_from" value="<?php echo esc_attr( $s['mail_from'] ); ?>"><p class="description">Vacío = <code><?php echo esc_html( Magen_Portal_Mail::sender()[1] ); ?></code>. Mejor: configúralo en <a href="<?php echo esc_url( admin_url( 'options-general.php?page=magen-mail' ) ); ?>">Ajustes → Correo MAGEN</a>, con tu correo corporativo y SMTP; allí tiene prioridad.</p></td></tr>
 					<tr><th>Texto de soporte</th><td><textarea name="support_text" rows="2" class="large-text" placeholder="¿Dudas? Escríbenos por WhatsApp al ..."><?php echo esc_textarea( $s['support_text'] ); ?></textarea></td></tr>
 				</table>
 				<?php submit_button( 'Guardar ajustes' ); ?>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Portal
  * Description: Portal de clientes de MAGEN: registro, perfil con «Mis solicitudes», carga privada del informe de laboratorio y conciliación de pagos. Se conecta con MAGEN Hub por una API firmada.
- * Version: 1.5.2
+ * Version: 1.5.3
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-portal
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_PORTAL_VERSION', '1.5.2' );
+define( 'MAGEN_PORTAL_VERSION', '1.5.3' );
 define( 'MAGEN_PORTAL_FILE', __FILE__ );
 define( 'MAGEN_PORTAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_PORTAL_URL', plugin_dir_url( __FILE__ ) );
@@ -59,6 +59,7 @@ class Magen_Portal {
 			'idle_redirect' => function () { return Magen_Portal::portal_url( array( 'mp_msg' => 'inactividad' ) ); },
 		) );
 		Magen_Brand::init( MAGEN_PORTAL_URL );
+		add_filter( 'magen_mail_sender_fallback', array( 'Magen_Portal_Mail', 'portal_sender' ) );
 		add_filter( 'cron_schedules', array( __CLASS__, 'cron_schedules' ) );
 		add_action( 'magen_portal_cleanup', array( 'Magen_Portal_Storage', 'auto_delete' ) );
 	}

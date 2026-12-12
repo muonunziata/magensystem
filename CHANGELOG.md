@@ -1,5 +1,8 @@
 # Cambios
 
+## MAGEN Portal 1.5.3 + MAGEN Hub 1.4.3 (12-dic-2026)
+- Pantalla nueva **Ajustes → Correo MAGEN**, en los dos sitios, para usar el correo corporativo de muo. Se configura el remitente (nombre y correo) y el **envío por SMTP** (servidor, puerto, cifrado SSL/TLS, usuario y contraseña). La contraseña se guarda cifrada y no se vuelve a mostrar. Al guardar se puede enviar un correo de prueba; si falla, la pantalla dice por qué (por ejemplo «Could not authenticate»). Vale para todos los correos del sitio. Tiene prioridad sobre el remitente de MAGEN Portal → Ajustes, y si se deja vacío usa el usuario del SMTP o no-reply@dominio.
+
 ## MAGEN Portal 1.5.2 + MAGEN Hub 1.4.2 (12-dic-2026)
 - Los correos salen de Magen Fold, no de WordPress (pedido de muo): remitente «Magen Fold» <no-reply@(dominio del sitio)>, por ejemplo no-reply@magenfold.com, o el que se ponga en MAGEN Portal → Ajustes. Vale para todos los correos del sitio: confirmación de registro, avisos de solicitudes, contraseñas y alertas. Antes, si el campo del remitente estaba vacío, WordPress ponía «WordPress <wordpress@…>».
 - Plantilla HTML nueva con la marca: logo Magen Fold, franja azul-verde, botón en degradado y pie con el enlace al sitio. Hecha con tablas para que se vea bien en Gmail, Outlook y el móvil.

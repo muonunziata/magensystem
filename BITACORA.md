@@ -1,5 +1,11 @@
 # Bitácora
 
+## 12-dic-2026 · Correo corporativo y SMTP (Portal 1.5.3, Hub 1.4.3)
+**Qué:** en `class-magen-brand.php`, opción `magen_mail` (remitente + SMTP, contraseña con `Magen_Security::seal`), `sender()` como fuente única (Correo MAGEN → filtro `magen_mail_sender_fallback` con los ajustes del portal → usuario SMTP → no-reply@dominio), `phpmailer_init` para el SMTP, y la página Ajustes → Correo MAGEN con correo de prueba y su error. `Magen_Portal_Mail::sender()` delega en ella.
+**Por qué:** muo (12-dic): «voy a crear un correo corporativo para que sea el que aparece como remitente».
+**Probado:** contra un SMTP falso local con AUTH LOGIN. La confirmación de registro, «Password Reset» y la prueba salen como «Magen Fold <info@magenfold.com>», autenticadas. La contraseña queda guardada como `enc1:` y no aparece en el formulario. Con una contraseña mala, la pantalla muestra «SMTP Error: Could not authenticate».
+**Archivos:** `magen-portal/includes/class-magen-brand.php`, `magen-hub/includes/class-magen-brand.php`, `magen-portal/includes/class-mp-mail.php`, `class-mp-admin.php`, `magen-portal.php`, `magen-hub.php`.
+
 ## 12-dic-2026 · Correos de Magen Fold (Portal 1.5.2, Hub 1.4.2)
 **Qué:** `Magen_Portal_Mail::sender()` (ajustes o «Magen Fold» <no-reply@dominio>), `send()` siempre con From, `wrap()` con plantilla de tablas y logo PNG (`assets/brand/magen-fold-logo-email.png`). `Magen_Brand::mail_from/mail_name` usan ese remitente para todos los wp_mail (también los de WordPress).
 **Por qué:** muo (12-dic): «el correo de confirmación que envía es de WordPress, no quiero que sea de WordPress sino de la página de magenfold.com».

@@ -78,3 +78,12 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
      - **DKIM**: actívalo en el panel de correo del hosting; él te da el registro.
      - **DMARC** (TXT en `_dmarc`): `v=DMARC1; p=none; rua=mailto:(tu correo)`.
    - Prueba enviando un correo a mail-tester.com: debería sacar 9/10 o más.
+
+### Correo corporativo como remitente (MAGEN Portal 1.5.3 + MAGEN Hub 1.4.3)
+1. Crea el buzón en tu hosting, por ejemplo info@magenfold.com, y anota sus datos SMTP. Suelen estar en el panel de correo, en «Configurar cliente de correo»: servidor (p. ej. `mail.magenfold.com`), puerto 465 con SSL o 587 con TLS, y usuario (el correo completo) con su contraseña.
+2. Reemplaza los dos plugins. En cada sitio entra en **Ajustes → Correo MAGEN**:
+   - Nombre: Magen Fold. Correo: info@magenfold.com.
+   - Marca «Enviar todos los correos por SMTP» y rellena servidor, puerto, cifrado, usuario y contraseña.
+   - Deja marcada «Enviar una prueba al guardar» y pulsa **Guardar**. Si la prueba falla, el mensaje dice qué revisar.
+3. Si usas Google Workspace o Microsoft 365, la contraseña tiene que ser una «contraseña de aplicación» (se crea en la seguridad de la cuenta).
+4. Con SMTP y el SPF/DKIM del dominio (ver arriba), los correos dejan de caer en spam. Puedes comprobarlo con mail-tester.com.

@@ -85,18 +85,14 @@ class Magen_Portal_Mail {
 			. '</td></tr></table></td></tr></table></body></html>';
 	}
 
-	/** Sender: the portal settings, otherwise "Magen Fold" <no-reply@(site domain)>. Never WordPress. */
+	/** Sender: Ajustes → Correo MAGEN, then the portal settings, then "Magen Fold" <no-reply@(site domain)>. */
 	public static function sender() {
-		$name = trim( wp_specialchars_decode( (string) Magen_Portal::setting( 'mail_from_name' ) ) );
-		if ( '' === $name || 'WordPress' === $name ) {
-			$name = 'Magen Fold';
-		}
-		$from = (string) Magen_Portal::setting( 'mail_from' );
-		if ( ! is_email( $from ) ) {
-			$host = preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-			$from = 'no-reply@' . $host;
-		}
-		return array( $name, $from );
+		return Magen_Brand::sender();
+	}
+
+	/** The portal's older sender fields, used when Correo MAGEN is empty. */
+	public static function portal_sender( $fb ) {
+		return array( (string) Magen_Portal::setting( 'mail_from_name' ), (string) Magen_Portal::setting( 'mail_from' ) );
 	}
 
 	public static function send( $to, $subject, $html ) {
