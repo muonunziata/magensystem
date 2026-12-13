@@ -1,0 +1,30 @@
+# Qué instalar (últimas versiones, 13-dic-2026)
+
+En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip → **Reemplazar el actual** si ya estaba → Activar. Sigue el orden de los números.
+
+## Sitio 1: magenfold.com (portal, administración y perfil de MAGEN Fit)
+1. `1-magen-portal-1.7.0.zip`: portal de clientes, con «Ver resultado» y la proteína 3D, en 4 idiomas.
+2. `2-magen-admin-1.0.2.zip`: administración (clientes, pagos, contabilidad, RRHH) en `/administracion/`.
+3. `3-magen-mail-1.0.0.zip`: correo con la marca y firma DKIM propia.
+4. `4-magen-fit-1.3.0.zip`: MAGEN Fit (perfil `/mi-fit/` nuevo y más simple, demos abiertas en `/mi-fit/?demo=1` y `/mi-fit/?demo=2` sin genética, audios con sonido hipnótico, 5 videos guiados por paciente y botón «MAGEN FIT» en la portada).
+5. Carpeta `videos-demo/`: NO es un plugin. Son los 10 videos narrados de las dos demos (≈100 MB). Súbelos a `wp-content/uploads/magen-fit/videos/` (crea las carpetas si no existen), por el administrador de archivos del hosting. Si no los subes, las demos muestran la versión en vivo de los mismos videos.
+6. Al terminar: Ajustes → Enlaces permanentes → Guardar (una vez).
+
+## Sitio 2: sitio escondido (analizador NGS y analizador de MAGEN Fit)
+1. `1-analizador-ngs-alpha001.zip`: el analizador NGS Alpha001.
+2. `2-datos-idiomas-alpha001.zip`: NO es un plugin. Descomprímelo y sube su contenido a `wp-content/uploads/magen-fold/data/` (por el administrador de archivos del hosting).
+3. `3-magen-hub-1.5.0.zip`: el hub que recibe los casos pagados y envía el informe y la proteína 3D al portal.
+4. `4-magen-mail-1.0.0.zip`: el mismo plugin de correo que en el sitio 1.
+5. `5-magen-fit-hub-1.6.0.zip`: el analizador de MAGEN Fit, en `/fit-hub/` del sitio escondido, con pestañas por factor, plan completo, órdenes de laboratorio y genética, lectura automática de los PDF de los estudios, opción de analizar sin estudio genético y dos pacientes demo.
+6. Ajustes → Enlaces permanentes → Guardar (una vez).
+
+## Conectar MAGEN Fit con su hub (una sola vez)
+1. En el sitio escondido abre `/fit-hub/?v=ajustes`: pon la dirección de magenfold.com y copia la **clave compartida** (se genera sola al activar).
+2. En magenfold.com: Ajustes → MAGEN Fit → pon la dirección del sitio escondido y pega la misma clave → **Probar conexión**. Debe decir «Conexión correcta con MAGEN Fit Hub 1.6.0».
+3. La conexión del hub NGS con el portal no cambia: sigue con su propia clave.
+
+## Opcional
+- `opcional/paginas-magen-fold-blanco.zip`: páginas de la web (Wakoo → Exportar / importar). Solo si quieres reimportar las páginas; el portal ya pone el botón «Portal de clientes» en la cabecera aunque no lo hagas.
+
+## Pendiente de tu lado
+- MAGEN Mail: publicar en GoDaddy el registro TXT de DKIM de cada sitio (lo da el asistente DNS del plugin) y añadir al SPF la IP del hub.
