@@ -1,5 +1,20 @@
 # Cambios
 
+## MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 (plugins nuevos) + MAGEN Portal 1.7.0 (13-dic-2026)
+- **MAGEN Fit (`magen-fit/`)**, programa de control de la obesidad, en el sitio del portal y de MAGEN Admin. Pedido de muo.
+  - Inscripción y pago desde `/mi-fit/` con los métodos del portal. Con MAGEN Admin el pago se aprueba allí y el caso pasa al hub de Fit, no al hub NGS.
+  - **Perfil del paciente con dashboard**: misiones del día (peso, agua, pasos, comidas, rutina, audio, ánimo, sueño), progreso con gráficos (peso con zona meta, pasos, constancia, medidas, laboratorio), plan del mes (nutrición con menú de 7 días, rutina de 4 semanas, medicina), **Mente** con audios guiados de PNL y relajación (voz del navegador, sin servicios externos) y **Logros** con XP, 8 niveles, rachas, 14 insignias y retos semanales.
+  - Modo suave automático cuando hay atracones o antecedente de TCA: sin metas de báscula, déficit menor.
+  - Botón **«MAGEN FIT»** en la portada (inyectado tras la primera sección) y shortcode `[magen_fit_cta]`.
+- **MAGEN Fit Hub (`magen-fit-hub/`)**, independiente del hub NGS y con la misma metodología: API HMAC, outbox con reintentos, auditoría, seguridad y marca Magen.
+  - Panel `/fit-hub/`: resumen, pacientes, ficha con **Informe FIT** (unos 110 datos, cada uno con su «por qué»), seguimiento y controles, y plan mensual.
+  - El motor propone medicina de precisión (según la genética), nutrición, rutina y programa mental. Endocrinología, nutrición, entrenamiento y psicología firman cada una su parte, y el plan se publica al perfil con las cuatro firmas.
+  - PDF: metodología, Informe FIT en blanco y lleno, plan del equipo y plan del paciente. Paciente demo MF-FIT-0001.
+  - Puede ir en el mismo sitio que el portal (se conecta solo, sin llamada HTTP) o en un sitio escondido aparte.
+- **MAGEN Portal 1.7.0**: `payment_fields()` público y `take_payment()` para otros programas; filtros `magen_portal_forward_to_hub` y `magen_portal_request_link`, y acción `magen_portal_request_kept`. Así las solicitudes de Fit no van al hub NGS.
+- **Metas, no garantías**: los textos hablan de metas de trabajo con seguimiento. Los fármacos son referencia para el médico tratante, y la PNL y la hipnosis son apoyo motivacional.
+- `herramientas/informes-modelo-fit/`: informes modelo (laboratorio, panel genético, evaluación física y psicológica) de la paciente demo, con datos ficticios.
+
 ## MAGEN Portal 1.6.0 + MAGEN Hub 1.5.0 (12-dic-2026)
 - **Página «Ver resultado» para el cliente.** Cuando su caso está listo, el cliente pulsa «Ver resultado» y llega a una página que tiene:
   - un encabezado con el código del caso y el botón **Descargar informe (PDF)**;

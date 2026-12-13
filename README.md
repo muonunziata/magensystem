@@ -5,6 +5,8 @@ Dos plugins de WordPress que separan al cliente del analizador NGS:
 | Plugin | Dónde se instala | Qué hace |
 |---|---|---|
 | **MAGEN Portal** (`magen-portal/`) | Sitio público de clientes | Registro con documentos legales, perfil con «Mis solicitudes», subida privada del informe (PDF/VCF/FASTQ) y del comprobante de pago, estados y descarga del informe final. |
+| **MAGEN Fit** (`magen-fit/`) | Sitio público (con el portal) | Programa de control de la obesidad: inscripción y pago por el portal, perfil del paciente `/mi-fit/` con dashboard, plan mensual, audios de PNL y gamificación; botón «MAGEN FIT» en la portada. |
+| **MAGEN Fit Hub** (`magen-fit-hub/`) | Mismo sitio o uno escondido | Hub independiente de MAGEN Fit: Informe FIT, plan mensual que firman endocrinología, nutrición, entrenamiento y psicología, seguimiento y PDF. |
 | **MAGEN Hub** (`magen-hub/`) | Sitio del analizador NGS | Recibe las solicitudes por una API firmada, verifica pagos (alerta de referencia repetida), abre los archivos en el analizador y envía el informe final al perfil del cliente. Panel propio en `/hub/` (acceso con el usuario de WordPress). |
 
 El cliente nunca ve el sitio del analizador: solo el portal. Los dos sitios hablan por una API REST privada firmada con HMAC-SHA256 (clave compartida, ventana de 5 minutos, cada firma vale una vez, lista de IP opcional) y cada envío que falla se reintenta solo.

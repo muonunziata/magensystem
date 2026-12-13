@@ -397,6 +397,18 @@ class Magen_Portal_Front {
 		exit;
 	}
 
+	/**
+	 * Payment block for other MAGEN plugins (MAGEN Fit): returns array( payment|null, errors ).
+	 */
+	public static function take_payment( $uid ) {
+		$keep         = self::$errors;
+		self::$errors = array();
+		$p            = self::read_payment( $uid );
+		$err          = self::$errors;
+		self::$errors = $keep;
+		return array( $p, $err );
+	}
+
 	/** Validate and store the payment block (shared by new request and resubmission). */
 	private static function read_payment( $uid ) {
 		$cfg     = Magen_Portal::remote_config();
@@ -761,7 +773,11 @@ class Magen_Portal_Front {
 							<td data-l="Estudio"><?php echo esc_html( $r['study_label'] ); ?></td>
 							<td data-l="Fecha"><?php echo esc_html( self::date( $r['created'] ) ); ?></td>
 							<td data-l="Estado"><?php echo self::badge( $r['status'] ); // phpcs:ignore ?></td>
-							<td><?php $done = 'listo' === $r['status'] && ! empty( $r['report']['path'] ); ?><a class="mp-link<?php echo $done ? ' mp-link-result' : ''; ?>" href="<?php echo esc_url( Magen_Portal::portal_url( $done ? array( 'resultado' => $r['id'] ) : array( 'solicitud' => $r['id'] ) ) ); ?>"><?php echo $done ? 'Ver resultado' : ( 'pago_rechazado' === $r['status'] ? 'Subir comprobante' : 'Ver' ); ?></a></td>
+							<td><?php
+							$done = 'listo' === $r['status'] && ! empty( $r['report']['path'] );
+							// Other MAGEN programs (MAGEN Fit) can send the client to their own page.
+							list( $href, $label, $hot ) = apply_filters( 'magen_portal_request_link', array( Magen_Portal::portal_url( $done ? array( 'resultado' => $r['id'] ) : array( 'solicitud' => $r['id'] ) ), $done ? 'Ver resultado' : ( 'pago_rechazado' === $r['status'] ? 'Subir comprobante' : 'Ver' ), $done ), $r );
+							?><a class="mp-link<?php echo $hot ? ' mp-link-result' : ''; ?>" href="<?php echo esc_url( $href ); ?>"><?php echo esc_html( $label ); ?></a></td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>
@@ -793,7 +809,7 @@ class Magen_Portal_Front {
 		return wp_date( 'd/m/Y', strtotime( $mysql_gmt . ' UTC' ) );
 	}
 
-	private static function payment_fields() {
+	public static function payment_fields() {
 		$cfg = Magen_Portal::remote_config();
 		$sel = self::post( 'pay_method' );
 		ob_start();

@@ -108,3 +108,24 @@ Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios 
 5. SPF: en la misma pantalla verás si hay que añadir la IP del servidor del hub (`ip4:…`) al registro SPF que ya tienes. No crees un segundo SPF: edita el que hay. DMARC: el tuyo (quarantine) está bien; con DKIM publicado los correos de MAGEN Mail pasan.
 6. Envía una prueba (a tu Gmail y a mail-tester.com). En Gmail, «Mostrar original» debe decir **SPF: PASS, DKIM: PASS, DMARC: PASS**, y ya no aparece «vía secureserver.net».
 7. **MAGEN Mail → Registro de envíos** muestra cada correo enviado y, si alguno falla, el error.
+
+## MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 (control de la obesidad) · requiere MAGEN Portal 1.7.0
+MAGEN Fit es un programa aparte del análisis NGS: el paciente se inscribe y paga en el portal, MAGEN Admin aprueba el pago, el caso entra en el **MAGEN Fit Hub** (independiente del hub NGS, con la misma metodología: API firmada, estados y reintentos) y el plan mensual validado aparece en su perfil `/mi-fit/`.
+
+### Opción A: todo en magenfold.com (junto al portal y a MAGEN Admin)
+1. Actualiza **MAGEN Portal** con `magen-portal.zip` (1.7.0) → Reemplazar el actual.
+2. Plugins → Subir `magen-fit.zip` → Activar. Luego sube `magen-fit-hub.zip` → Activar.
+3. No hay que copiar direcciones ni claves: en el mismo sitio se conectan solos. El panel del equipo queda en `/fit-hub/` y el perfil del paciente en `/mi-fit/`.
+4. Ajustes → Enlaces permanentes → Guardar (una vez), para que respondan las direcciones nuevas.
+
+### Opción B: el hub en otro sitio escondido (como el hub NGS)
+1. En magenfold.com: portal 1.7.0 + `magen-fit.zip`.
+2. En el otro sitio: `magen-fit-hub.zip`. En `/fit-hub/?v=ajustes` pon la dirección de magenfold.com y copia la **clave compartida** (se genera sola al activar).
+3. En magenfold.com: Ajustes → MAGEN Fit → dirección del hub y la misma clave → **Probar conexión**.
+
+### Después de instalar
+- **Equipo:** crea los usuarios con su rol: Coordinación, Endocrinología, Nutrición, Psicología y PNL, Entrenamiento. Cada especialista firma solo su parte; el plan se publica con las cuatro firmas.
+- **Precio:** Ajustes → MAGEN Fit → precio y moneda. Los métodos de pago son los del portal.
+- **Botón «MAGEN FIT» en la portada:** sale solo en la página de inicio, después de la primera sección. También puedes ponerlo donde quieras con el shortcode `[magen_fit_cta]` (y apagar el automático en Ajustes → MAGEN Fit).
+- **Paciente demo:** en `/fit-hub/?v=ajustes` → «Crear paciente demo» (equipo) y en Ajustes → MAGEN Fit → «Crear paciente demo» (perfil con usuario `demo.fit`). Sus datos son ficticios.
+- **Documentos:** `/fit-hub/?v=documentos` abre la metodología, el Informe FIT en blanco y los PDF del plan para imprimir.

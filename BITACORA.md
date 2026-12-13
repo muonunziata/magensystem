@@ -1,5 +1,22 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 + Portal 1.7.0
+**Qué:**
+- `magen-fit/`: tienda en user meta y tablas `magen_fit_checkins` y `magen_fit_outbox`; API `/magen-fit/v1/event|ping`; puente con el portal (`class-mf-bridge.php`); perfil `/mi-fit/` (`class-mf-patient.php`, `assets/fit.js`, `assets/fit.css`); CTA; ajustes y demo `demo.fit`.
+- `includes/shared/` (copia idéntica en los dos plugins, empaquetar.sh lo comprueba): Core (firma HMAC y outbox; entrega en proceso si el hub está en el mismo sitio), Schema (Informe FIT), Engine (Mifflin-St Jeor, HOMA-IR, TyG, FIB-4, CKD-EPI 2021, síndrome metabólico, Enright, Karvonen; fármacos según genética y contraindicaciones), Mind, Game, UI, Print y Demo_Data.
+- `magen-fit-hub/`: tablas de pacientes, planes, registros, auditoría y outbox; API `/magen-fit-hub/v1/ping|enroll|checkin`; consola `/fit-hub/` con el estilo de MAGEN Admin; roles por especialidad con permisos de firma.
+- Portal 1.7.0: `class-mp-front.php` (`payment_fields` público, `take_payment`, filtro del enlace) y `class-mp-api.php` (filtro `magen_portal_forward_to_hub` y acción `magen_portal_request_kept`).
+- `herramientas/informes-modelo-fit/generar.js`: 4 informes modelo ficticios de MF-FIT-0001.
+
+**Por qué:** muo (13-dic) pidió una versión **MAGEN Fit** 100 % para obesidad: un informe que diga qué pruebas se necesitan y por qué, un plan mensual (medicina de precisión, dieta, rutina física y psicológica con PNL e hipnosis) validado por un equipo, un perfil del paciente gráfico y motivador con gamificación, un plugin aparte con un hub independiente con la misma metodología, el botón «MAGEN FIT» en la portada y un usuario demo. «Garantizar resultados» quedó como metas con seguimiento; los fármacos son referencia para el médico.
+
+**Probado (~/fitenv: sitio 1 :8090 con portal + Fit, sitio 2 :8091 con Fit Hub):**
+- Ping firmado en las dos direcciones.
+- Inscripción real desde `/mi-fit/` con comprobante: la solicitud llega al hub de Fit (no al NGS).
+- En el hub: Informe FIT por formulario → plan → nota de nutrición (quita la firma) → 4 firmas → publicar. El perfil recibe el plan y la solicitud del portal pasa a «listo».
+- El mismo flujo con el hub en el mismo sitio, sin configurar nada. El sitio sigue público.
+- Capturas del perfil y del hub en escritorio y móvil, sin errores de consola. PDF con Chromium.
+
 ## 12-dic-2026 · Portal 1.6.0 + Hub 1.5.0 (resultado con informe y proteína 3D)
 **Qué:**
 - **Hub:**

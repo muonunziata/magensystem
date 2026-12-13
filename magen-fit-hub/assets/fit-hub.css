@@ -1,0 +1,123 @@
+/* MAGEN Fit Hub additions on top of the shared console look (console.css). */
+.mfh-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.mfh-block { display: block; }
+.mfh-small { font-size: 12px; margin: 8px 0 0; }
+.mfh-pad { padding: 16px 18px 0; }
+.mfh-role { color: rgba(255, 255, 255, .7) !important; }
+.mfh-red { color: var(--hc-red); font-weight: 600; }
+.mfh-down { color: var(--hc-green); }
+.mfh-warn { display: flex; gap: 8px; align-items: center; color: var(--hc-red); font-weight: 600; font-size: 13px; }
+.mfh-alert { color: var(--hc-red); }
+
+/* Forms */
+.mfh-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: end; margin-top: 10px; }
+.mfh-form-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mfh-form label, .mfh-field, .mfh-note { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--hc-navy); }
+.mfh-form input, .mfh-form select, .mfh-form textarea, .mfh-field input, .mfh-field select, .mfh-field textarea, .mfh-note textarea, .hc-empty input[type=date] {
+	height: 38px; border: 1px solid var(--hc-line); border-radius: 9px; padding: 0 10px; font: inherit; font-weight: 400; background: #fff; color: var(--hc-text); width: 100%; box-sizing: border-box;
+}
+.mfh-form textarea, .mfh-field textarea, .mfh-note textarea { height: auto; padding: 8px 10px; resize: vertical; }
+.mfh-note textarea[readonly] { background: #f7f9fc; }
+.mfh-form .hc-btn { justify-self: start; }
+.mfh-wide { grid-column: 1 / -1; }
+.mfh-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.hc-empty input[type=date] { width: auto; display: inline-block; }
+
+/* Informe FIT */
+.mfh-informe-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; background: rgba(243, 246, 250, .94); backdrop-filter: blur(6px); padding: 10px 0; margin-bottom: 8px; }
+.mfh-informe-bar > span { margin-right: auto; color: var(--hc-muted); font-size: 13px; }
+.mfh-informe-bar.is-bottom { position: static; justify-content: space-between; }
+.mfh-sec { padding: 0 !important; margin-bottom: 14px; }
+.mfh-sec > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; }
+.mfh-sec > summary::-webkit-details-marker { display: none; }
+.mfh-sec > summary h2 { margin: 0; font-size: 16px; }
+.mfh-sec > summary::after { content: '+'; font-size: 20px; color: var(--hc-blue); margin-left: 12px; }
+.mfh-sec[open] > summary::after { content: '–'; }
+.mfh-sec > summary .hc-muted { margin-left: auto; font-size: 12px; }
+.mfh-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; padding: 0 20px 20px; border-top: 1px solid var(--hc-line); padding-top: 16px; }
+.mfh-field span em { font-style: normal; font-weight: 500; color: var(--hc-muted); margin-left: 6px; font-size: 12px; }
+.mfh-field small { font-weight: 400; font-size: 11.5px; line-height: 1.35; }
+.mfh-field small b { color: var(--hc-blue); font-weight: 600; }
+
+/* Patient header */
+.mfh-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mfh-id { display: flex; gap: 14px; align-items: center; }
+.mfh-id h2 { margin: 0; font-size: 20px; }
+.mfh-id p { margin: 2px 0 0; }
+.mfh-av { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-weight: 700; font-size: 22px; color: #fff; background: linear-gradient(135deg, var(--hc-blue), var(--hc-green)); }
+.mfh-head-r { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Bars and meters */
+.mfh-bar { position: relative; display: inline-block; vertical-align: middle; width: 90px; height: 8px; border-radius: 99px; background: #e8eef5; overflow: visible; }
+.mfh-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, var(--hc-blue), var(--hc-green)); }
+.mfh-bar em { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--hc-navy); opacity: .5; }
+.mfh-meter { display: grid; grid-template-columns: 170px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; padding: 6px 0; }
+.mfh-meter .mfh-bar { width: 100%; }
+.mfh-meter b { text-align: right; }
+.mfh-meter.is-hi .mfh-bar i { background: linear-gradient(90deg, #e0a23a, var(--hc-red)); }
+
+/* Findings */
+.mfh-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mfh-findings li { border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 0 10px 10px 0; padding: 8px 12px; }
+.mfh-findings li span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--hc-muted); display: block; }
+.mfh-findings li b { display: block; font-size: 14px; }
+.mfh-findings .mfh-f-alto { border-color: var(--hc-red); }
+.mfh-findings .mfh-f-medio { border-color: var(--hc-amber); }
+.mfh-findings .mfh-f-ok { border-color: var(--hc-green); }
+.mfh-findings .mfh-f-info { border-color: var(--hc-blue); }
+
+/* Weight chart */
+.mfh-chart { width: 100%; height: auto; display: block; }
+.mfh-chart text { font-size: 10px; fill: var(--hc-muted); }
+.mfh-chart .grid { stroke: #e8eef5; }
+.mfh-chart .goal { fill: rgba(60, 162, 151, .14); }
+.mfh-chart .ln { fill: none; stroke: var(--hc-blue); stroke-width: 2.2; stroke-linejoin: round; }
+.mfh-chart .vis { fill: var(--hc-green); stroke: #fff; stroke-width: 2; }
+.mfh-legend { font-size: 12px; display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; }
+.mfh-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+.mfh-legend i.ln { background: var(--hc-blue); }
+.mfh-legend i.vis { width: 9px; height: 9px; border-radius: 50%; background: var(--hc-green); }
+.mfh-legend i.goal { height: 10px; background: rgba(60, 162, 151, .3); }
+
+/* Plan */
+.mfh-planbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mfh-planbar h2 { margin: 0; }
+.mfh-planbar p { margin: 4px 0 0; }
+.mfh-planbar-r { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mfh-planbar-r form { margin: 0; }
+.mfh-part { border-top: 4px solid var(--hc-amber); }
+.mfh-part.is-signed { border-top-color: var(--hc-green); }
+.mfh-sum ul { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+.mfh-sum li { margin-bottom: 3px; }
+.mfh-part-a { display: inline-flex; gap: 8px; flex-wrap: wrap; margin: 10px 8px 0 0; vertical-align: top; }
+.mfh-part-a form { margin: 0; }
+.mfh-sigdots { display: inline-flex; gap: 4px; }
+.mfh-sigdots i { width: 10px; height: 10px; border-radius: 50%; background: #e2e8f0; }
+.mfh-sigdots i.on { background: var(--hc-green); }
+.mfh-static li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hc-line); }
+.mfh-static li:last-child { border-bottom: 0; }
+
+.mfh-steps { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.55; }
+.mfh-steps li { margin-bottom: 6px; }
+.mfh-roles { padding-left: 18px; font-size: 13.5px; }
+
+/* Documents */
+.mfh-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.mfh-doc { display: flex; flex-direction: column; gap: 6px; color: var(--hc-text) !important; transition: transform .15s, box-shadow .15s; }
+.mfh-doc:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(11, 37, 69, .12); }
+.mfh-doc .hc-ico { width: 30px; height: 30px; color: var(--hc-green); }
+.mfh-doc b { font-size: 15px; color: var(--hc-navy); }
+.mfh-doc span { font-size: 13px; color: var(--hc-muted); }
+.mfh-doc em { font-style: normal; font-size: 12.5px; color: var(--hc-blue); font-weight: 600; margin-top: auto; }
+
+.hc-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+@media (max-width: 1100px) {
+	.mfh-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.mfh-form-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+	.mfh-fields, .mfh-form, .mfh-form-4 { grid-template-columns: 1fr; }
+	.mfh-meter { grid-template-columns: 1fr 70px 30px; }
+}
+.mfh .hc-grid2 { align-items: start; }
