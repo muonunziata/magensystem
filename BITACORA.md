@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit Hub 1.2.1 (junto al hub NGS en el sitio escondido)
+**Qué:** `magen-fit-hub.php`: método `security()`; si existe `Magen_Hub`, se llama en `plugins_loaded` con prioridad 20 para que MAGEN Hub configure primero la seguridad (registro, nombre en correos) y el Fit Hub solo sume sus capacidades de equipo.
+**Por qué:** muo (13-dic): «el fit hub va en el escondido».
+**Probado:** sitio con MAGEN Hub 1.5.0 + Fit Hub: `/hub/` y `/fit-hub/` piden acceso; `/wp/v2/users` cerrado; las rutas `magen-hub` y `magen-fit-hub` responden «firma ausente» (abiertas para el portal); ping firmado en los dos sentidos entre magenfold (MAGEN Fit) y el hub escondido: correcto; pestañas del paciente sin errores.
+
 ## 13-dic-2026 · MAGEN Fit Hub 1.2.0 (pestañas por factor y plan completo)
 **Qué:** `class-mfh-console.php`: `tab_laboratorio`, `tab_fisico`, `tab_psicologico` (análisis + plan en dos columnas con `two()`, `factor_head()`, `notes_box()`, `findings_of()`) y `tab_completo` (iframe del plan del paciente, que se ajusta a su alto y quita la barra de imprimir). La pestaña «Plan» pasa a «Aprobación». Estilos `mfh-two`, `mfh-labt`, `mfh-range`, `mfh-idx`, `mfh-kv`, `mfh-week`, `mfh-mweek` y demás en `fit-hub.css`.
 **Por qué:** muo (13-dic): «en el hub se vea cada uno de los 3 factores, lab, físico y psicológico, con el análisis y el plan, y una pestaña Plan completo con lo que se colocará en el perfil del usuario».

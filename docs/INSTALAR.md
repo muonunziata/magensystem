@@ -118,7 +118,7 @@ MAGEN Fit es un programa aparte del análisis NGS: el paciente se inscribe y pag
 3. No hay que copiar direcciones ni claves: en el mismo sitio se conectan solos. El panel del equipo queda en `/fit-hub/` y el perfil del paciente en `/mi-fit/`.
 4. Ajustes → Enlaces permanentes → Guardar (una vez), para que respondan las direcciones nuevas.
 
-### Opción B: el hub en otro sitio escondido (como el hub NGS)
+### Opción B (la elegida por muo): el Fit Hub en el sitio escondido, junto al hub NGS
 1. En magenfold.com: portal 1.7.0 + `magen-fit.zip`.
 2. En el otro sitio: `magen-fit-hub.zip`. En `/fit-hub/?v=ajustes` pon la dirección de magenfold.com y copia la **clave compartida** (se genera sola al activar).
 3. En magenfold.com: Ajustes → MAGEN Fit → dirección del hub y la misma clave → **Probar conexión**.

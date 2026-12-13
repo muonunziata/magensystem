@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Fit Hub
  * Description: Hub operativo de MAGEN Fit, independiente del hub NGS y con su misma metodología: recibe por API firmada a los pacientes cuyo pago se aprobó en MAGEN Admin, el equipo (endocrinología, nutrición, psicología y entrenamiento) carga el Informe FIT, genera el plan mensual, cada especialista valida su parte y el plan llega firmado al perfil del paciente. Incluye Informe FIT, plan y metodología en PDF, seguimiento de registros diarios y paciente demo.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-fit-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_FIT_HUB_VERSION', '1.2.0' );
+define( 'MAGEN_FIT_HUB_VERSION', '1.2.1' );
 define( 'MAGEN_FIT_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_FIT_HUB_URL', plugin_dir_url( __FILE__ ) );
 
@@ -56,6 +56,18 @@ class Magen_Fit_Hub {
 		);
 	}
 
+	/** Security and brand layer (shared files). Merges with MAGEN Hub's when both run on the hidden site. */
+	public static function security( $hidden ) {
+		Magen_Security::init( array(
+			'staff_caps' => array( 'manage_options', self::CAP, 'edit_posts' ),
+			'log'        => function ( $action, $detail ) { Magen_Fit_Hub_DB::audit( $action, 0, $detail ); },
+			'url'        => MAGEN_FIT_HUB_URL,
+			'name'       => 'MAGEN Fit Hub',
+			'hidden'     => $hidden,
+		) );
+		Magen_Brand::init( MAGEN_FIT_HUB_URL, $hidden );
+	}
+
 	public static function init() {
 		Magen_Fit_Hub_DB::maybe_upgrade();
 		if ( get_option( 'magen_fit_hub_roles' ) !== MAGEN_FIT_HUB_VERSION ) {
@@ -72,14 +84,14 @@ class Magen_Fit_Hub {
 			return $p;
 		} );
 		if ( ! class_exists( 'Magen_Portal' ) ) {
-			Magen_Security::init( array(
-				'staff_caps' => array( 'manage_options', self::CAP, 'edit_posts' ),
-				'log'        => function ( $action, $detail ) { Magen_Fit_Hub_DB::audit( $action, 0, $detail ); },
-				'url'        => MAGEN_FIT_HUB_URL,
-				'name'       => 'MAGEN Fit Hub',
-				'hidden'     => $hidden,
-			) );
-			Magen_Brand::init( MAGEN_FIT_HUB_URL, $hidden );
+			// Next to the NGS hub (same hidden site) MAGEN Hub runs the layer first; this call only adds the Fit staff.
+			if ( class_exists( 'Magen_Hub' ) ) {
+				add_action( 'plugins_loaded', function () {
+					Magen_Fit_Hub::security( true );
+				}, 20 );
+			} else {
+				self::security( $hidden );
+			}
 		}
 		add_filter( 'cron_schedules', function ( $s ) {
 			$s['magen_fit_5min'] = array( 'interval' => 300, 'display' => 'MAGEN Fit cada 5 minutos' );
