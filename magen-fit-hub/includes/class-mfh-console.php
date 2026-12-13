@@ -382,7 +382,7 @@ class Magen_Fit_Hub_Console {
 			return '<div class="hc-card"><div class="hc-empty"><h2>Paciente no encontrado</h2><p><a class="hc-btn" href="' . esc_url( self::url( array( 'v' => 'pacientes' ) ) ) . '">Volver a pacientes</a></p></div></div>';
 		}
 		$tab  = sanitize_key( self::g( 'tab', 'resumen' ) );
-		$tabs = array( 'resumen' => 'Resumen', 'estudios' => 'Estudios (' . count( (array) $pt['files'] ) . ')', 'informe' => 'Informe FIT', 'plan' => 'Plan mensual', 'seguimiento' => 'Seguimiento', 'historial' => 'Historial' );
+		$tabs = array( 'resumen' => 'Resumen', 'estudios' => 'Estudios (' . count( (array) $pt['files'] ) . ')', 'informe' => 'Informe FIT', 'laboratorio' => 'Laboratorio', 'fisico' => 'Físico', 'psicologico' => 'Psicológico', 'completo' => 'Plan completo', 'plan' => 'Aprobación', 'seguimiento' => 'Seguimiento', 'historial' => 'Historial' );
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'resumen';
 		$plan = Magen_Fit_Hub_DB::current_plan( $pt['id'] );
 		$i    = Magen_Fit_Engine::indicators( $pt['profile'] );
@@ -425,9 +425,9 @@ class Magen_Fit_Hub_Console {
 		$steps  = array(
 			array( 'estudios', 'Estudios', $r['files'] ? ( 4 - count( $r['files'] ) ) . ' de 4 subidos' : '4 de 4 subidos', ! $r['files'] ),
 			array( 'informe', 'Datos al analizador', $r['data'] ? 'Faltan ' . count( $r['data'] ) . ' datos clave' : 'Informe FIT completo', ! $r['data'] ),
-			array( 'plan', 'Plan del analizador', $plan ? 'Mes ' . (int) $plan['month'] . ' generado' : 'Sin generar', (bool) $plan ),
+			array( $plan ? 'completo' : 'plan', 'Plan del analizador', $plan ? 'Mes ' . (int) $plan['month'] . ' generado' : 'Sin generar', (bool) $plan ),
 			array( 'plan', 'Aprobación del equipo', $signed . ' de 4 especialistas', $plan && 4 === $signed ),
-			array( 'plan', 'En el perfil del paciente', $pub ? 'Publicado' : 'Pendiente', $pub ),
+			array( 'completo', 'En el perfil del paciente', $pub ? 'Publicado' : 'Pendiente', $pub ),
 		);
 		$cur = 0;
 		foreach ( $steps as $n => $st ) {
@@ -531,6 +531,231 @@ class Magen_Fit_Hub_Console {
 		}
 		$svg .= '<text x="30" y="176">' . esc_html( Magen_Fit_UI::date( array_key_first( $pts ) ) ) . '</text><text x="490" y="176" text-anchor="end">' . esc_html( Magen_Fit_UI::date( array_key_last( $pts ) ) ) . '</text></svg>';
 		return $svg . '<p class="hc-muted mfh-legend"><i class="ln"></i> Peso diario <i class="vis"></i> Control en consulta' . ( $goal ? ' <i class="goal"></i> Meta del mes' : '' ) . '</p>';
+	}
+
+	/* ---------- factor views: analysis + plan for lab, physical and psychological ---------- */
+
+	private static function li( $items ) {
+		$o = '';
+		foreach ( (array) $items as $x ) {
+			$o .= '<li>' . $x . '</li>';
+		}
+		return $o ? '<ul class="mfh-list">' . $o . '</ul>' : '';
+	}
+
+	private static function findings_of( $data, $areas ) {
+		$o = '';
+		foreach ( (array) ( $data['hallazgos'] ?? array() ) as $h ) {
+			if ( in_array( $h['area'], $areas, true ) ) {
+				$o .= '<li class="mfh-f-' . esc_attr( $h['tono'] ) . '"><span>' . esc_html( $h['area'] ) . '</span><b>' . esc_html( $h['titulo'] ) . '</b><small>' . esc_html( $h['texto'] ) . '</small></li>';
+			}
+		}
+		return $o ? '<ul class="mfh-findings">' . $o . '</ul>' : '<p class="hc-muted">Sin hallazgos en esta área.</p>';
+	}
+
+	/** Header of a factor: its study, who signs its plan, and the approval state. */
+	private static function factor_head( $pt, $plan, $title, $file_type, $secs, $intro ) {
+		$file = null;
+		foreach ( (array) $pt['files'] as $k => $f ) {
+			if ( $f['type'] === $file_type ) {
+				$file = array( $k, $f );
+			}
+		}
+		$sig = '';
+		foreach ( $secs as $sk ) {
+			$s    = Magen_Fit_Core::sections()[ $sk ];
+			$g    = $plan['signs'][ $sk ] ?? null;
+			$sig .= $g ? '<span class="hc-pill ok">' . self::icon( 'check' ) . ' ' . esc_html( $s[1] ) . ': ' . esc_html( $g['name'] ) . '</span>' : '<span class="hc-pill warn">' . esc_html( $s[1] ) . ': por aprobar</span>';
+		}
+		return '<div class="hc-card mfh-fhead"><div><h2>' . esc_html( $title ) . '</h2><p class="hc-muted">' . esc_html( $intro ) . '</p></div><div class="mfh-fhead-r">'
+			. ( $file ? '<a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( self::url( array( 'v' => 'archivo', 'id' => $pt['id'], 'f' => $file[0] ) ) ) . '">' . self::icon( 'file' ) . ' Ver estudio</a>' : '<a class="hc-btn hc-btn-sm hc-btn-ghost" href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'estudios' ) ) ) . '">Subir estudio</a>' )
+			. ( $plan ? $sig : '' ) . '</div></div>';
+	}
+
+	private static function no_plan( $pt ) {
+		return '<div class="hc-card"><div class="hc-empty-row">El analizador todavía no generó el plan. <a href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'plan' ) ) ) . '">Generarlo</a></div></div>';
+	}
+
+	private static function notes_box( $plan, $secs ) {
+		$o = '';
+		foreach ( $secs as $sk ) {
+			if ( ! empty( $plan['notes'][ $sk ] ) ) {
+				$o .= '<div class="mfh-notebox"><b>Indicación de ' . esc_html( mb_strtolower( Magen_Fit_Core::sections()[ $sk ][1] ) ) . '</b>' . nl2br( esc_html( $plan['notes'][ $sk ] ) ) . '</div>';
+			}
+		}
+		return $o;
+	}
+
+	private static function two( $ana, $plan_html ) {
+		return '<section class="mfh-two"><div class="mfh-col"><h3 class="mfh-colh"><span>1</span> Análisis</h3>' . $ana . '</div><div class="mfh-col"><h3 class="mfh-colh is-plan"><span>2</span> Plan del mes</h3>' . $plan_html . '</div></section>';
+	}
+
+	private static function tab_laboratorio( $pt, $plan, $i ) {
+		$p    = $pt['profile'];
+		$data = $plan ? $plan['data'] : ( self::readiness( $pt )['basic'] ? Magen_Fit_Engine::build( $p ) : array() );
+		$rows = '';
+		foreach ( Magen_Fit_Engine::lab_cards( $p ) as $c ) {
+			$st    = $c['estado'];
+			$pct   = max( 0, min( 100, ( $c['value'] - $c['min'] ) / max( 0.0001, $c['max'] - $c['min'] ) * 100 ) );
+			$lo    = max( 0, min( 100, ( $c['lo'] - $c['min'] ) / max( 0.0001, $c['max'] - $c['min'] ) * 100 ) );
+			$hi    = max( 0, min( 100, ( $c['hi'] - $c['min'] ) / max( 0.0001, $c['max'] - $c['min'] ) * 100 ) );
+			$rows .= '<tr><td><b>' . esc_html( $c['label'] ) . '</b><small>' . esc_html( $c['nota'] ) . '</small></td><td class="mfh-v mfh-' . esc_attr( $st ) . '">' . esc_html( Magen_Fit_UI::num( $c['value'], $c['dec'] ) ) . ' <small>' . esc_html( $c['unit'] ) . '</small></td><td><span class="mfh-range"><i class="ok" style="left:' . round( $lo ) . '%;width:' . round( $hi - $lo ) . '%"></i><em class="mfh-' . esc_attr( $st ) . '" style="left:' . round( $pct ) . '%"></em></span><small>' . esc_html( Magen_Fit_UI::num( $c['lo'], $c['dec'] ) . '–' . Magen_Fit_UI::num( $c['hi'], $c['dec'] ) ) . '</small></td></tr>';
+		}
+		$idx = '';
+		foreach ( array( 'homa' => array( 'HOMA-IR', '< 2,5', 2.5 ), 'tyg' => array( 'Índice TyG', '< 8,5', 8.5 ), 'fib4' => array( 'FIB-4 (fibrosis)', '< 1,3', 1.3 ), 'tfg' => array( 'TFG (riñón)', '> 90', null ), 'sm' => array( 'Síndrome metabólico', '< 3 de 5', 3 ) ) as $k => $x ) {
+			if ( isset( $i[ $k ] ) && ( 'sm' !== $k || $rows ) ) {
+				$bad  = null !== $x[2] ? $i[ $k ] >= $x[2] : $i[ $k ] < 90;
+				$idx .= '<div class="mfh-idx' . ( $bad ? ' is-bad' : '' ) . '"><b>' . esc_html( 'sm' === $k ? $i[ $k ] . ' de 5' : Magen_Fit_UI::num( $i[ $k ], 'tfg' === $k ? 0 : 2 ) ) . '</b><span>' . esc_html( $x[0] ) . '</span><small>' . esc_html( $x[1] ) . '</small></div>';
+			}
+		}
+		$gen = $data['medicina']['genetica'] ?? array();
+		$ana = '<div class="hc-card"><div class="hc-card-h"><h2>Resultados</h2></div>' . ( $rows ? '<div class="hc-table-wrap"><table class="hc-table mfh-labt"><tbody>' . $rows . '</tbody></table></div>' : '<div class="hc-empty-row">Carga el laboratorio en el Informe FIT.</div>' ) . '</div>'
+			. ( $idx ? '<div class="hc-card"><div class="hc-card-h"><h2>Índices que calcula el analizador</h2></div><div class="mfh-idxs">' . $idx . '</div></div>' : '' )
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Genética</h2></div>' . ( ! empty( $gen['titulo'] ) ? '<div class="mfh-gen mfh-gen-' . esc_attr( $gen['estado'] ?? '' ) . '"><b>' . esc_html( $gen['titulo'] ) . '</b><p>' . esc_html( $gen['texto'] ?? '' ) . '</p>' . ( ! empty( $gen['poligenico'] ) ? '<small>Variante de riesgo: ' . esc_html( $gen['poligenico'] ) . '</small>' : '' ) . '</div>' : '<p class="hc-muted">Sin panel genético cargado.</p>' ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Interpretación</h2></div>' . self::findings_of( $data, array( 'Metabolismo', 'Lípidos', 'Hígado', 'Riñón', 'Vitaminas', 'Inflamación', 'Hormonas', 'Corazón', 'Genética' ) ) . '</div>';
+		if ( ! $plan ) {
+			return self::factor_head( $pt, $plan, 'Laboratorio y genética', 'laboratorio', array( 'medicina', 'nutricion' ), 'Lo que dicen la sangre, la orina y el panel genético, y qué hace el plan con eso.' ) . self::two( $ana, self::no_plan( $pt ) );
+		}
+		$m   = $data['medicina'];
+		$n   = $data['nutricion'];
+		$med = '';
+		foreach ( (array) $m['opciones'] as $x ) {
+			$med .= '<div class="mfh-drug"><div><span class="hc-pill ' . ( 'Preferente' === $x['nivel'] ? 'ok' : 'mute' ) . '">' . esc_html( $x['nivel'] ) . '</span> <b>' . esc_html( $x['farmaco'] ) . '</b></div><p>' . esc_html( $x['por_que'] ) . '</p><small><b>Pauta:</b> ' . esc_html( $x['pauta'] ) . ' · <b>Cuidado:</b> ' . esc_html( $x['cuidado'] ) . '</small></div>';
+		}
+		$comp = array();
+		foreach ( (array) $m['complementos'] as $c ) {
+			$comp[] = '<b>' . esc_html( $c[0] ) . '</b>: ' . esc_html( $c[1] ) . ' <span class="hc-muted">' . esc_html( $c[2] ?? '' ) . '</span>';
+		}
+		$plan_html = '<div class="hc-card"><div class="hc-card-h"><h2>Medicina de precisión</h2><span class="hc-muted mfh-small">referencia para el médico</span></div>' . $med
+			. ( $comp ? '<h4 class="mfh-h4">Suplementos</h4>' . self::li( $comp ) : '' )
+			. ( $m['contra'] ? '<h4 class="mfh-h4">Contraindicaciones</h4>' . self::li( array_map( 'esc_html', $m['contra'] ) ) : '' )
+			. ( $m['derivaciones'] ? '<h4 class="mfh-h4">Derivaciones</h4>' . self::li( array_map( 'esc_html', $m['derivaciones'] ) ) : '' ) . self::notes_box( $plan, array( 'medicina' ) ) . '</div>';
+		$plan_html .= '<div class="hc-card"><div class="hc-card-h"><h2>Nutrición</h2><span class="hc-muted mfh-small">' . esc_html( $n['patron'] ) . '</span></div><div class="mfh-macros"><div><b>' . esc_html( number_format_i18n( $n['kcal'] ) ) . '</b><span>kcal/día</span></div><div><b>' . (int) $n['proteina_g'] . ' g</b><span>proteína</span></div><div><b>' . (int) $n['carbo_g'] . ' g</b><span>carbohidratos</span></div><div><b>' . (int) $n['grasa_g'] . ' g</b><span>grasa</span></div><div><b>' . esc_html( number_format_i18n( $n['agua_ml'] / 1000, 1 ) ) . ' L</b><span>agua</span></div></div>'
+			. self::li( array_map( 'esc_html', array_slice( $n['reglas'], 0, 6 ) ) ) . self::notes_box( $plan, array( 'nutricion' ) ) . '</div>';
+		$plan_html .= '<div class="hc-card"><div class="hc-card-h"><h2>Laboratorio de control</h2></div>' . self::li( array_map( 'esc_html', $data['seguimiento']['laboratorio'] ) ) . '</div>';
+		return self::factor_head( $pt, $plan, 'Laboratorio y genética', 'laboratorio', array( 'medicina', 'nutricion' ), 'Lo que dicen la sangre, la orina y el panel genético, y qué hace el plan con eso.' ) . self::two( $ana, $plan_html );
+	}
+
+	private static function tab_fisico( $pt, $plan, $i ) {
+		$p    = $pt['profile'];
+		$data = $plan ? $plan['data'] : ( self::readiness( $pt )['basic'] ? Magen_Fit_Engine::build( $p ) : array() );
+		$d    = function ( $k ) use ( $p ) {
+			return Magen_Fit_Schema::display( $k, $p[ $k ] ?? '' );
+		};
+		$body = array(
+			array( 'IMC', isset( $i['imc'] ) ? Magen_Fit_UI::num( $i['imc'] ) . ' · ' . $i['clase'] : '—', isset( $i['imc'] ) && $i['imc'] >= 30 ),
+			array( 'Peso', $d( 'peso' ), false ), array( 'Cintura', $d( 'cintura' ), false ),
+			array( 'Cintura/talla', isset( $i['icc_talla'] ) ? Magen_Fit_UI::num( $i['icc_talla'], 2 ) . ' (objetivo < 0,5)' : '—', isset( $i['icc_talla'] ) && $i['icc_talla'] >= 0.5 ),
+			array( 'Grasa corporal', $d( 'grasa' ), false ), array( 'Masa muscular', $d( 'musculo' ), false ), array( 'Grasa visceral', $d( 'visceral' ), false ),
+			array( 'Presión arterial', ( $p['pas'] ?? '' ) ? $p['pas'] . '/' . ( $p['pad'] ?? '' ) . ' mmHg' : '—', ( (float) ( $p['pas'] ?? 0 ) ) >= 130 ),
+		);
+		$t1 = '';
+		foreach ( $body as $b ) {
+			$t1 .= '<div class="mfh-kv' . ( $b[2] ? ' is-bad' : '' ) . '"><span>' . esc_html( $b[0] ) . '</span><b>' . esc_html( $b[1] ) . '</b></div>';
+		}
+		$e    = $data['ejercicio'] ?? array();
+		$test = array(
+			array( 'Marcha de 6 minutos', $d( 'marcha6' ), isset( $e['marcha_pct'] ) ? $e['marcha_pct'] . ' % de lo esperado (' . $e['marcha_pred'] . ' m)' : '', $e['marcha_pct'] ?? null ),
+			array( 'Levantarse de la silla 30 s', $d( 'silla30' ), 'Esperado 12–17', isset( $p['silla30'] ) && '' !== $p['silla30'] ? min( 100, $p['silla30'] / 15 * 100 ) : null ),
+			array( 'Dinamometría de mano', $d( 'dinamometria' ), ( 'M' === ( $p['sexo'] ?? '' ) ? 'Referencia ≥ 40 kg' : 'Referencia ≥ 27 kg' ), isset( $p['dinamometria'] ) && '' !== $p['dinamometria'] ? min( 100, $p['dinamometria'] / ( 'M' === ( $p['sexo'] ?? '' ) ? 40 : 27 ) * 100 ) : null ),
+			array( 'Flexibilidad', $d( 'flexibilidad' ), 'Referencia +6 a +15 cm', null ),
+			array( 'Equilibrio monopodal', $d( 'equilibrio' ), 'Referencia ≥ 30 s', isset( $p['equilibrio'] ) && '' !== $p['equilibrio'] ? min( 100, $p['equilibrio'] / 30 * 100 ) : null ),
+			array( 'Pasos al día', $d( 'pasos' ), 'Meta 8.000+', isset( $p['pasos'] ) && '' !== $p['pasos'] ? min( 100, $p['pasos'] / 8000 * 100 ) : null ),
+		);
+		$t2 = '';
+		foreach ( $test as $x ) {
+			$t2 .= '<tr><td><b>' . esc_html( $x[0] ) . '</b><small>' . esc_html( $x[2] ) . '</small></td><td class="mfh-v">' . esc_html( $x[1] ) . '</td><td>' . ( null !== $x[3] ? '<span class="mfh-bar mfh-bar-w"><i style="width:' . round( $x[3] ) . '%"></i></span>' : '' ) . '</td></tr>';
+		}
+		$ana = '<div class="hc-card"><div class="hc-card-h"><h2>Cuerpo y composición</h2></div><div class="mfh-kvs">' . $t1 . '</div></div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Pruebas funcionales</h2></div><div class="hc-table-wrap"><table class="hc-table mfh-labt"><tbody>' . $t2 . '</tbody></table></div>' . ( ! empty( $p['limitaciones'] ) ? '<div class="mfh-notebox"><b>Limitaciones</b>' . esc_html( $p['limitaciones'] ) . '</div>' : '' ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Interpretación</h2></div>' . self::findings_of( $data, array( 'Cuerpo', 'Corazón' ) ) . '</div>';
+		$head = self::factor_head( $pt, $plan, 'Evaluación física', 'fisica', array( 'ejercicio' ), 'De dónde parte el cuerpo y la rutina segura que progresa cada semana.' );
+		if ( ! $plan ) {
+			return $head . self::two( $ana, self::no_plan( $pt ) );
+		}
+		$o     = $data['objetivos'];
+		$weeks = '';
+		foreach ( $e['semanas'] as $w ) {
+			$days = '';
+			foreach ( $w['dias'] as $dd ) {
+				$days .= '<li><b>' . esc_html( mb_substr( $dd[0], 0, 3 ) ) . '</b><span class="mfh-dt mfh-dt-' . esc_attr( sanitize_title( $dd[1] ) ) . '">' . esc_html( $dd[1] ) . '</span><small>' . esc_html( $dd[2] ) . '</small></li>';
+			}
+			$weeks .= '<details class="mfh-week"' . ( 1 === (int) $w['semana'] ? ' open' : '' ) . '><summary><b>Semana ' . (int) $w['semana'] . '</b> ' . esc_html( $w['enfoque'] ) . '<span class="hc-muted"> · ' . esc_html( number_format_i18n( $w['pasos'] ) ) . ' pasos</span></summary><ul class="mfh-days">' . $days . '</ul></details>';
+		}
+		$fu = array();
+		foreach ( $e['fuerza'] as $f ) {
+			$fu[] = '<b>' . esc_html( $f[0] ) . '</b> <span class="hc-muted">' . esc_html( $f[1] ) . '</span>';
+		}
+		$plan_html = '<div class="hc-card"><div class="hc-card-h"><h2>Rutina física</h2><span class="hc-muted mfh-small">nivel ' . esc_html( $e['nivel'] ) . ( $e['bajo_impacto'] ? ', bajo impacto' : '' ) . '</span></div><div class="mfh-macros"><div><b>' . (int) $e['zona'][0] . '–' . (int) $e['zona'][1] . '</b><span>lpm (zona)</span></div><div><b>' . (int) $e['fc_max'] . '</b><span>FC máx.</span></div><div><b>' . esc_html( number_format_i18n( $o['pasos'] ) ) . '</b><span>pasos meta</span></div><div><b>' . esc_html( $e['aerobico'] ) . '</b><span>aeróbico</span></div></div>' . $weeks . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Fuerza</h2></div>' . self::li( $fu ) . '<h4 class="mfh-h4">Cuidados</h4>' . self::li( array_map( 'esc_html', $e['cuidados'] ) ) . '<p class="hc-muted mfh-small">' . esc_html( $e['pruebas'] ) . '</p>' . self::notes_box( $plan, array( 'ejercicio' ) ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Metas del mes</h2></div><div class="mfh-kvs"><div class="mfh-kv"><span>Peso</span><b>−' . esc_html( Magen_Fit_UI::num( $o['peso'][0] ) . ' a −' . Magen_Fit_UI::num( $o['peso'][1] ) ) . ' kg</b></div><div class="mfh-kv"><span>Cintura</span><b>−' . esc_html( $o['cintura'][0] . ' a −' . $o['cintura'][1] ) . ' cm</b></div><div class="mfh-kv"><span>A 3 meses</span><b>' . esc_html( Magen_Fit_UI::num( $o['meta3m'] ) ) . ' kg</b></div><div class="mfh-kv"><span>A 6 meses</span><b>' . esc_html( Magen_Fit_UI::num( $o['meta6m'] ) ) . ' kg</b></div></div><p class="hc-muted mfh-small">Metas de trabajo con seguimiento, no promesas.</p></div>';
+		return $head . self::two( $ana, $plan_html );
+	}
+
+	private static function tab_psicologico( $pt, $plan, $i ) {
+		$p    = $pt['profile'];
+		$data = $plan ? $plan['data'] : ( self::readiness( $pt )['basic'] ? Magen_Fit_Engine::build( $p ) : array() );
+		$tests = array(
+			'bes'       => array( 'BES · atracones', 46, 18, '≥ 18 moderado · ≥ 27 grave' ),
+			'phq9'      => array( 'PHQ-9 · ánimo', 27, 10, '≥ 10 moderado' ),
+			'gad7'      => array( 'GAD-7 · ansiedad', 21, 10, '≥ 10 moderada' ),
+			'tfeq_e'    => array( 'TFEQ · comer emocional', 100, 50, '≥ 50 alto' ),
+			'tfeq_d'    => array( 'TFEQ · descontrol', 100, 50, '≥ 50 alto' ),
+			'tfeq_r'    => array( 'TFEQ · restricción', 100, 60, '≥ 60 alta' ),
+			'psqi'      => array( 'PSQI · sueño', 21, 6, '> 5 mala calidad' ),
+			'stopbang'  => array( 'STOP-BANG · apnea', 8, 3, '≥ 3 riesgo' ),
+		);
+		$rows = '';
+		foreach ( $tests as $k => $x ) {
+			if ( ! isset( $p[ $k ] ) || '' === $p[ $k ] ) {
+				continue;
+			}
+			$v     = (float) $p[ $k ];
+			$rows .= '<div class="mfh-meter' . ( $v >= $x[2] ? ' is-hi' : '' ) . '"><span>' . esc_html( $x[0] ) . '<small>' . esc_html( $x[3] ) . '</small></span><span class="mfh-bar"><i style="width:' . min( 100, round( $v / $x[1] * 100 ) ) . '%"></i><em style="left:' . round( $x[2] / $x[1] * 100 ) . '%"></em></span><b>' . esc_html( Magen_Fit_UI::num( $v, 0 ) ) . '</b></div>';
+		}
+		$d   = function ( $k ) use ( $p ) {
+			return Magen_Fit_Schema::display( $k, $p[ $k ] ?? '' );
+		};
+		$fl  = Magen_Fit_Engine::flags( $p );
+		$ana = '<div class="hc-card"><div class="hc-card-h"><h2>Cuestionarios</h2>' . ( Magen_Fit_Engine::gentle( $p ) ? '<span class="hc-pill warn">Modo suave</span>' : '' ) . '</div>' . ( $rows ? $rows : '<div class="hc-empty-row">Carga los cuestionarios en el Informe FIT.</div>' )
+			. ( $fl['riesgo'] ? '<p class="mfh-warn">' . self::icon( 'alert' ) . ' PHQ-9 ítem 9 positivo: valoración psicológica antes de publicar.</p>' : '' ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Recursos y motivación</h2></div><div class="mfh-kvs"><div class="mfh-kv' . ( $fl['autoestima'] ? ' is-bad' : '' ) . '"><span>Autoestima (Rosenberg)</span><b>' . esc_html( $d( 'rosenberg' ) ) . '</b></div><div class="mfh-kv"><span>Calidad de vida (IWQOL)</span><b>' . esc_html( $d( 'iwqol' ) ) . '</b></div><div class="mfh-kv"><span>Motivación</span><b>' . esc_html( $d( 'motivacion' ) ) . '</b></div><div class="mfh-kv"><span>Etapa de cambio</span><b>' . esc_html( $d( 'etapa' ) ) . '</b></div></div>'
+			. ( ! empty( $p['objetivo'] ) ? '<div class="mfh-notebox"><b>Su porqué</b>«' . esc_html( $p['objetivo'] ) . '»</div>' : '' ) . ( ! empty( $p['psico_notas'] ) ? '<div class="mfh-notebox"><b>Entrevista</b>' . esc_html( $p['psico_notas'] ) . '</div>' : '' ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Interpretación</h2></div>' . self::findings_of( $data, array( 'Mente', 'Sueño' ) ) . '</div>';
+		$head = self::factor_head( $pt, $plan, 'Evaluación psicológica', 'psicologica', array( 'mente' ), 'Conducta alimentaria, ánimo, sueño y motivación, y el programa mental del mes.' );
+		if ( ! $plan ) {
+			return $head . self::two( $ana, self::no_plan( $pt ) );
+		}
+		$mi = $data['mente'];
+		$wk = '';
+		foreach ( $mi['semanas'] as $w ) {
+			$wk .= '<div class="mfh-mweek"><span>Semana ' . (int) $w['semana'] . '</span><b>' . esc_html( $w['titulo'] ) . '</b><p>' . esc_html( $w['objetivo'] ) . '</p><small><b>Técnica:</b> ' . esc_html( $w['tecnica'] ) . '</small><small><b>Tarea:</b> ' . esc_html( $w['tarea'] ) . '</small></div>';
+		}
+		$au = array();
+		foreach ( $mi['audios'] as $a ) {
+			$au[] = '<b>' . esc_html( $a['titulo'] ) . '</b> <span class="hc-muted">' . (int) $a['minutos'] . ' min · ' . esc_html( $a['momento'] ) . '</span>';
+		}
+		$re = array();
+		foreach ( (array) $data['retos'] as $r ) {
+			$re[] = '<b>Semana ' . (int) $r['semana'] . ': ' . esc_html( $r['titulo'] ) . '</b> <span class="hc-muted">' . esc_html( $r['texto'] ) . ' · +' . (int) $r['xp'] . ' XP</span>';
+		}
+		$plan_html = '<div class="hc-card"><div class="hc-card-h"><h2>Programa mental de 4 semanas</h2></div><p class="hc-muted mfh-small">' . esc_html( $mi['enfoque'] ) . '</p>' . $wk . ( $mi['alertas'] ? '<h4 class="mfh-h4">Alertas para el equipo</h4>' . self::li( array_map( 'esc_html', $mi['alertas'] ) ) : '' ) . self::notes_box( $plan, array( 'mente' ) ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Audios guiados (PNL y relajación)</h2></div>' . self::li( $au ) . '<h4 class="mfh-h4">Diario</h4>' . self::li( array_map( 'esc_html', $mi['diario'] ) ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Retos y afirmaciones</h2></div><h4 class="mfh-h4">Retos semanales</h4>' . self::li( $re ) . '<h4 class="mfh-h4">Afirmaciones</h4>' . self::li( array_map( function ( $x ) { return '«' . esc_html( $x ) . '»'; }, array_slice( $mi['afirmaciones'], 0, 4 ) ) ) . '</div>';
+		return $head . self::two( $ana, $plan_html );
+	}
+
+	/** Exactly what the patient will have in the profile once the specialists approve and it is published. */
+	private static function tab_completo( $pt, $plan, $i ) {
+		if ( ! $plan ) {
+			return self::no_plan( $pt );
+		}
+		$pub   = 'publicado' === $plan['status'];
+		$signs = count( array_filter( (array) $plan['signs'] ) );
+		$bar   = '<div class="hc-card mfh-planbar"><div><h2>Plan completo · mes ' . (int) $plan['month'] . '</h2><p class="hc-muted">' . ( $pub ? 'Esto es lo que el paciente tiene en su perfil desde el ' . esc_html( get_date_from_gmt( (string) $plan['published'], 'd/m/Y' ) ) . '.' : 'Esto es lo que verá el paciente en su perfil cuando los especialistas aprueben (' . $signs . ' de 4) y se publique.' ) . ' En el perfil se suma el dashboard diario: misiones, progreso, audios y logros.</p></div><div class="mfh-planbar-r">'
+			. ( $pub ? '<span class="hc-pill ok">' . self::icon( 'check' ) . ' En su perfil</span>' : '<a class="hc-btn hc-btn-sm" href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'plan' ) ) ) . '">Ir a la aprobación</a>' )
+			. '<a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => 'plan_paciente', 'id' => $pt['id'] ) ) ) . '">' . self::icon( 'print' ) . ' Abrir aparte</a></div></div>';
+		return $bar . '<div class="hc-card mfh-preview"><iframe src="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => 'plan_paciente', 'id' => $pt['id'], 'embed' => 1 ) ) ) . '" title="Plan completo del paciente" onload="try{var d=this.contentWindow.document,b=d.querySelector(\'.bar\');if(b){b.remove();}this.style.height=(d.documentElement.scrollHeight+20)+\'px\';}catch(e){}"></iframe></div>';
 	}
 
 	/* ---------- studies (source reports of each patient) ---------- */

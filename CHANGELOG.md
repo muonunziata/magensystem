@@ -1,5 +1,9 @@
 # Cambios
 
+## MAGEN Fit Hub 1.2.0 (13-dic-2026)
+- La ficha del paciente tiene una pestaña por factor, como pidió muo: **Laboratorio**, **Físico** y **Psicológico**. Cada una muestra a la izquierda el análisis (resultados con su rango, índices que calcula el analizador, genética, pruebas funcionales, cuestionarios e interpretación) y a la derecha el plan del mes de ese factor (medicina de referencia, nutrición, rutina por semana, programa mental, audios y retos), con la indicación y la firma de cada especialista.
+- Pestaña **Plan completo**: lo mismo que verá el paciente en su perfil, entero y sin salir del hub, con su estado (borrador, por aprobar o ya en su perfil). La pestaña de firmas se llama ahora **Aprobación**.
+
 ## MAGEN Fit 1.1.0 + MAGEN Fit Hub 1.1.0 (13-dic-2026)
 - **Demo abierta**: `/mi-fit/?demo=1` muestra el perfil de la paciente ficticia Valentina sin cuenta ni clave. Se puede tocar todo (registrar el día, ver los XP, escuchar audios, abrir el plan) y no se guarda nada. Hay un botón «Ver un perfil demo» en la portada de MAGEN Fit y en el bloque «MAGEN FIT». Se apaga en Ajustes → MAGEN Fit.
 - **Flujo guiado en el hub**, como lo pidió muo: 1) se suben los estudios uno por uno, 2) los datos pasan al analizador (Informe FIT), 3) el analizador genera el plan, 4) los cuatro especialistas lo aprueban, 5) el plan aparece en el perfil del paciente. El panel muestra en qué paso va cada paciente y qué falta.

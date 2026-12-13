@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit Hub 1.2.0 (pestañas por factor y plan completo)
+**Qué:** `class-mfh-console.php`: `tab_laboratorio`, `tab_fisico`, `tab_psicologico` (análisis + plan en dos columnas con `two()`, `factor_head()`, `notes_box()`, `findings_of()`) y `tab_completo` (iframe del plan del paciente, que se ajusta a su alto y quita la barra de imprimir). La pestaña «Plan» pasa a «Aprobación». Estilos `mfh-two`, `mfh-labt`, `mfh-range`, `mfh-idx`, `mfh-kv`, `mfh-week`, `mfh-mweek` y demás en `fit-hub.css`.
+**Por qué:** muo (13-dic): «en el hub se vea cada uno de los 3 factores, lab, físico y psicológico, con el análisis y el plan, y una pestaña Plan completo con lo que se colocará en el perfil del usuario».
+**Probado:** las 4 pestañas en la demo (con plan), en un paciente con plan publicado y en uno nuevo sin datos (avisa y enlaza a generar), escritorio 1440 y móvil 390, sin errores de consola ni avisos de PHP.
+
 ## 13-dic-2026 · MAGEN Fit 1.1.0 + Fit Hub 1.1.0 (demo abierta, estudios y flujo guiado)
 **Qué:**
 - `class-mf-patient.php`: `render_demo()` y `demo_rec()` construyen la demo en memoria desde Demo_Data. `ajax_demo_checkin` (también sin sesión) calcula XP, insignias y nivel sin escribir nada. Ajuste `demo_public`. En fit.js, el modo `D.demo`.
