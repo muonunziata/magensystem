@@ -128,4 +128,6 @@ MAGEN Fit es un programa aparte del análisis NGS: el paciente se inscribe y pag
 - **Precio:** Ajustes → MAGEN Fit → precio y moneda. Los métodos de pago son los del portal.
 - **Botón «MAGEN FIT» en la portada:** sale solo en la página de inicio, después de la primera sección. También puedes ponerlo donde quieras con el shortcode `[magen_fit_cta]` (y apagar el automático en Ajustes → MAGEN Fit).
 - **Paciente demo:** en `/fit-hub/?v=ajustes` → «Crear paciente demo» (equipo) y en Ajustes → MAGEN Fit → «Crear paciente demo» (perfil con usuario `demo.fit`). Sus datos son ficticios.
+- **Demo abierta:** `/mi-fit/?demo=1` enseña el perfil de la paciente ficticia a cualquiera, sin cuenta (no guarda nada). La paciente demo también está en el hub con sus 4 estudios y su plan.
+- **Flujo del equipo:** en la ficha del paciente, Estudios (subir uno por uno) → Informe FIT (pasar los datos) → Plan mensual (lo genera el analizador) → cada especialista aprueba su parte → Publicar en su perfil.
 - **Documentos:** `/fit-hub/?v=documentos` abre la metodología, el Informe FIT en blanco y los PDF del plan para imprimir.

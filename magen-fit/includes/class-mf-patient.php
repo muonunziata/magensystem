@@ -14,6 +14,8 @@ class Magen_Fit_Patient {
 	public static function init() {
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_render' ), 1 );
 		add_action( 'wp_ajax_magen_fit_checkin', array( __CLASS__, 'ajax_checkin' ) );
+		add_action( 'wp_ajax_magen_fit_demo_checkin', array( __CLASS__, 'ajax_demo_checkin' ) );
+		add_action( 'wp_ajax_nopriv_magen_fit_demo_checkin', array( __CLASS__, 'ajax_demo_checkin' ) );
 		add_filter( 'login_redirect', function ( $to, $requested ) {
 			return ( $requested && 0 === strpos( $requested, Magen_Fit::url() ) ) ? $requested : $to;
 		}, 20, 2 );
@@ -40,6 +42,10 @@ class Magen_Fit_Patient {
 		status_header( 200 );
 		nocache_headers();
 		header( 'X-Robots-Tag: noindex, nofollow' );
+		if ( isset( $_GET['demo'] ) && Magen_Fit::setting( 'demo_public' ) ) { // phpcs:ignore
+			self::render_demo();
+			exit;
+		}
 		if ( ! is_user_logged_in() ) {
 			$login = class_exists( 'Magen_Portal' ) ? Magen_Portal::portal_url( array( 'redirect_to' => Magen_Fit::url() ) ) : wp_login_url( Magen_Fit::url() );
 			self::landing( $login );
@@ -72,8 +78,8 @@ class Magen_Fit_Patient {
 
 	/* ---------- layout ---------- */
 
-	private static function page( $title, $body, $app, $uid, $rec ) {
-		$u = get_userdata( $uid );
+	private static function page( $title, $body, $app, $uid, $rec, $demo = false ) {
+		$u = $demo ? null : get_userdata( $uid );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		?>
 <!DOCTYPE html>
@@ -102,11 +108,18 @@ class Magen_Fit_Patient {
 		<a href="#logros" data-tab="logros"><?php echo Magen_Fit_UI::icon( 'trophy' ); // phpcs:ignore ?><span>Logros</span></a>
 	</nav>
 	<?php endif; ?>
+	<?php if ( $demo ) : ?>
+	<div class="mf-who mf-who-demo">
+		<span class="mf-demo-tag">Demo · datos ficticios</span>
+		<a class="mf-btn mf-btn-sm" href="<?php echo esc_url( Magen_Fit::url() ); ?>">Quiero mi plan</a>
+	</div>
+	<?php else : ?>
 	<div class="mf-who">
 		<?php if ( class_exists( 'Magen_Portal' ) ) : ?><a class="mf-ghost" href="<?php echo esc_url( Magen_Portal::portal_url() ); ?>">Portal</a><?php endif; ?>
 		<span class="mf-avatar" title="<?php echo esc_attr( $u ? $u->display_name : '' ); ?>"><?php echo esc_html( $u ? strtoupper( mb_substr( $u->first_name ?: $u->display_name, 0, 1 ) ) : '' ); ?></span>
 		<a class="mf-ghost" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" title="Salir"><?php echo Magen_Fit_UI::icon( 'logout' ); // phpcs:ignore ?></a>
 	</div>
+	<?php endif; ?>
 </header>
 <main class="mf-main"><?php echo $body; // phpcs:ignore ?></main>
 <?php if ( $app ) : ?>
@@ -142,7 +155,7 @@ class Magen_Fit_Patient {
 
 	private static function landing( $login ) {
 		$body = self::hero( 'Un plan mensual hecho para tu biología', 'Endocrinólogo, nutricionista, psicólogo y entrenador estudian tu caso y validan cada mes tu plan: medicina de precisión, alimentación, rutina física y mente.' )
-			. self::pitch() . '<div class="mf-center"><a class="mf-btn mf-btn-lg" href="' . esc_url( $login ) . '">Entrar o crear mi cuenta</a></div>';
+			. self::pitch() . '<div class="mf-center"><a class="mf-btn mf-btn-lg" href="' . esc_url( $login ) . '">Entrar o crear mi cuenta</a>' . ( Magen_Fit::setting( 'demo_public' ) ? ' <a class="mf-btn mf-btn-lg mf-btn-ghost" href="' . esc_url( Magen_Fit::url( array( 'demo' => 1 ) ) ) . '">Ver un perfil demo</a>' : '' ) . '</div>';
 		self::page( 'MAGEN Fit', $body, false, 0, array() );
 	}
 
@@ -252,6 +265,109 @@ class Magen_Fit_Patient {
 	private static function dashboard( $uid, $rec ) {
 		$d = self::data( $uid, $rec );
 		return '<div id="mf-root" class="mf-root" aria-live="polite"><noscript>Activa JavaScript para usar MAGEN Fit.</noscript></div><script id="mf-data" type="application/json">' . wp_json_encode( $d, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . '</script>';
+	}
+
+	/* ---------- open demo (no account, nothing is saved) ---------- */
+
+	const DEMO_TODAY = '2026-12-13';
+
+	/** The demo patient built in memory from the shared demo data: same profile as the demo account. */
+	private static function demo_rec() {
+		static $rec = null;
+		if ( null === $rec ) {
+			$p             = Magen_Fit_Demo_Data::profile();
+			$plan          = Magen_Fit_Engine::build( $p, Magen_Fit_Demo_Data::START );
+			$plan['notas'] = Magen_Fit_Demo_Data::notes();
+			$rec           = array(
+				'status'       => 'activo',
+				'code'         => $p['codigo'],
+				'month'        => 1,
+				'plan'         => $plan,
+				'signs'        => Magen_Fit_Demo_Data::signs(),
+				'start_weight' => (float) $p['peso'],
+				'labs'         => Magen_Fit_Engine::lab_cards( $p ),
+				'team'         => array( 'Endocrinología' => $p['endocrino'], 'Nutrición' => $p['nutricionista'], 'Psicología y PNL' => $p['psicologo'], 'Entrenamiento' => $p['entrenador'] ),
+				'visits'       => Magen_Fit_Demo_Data::visits(),
+				'message'      => $p['mensaje'],
+				'next_appt'    => $p['proxima_cita'],
+				'rows'         => Magen_Fit_Demo_Data::checkins( '2026-12-12' ),
+			);
+		}
+		return $rec;
+	}
+
+	private static function render_demo() {
+		$rec = self::demo_rec();
+		if ( isset( $_GET['imprimir'] ) ) { // phpcs:ignore
+			Magen_Fit_Print::doc( 'Plan mensual FIT ' . $rec['code'] . ' (demo)', Magen_Fit_Print::plan( $rec['plan'], $rec['plan']['notas'], $rec['signs'], 'paciente', 1 ), Magen_Fit::logo(), ! empty( $_GET['auto'] ) ); // phpcs:ignore
+			return;
+		}
+		$plan = $rec['plan'];
+		$pp   = Magen_Fit_UI::patient_plan( $plan, $plan['notas'] );
+		$pp['mente']['audios'] = $plan['mente']['audios'];
+		$d = array(
+			'ajax'         => admin_url( 'admin-ajax.php' ),
+			'nonce'        => '',
+			'demo'         => true,
+			'readonly'     => false,
+			'today'        => self::DEMO_TODAY,
+			'name'         => 'Valentina',
+			'code'         => $rec['code'],
+			'month'        => 1,
+			'plan'         => $pp,
+			'game'         => Magen_Fit_Game::state( $rec['rows'], $plan, $rec['start_weight'], self::DEMO_TODAY ),
+			'rows'         => $rec['rows'],
+			'visits'       => $rec['visits'],
+			'start_weight' => $rec['start_weight'],
+			'labs'         => $rec['labs'],
+			'team'         => $rec['team'],
+			'message'      => $rec['message'],
+			'next'         => $rec['next_appt'],
+			'print'        => Magen_Fit::url( array( 'demo' => 1, 'imprimir' => 1 ) ),
+			'stepgoal'     => Magen_Fit_Game::step_goal( $plan, self::DEMO_TODAY ),
+		);
+		$body = '<div class="mf-demo-bar">' . Magen_Fit_UI::icon( 'sparkle' ) . '<span><b>Perfil demo abierto.</b> Valentina es una paciente ficticia. Toca todo: registra tu día, escucha un audio, mira tu plan. Nada se guarda.</span></div>'
+			. '<div id="mf-root" class="mf-root" aria-live="polite"><noscript>Activa JavaScript para ver MAGEN Fit.</noscript></div><script id="mf-data" type="application/json">' . wp_json_encode( $d, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . '</script>';
+		self::page( 'Demo · MAGEN Fit', $body, true, 0, $rec, true );
+	}
+
+	/** Demo check-in: the XP, badges and level are worked out as if the day were saved, but nothing is written. */
+	public static function ajax_demo_checkin() {
+		if ( ! Magen_Fit::setting( 'demo_public' ) ) {
+			wp_send_json_error( array( 'message' => 'La demo no está abierta.' ), 403 );
+		}
+		$rec  = self::demo_rec();
+		$num  = function ( $k ) {
+			$v = isset( $_POST[ $k ] ) ? str_replace( ',', '.', sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) ) : ''; // phpcs:ignore
+			return is_numeric( $v ) ? $v + 0 : '';
+		};
+		$w    = $num( 'weight' );
+		$row  = array(
+			'day'     => self::DEMO_TODAY,
+			'weight'  => ( '' !== $w && $w > 30 && $w < 400 ) ? $w : null,
+			'water'   => min( 30, (int) $num( 'water' ) ),
+			'steps'   => min( 80000, (int) $num( 'steps' ) ),
+			'meals'   => min( 5, (int) $num( 'meals' ) ),
+			'workout' => ! empty( $_POST['workout'] ), // phpcs:ignore
+			'audio'   => ! empty( $_POST['audio'] ), // phpcs:ignore
+			'mood'    => min( 5, (int) $num( 'mood' ) ),
+			'sleep'   => min( 16, (float) $num( 'sleep' ) ),
+			'note'    => '',
+		);
+		$rows   = $rec['rows'];
+		$before = Magen_Fit_Game::state( $rows, $rec['plan'], $rec['start_weight'], self::DEMO_TODAY );
+		$rows[] = $row;
+		$after  = Magen_Fit_Game::state( $rows, $rec['plan'], $rec['start_weight'], self::DEMO_TODAY );
+		$had    = wp_list_pluck( array_filter( $before['insignias'], function ( $b ) {
+			return $b['fecha'];
+		} ), 'key' );
+		$new    = array();
+		foreach ( $after['insignias'] as $b ) {
+			if ( $b['fecha'] && ! in_array( $b['key'], $had, true ) ) {
+				$new[] = $b;
+			}
+		}
+		wp_send_json_success( array( 'game' => $after, 'rows' => $rows, 'gained' => $after['xp'] - $before['xp'], 'levelup' => $after['nivel'] > $before['nivel'], 'badges' => $new, 'demo' => true ) );
 	}
 
 	/* ---------- check-in ---------- */

@@ -36,7 +36,7 @@ class Magen_Fit_Hub_Console {
 		add_filter( 'show_admin_bar', function ( $show ) {
 			return ( current_user_can( Magen_Fit_Hub::CAP ) && ! current_user_can( 'edit_posts' ) ) ? false : $show;
 		} );
-		foreach ( array( 'patient_new', 'informe', 'followup', 'status', 'delete', 'plan_new', 'plan_regen', 'notes', 'sign', 'unsign', 'publish', 'settings', 'ping', 'demo' ) as $a ) {
+		foreach ( array( 'patient_new', 'informe', 'followup', 'status', 'delete', 'plan_new', 'plan_regen', 'notes', 'sign', 'unsign', 'publish', 'settings', 'ping', 'demo', 'upload', 'file_delete' ) as $a ) {
 			add_action( 'admin_post_mfh_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
 	}
@@ -100,6 +100,10 @@ class Magen_Fit_Hub_Console {
 		$v = sanitize_key( self::g( 'v', 'resumen' ) );
 		if ( 'imprimir' === $v ) {
 			self::print_doc();
+			exit;
+		}
+		if ( 'archivo' === $v ) {
+			self::serve_file();
 			exit;
 		}
 		$v = in_array( $v, self::VIEWS, true ) ? $v : 'resumen';
@@ -378,7 +382,7 @@ class Magen_Fit_Hub_Console {
 			return '<div class="hc-card"><div class="hc-empty"><h2>Paciente no encontrado</h2><p><a class="hc-btn" href="' . esc_url( self::url( array( 'v' => 'pacientes' ) ) ) . '">Volver a pacientes</a></p></div></div>';
 		}
 		$tab  = sanitize_key( self::g( 'tab', 'resumen' ) );
-		$tabs = array( 'resumen' => 'Resumen', 'informe' => 'Informe FIT', 'plan' => 'Plan mensual', 'seguimiento' => 'Seguimiento', 'historial' => 'Historial' );
+		$tabs = array( 'resumen' => 'Resumen', 'estudios' => 'Estudios (' . count( (array) $pt['files'] ) . ')', 'informe' => 'Informe FIT', 'plan' => 'Plan mensual', 'seguimiento' => 'Seguimiento', 'historial' => 'Historial' );
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'resumen';
 		$plan = Magen_Fit_Hub_DB::current_plan( $pt['id'] );
 		$i    = Magen_Fit_Engine::indicators( $pt['profile'] );
@@ -388,7 +392,56 @@ class Magen_Fit_Hub_Console {
 			$nav .= '<a class="' . ( $k === $tab ? 'is-on' : '' ) . '" href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => $k ) ) ) . '">' . esc_html( $l ) . '</a>';
 		}
 		$nav .= '</nav>';
-		return $head . $nav . call_user_func( array( __CLASS__, 'tab_' . $tab ), $pt, $plan, $i );
+		return $head . self::stepper( $pt, $plan, $tab ) . $nav . call_user_func( array( __CLASS__, 'tab_' . $tab ), $pt, $plan, $i );
+	}
+
+	/** What the analyzer still needs: required studies and core data of the Informe FIT. */
+	public static function readiness( $pt ) {
+		$have = wp_list_pluck( array_values( (array) $pt['files'] ), 'type' );
+		$p    = $pt['profile'];
+		$miss_files = array();
+		$miss_data  = array();
+		foreach ( array( 'laboratorio', 'genetica', 'fisica', 'psicologica' ) as $k ) {
+			$t = self::file_types()[ $k ];
+			if ( ! in_array( $k, $have, true ) ) {
+				$miss_files[] = $t[0];
+			}
+		}
+		$core = array( 'sexo' => 'sexo', 'nacimiento' => 'fecha de nacimiento', 'talla' => 'talla', 'peso' => 'peso', 'glucosa' => 'glucosa', 'hba1c' => 'HbA1c', 'tg' => 'triglicéridos', 'hdl' => 'HDL', 'alt' => 'ALT', 'gen_resultado' => 'resultado genético', 'marcha6' => 'marcha de 6 minutos', 'bes' => 'BES', 'phq9' => 'PHQ-9' );
+		foreach ( $core as $k => $l ) {
+			if ( ! isset( $p[ $k ] ) || '' === $p[ $k ] || null === $p[ $k ] ) {
+				$miss_data[] = $l;
+			}
+		}
+		$basic = isset( $p['sexo'], $p['nacimiento'], $p['talla'], $p['peso'] ) && '' !== $p['sexo'] && '' !== $p['nacimiento'] && '' !== $p['talla'] && '' !== $p['peso'];
+		return array( 'files' => $miss_files, 'data' => $miss_data, 'basic' => $basic );
+	}
+
+	/** The guided flow: studies → data into the analyzer → plan → specialists' approval → patient's profile. */
+	private static function stepper( $pt, $plan, $tab ) {
+		$r      = self::readiness( $pt );
+		$signed = $plan ? count( array_filter( (array) $plan['signs'] ) ) : 0;
+		$pub    = $plan && 'publicado' === $plan['status'];
+		$steps  = array(
+			array( 'estudios', 'Estudios', $r['files'] ? ( 4 - count( $r['files'] ) ) . ' de 4 subidos' : '4 de 4 subidos', ! $r['files'] ),
+			array( 'informe', 'Datos al analizador', $r['data'] ? 'Faltan ' . count( $r['data'] ) . ' datos clave' : 'Informe FIT completo', ! $r['data'] ),
+			array( 'plan', 'Plan del analizador', $plan ? 'Mes ' . (int) $plan['month'] . ' generado' : 'Sin generar', (bool) $plan ),
+			array( 'plan', 'Aprobación del equipo', $signed . ' de 4 especialistas', $plan && 4 === $signed ),
+			array( 'plan', 'En el perfil del paciente', $pub ? 'Publicado' : 'Pendiente', $pub ),
+		);
+		$cur = 0;
+		foreach ( $steps as $n => $st ) {
+			if ( ! $st[3] ) {
+				$cur = $n;
+				break;
+			}
+			$cur = $n + 1;
+		}
+		$o = '<ol class="mfh-flow">';
+		foreach ( $steps as $n => $st ) {
+			$o .= '<li class="' . ( $st[3] ? 'is-done' : ( $n === $cur ? 'is-cur' : '' ) ) . '"><a href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => $st[0] ) ) ) . '"><b>' . ( $st[3] ? self::icon( 'check' ) : ( $n + 1 ) ) . '</b><span>' . esc_html( $st[1] ) . '<small>' . esc_html( $st[2] ) . '</small></span></a></li>';
+		}
+		return $o . '</ol>';
 	}
 
 	private static function tab_resumen( $pt, $plan, $i ) {
@@ -480,12 +533,154 @@ class Magen_Fit_Hub_Console {
 		return $svg . '<p class="hc-muted mfh-legend"><i class="ln"></i> Peso diario <i class="vis"></i> Control en consulta' . ( $goal ? ' <i class="goal"></i> Meta del mes' : '' ) . '</p>';
 	}
 
+	/* ---------- studies (source reports of each patient) ---------- */
+
+	public static function file_types() {
+		return array(
+			'laboratorio' => array( 'Laboratorio', 'Sangre y orina: glucosa, HbA1c, insulina, lípidos, hígado, riñón, tiroides, vitaminas, inflamación.', 'laboratorio' ),
+			'genetica'    => array( 'Genética', 'Panel de obesidad monogénica (MC4R, LEPR, POMC, PCSK1, BBS…).', 'genetica' ),
+			'fisica'      => array( 'Evaluación física', 'Antropometría, bioimpedancia, marcha de 6 minutos, fuerza y movilidad.', 'antropometria' ),
+			'psicologica' => array( 'Evaluación psicológica', 'BES, PHQ-9, GAD-7, TFEQ-R18, PSQI, Rosenberg, STOP-BANG, IWQOL-Lite.', 'psicologia' ),
+			'otro'        => array( 'Otro estudio', 'Ecografía, polisomnografía, informes previos…', '' ),
+		);
+	}
+
+	private static function file_dir() {
+		$up  = wp_upload_dir();
+		$key = get_option( 'magen_fit_hub_files_key' );
+		if ( ! $key ) {
+			$key = strtolower( wp_generate_password( 20, false, false ) );
+			update_option( 'magen_fit_hub_files_key', $key );
+		}
+		$dir = trailingslashit( $up['basedir'] ) . 'magen-fit-hub-' . $key;
+		if ( ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+			file_put_contents( $dir . '/.htaccess', "Require all denied\nDeny from all\n" ); // phpcs:ignore
+			file_put_contents( $dir . '/index.php', "<?php // Silence.\n" ); // phpcs:ignore
+			file_put_contents( $dir . '/web.config', '<?xml version="1.0"?><configuration><system.webServer><authorization><deny users="*" /></authorization></system.webServer></configuration>' ); // phpcs:ignore
+		}
+		return $dir;
+	}
+
+	private static function file_path( $f ) {
+		if ( ! empty( $f['demo'] ) ) {
+			$n = sanitize_key( $f['demo'] );
+			return MAGEN_FIT_HUB_DIR . 'assets/demo/' . $n . '.pdf';
+		}
+		return self::file_dir() . '/' . preg_replace( '/[^a-z0-9]/', '', (string) $f['store'] ) . '.bin';
+	}
+
+	private static function tab_estudios( $pt, $plan, $i ) {
+		$types = self::file_types();
+		$have  = array();
+		$cards = '';
+		foreach ( (array) $pt['files'] as $k => $f ) {
+			$t       = $types[ $f['type'] ] ?? $types['otro'];
+			$have[]  = $f['type'];
+			$url     = self::url( array( 'v' => 'archivo', 'id' => $pt['id'], 'f' => $k ) );
+			$loaded  = $t[2] && self::sec_count( $t[2], $pt['profile'] ) !== '0 de ' . count( Magen_Fit_Schema::of( $t[2] ) );
+			$cards  .= '<div class="hc-card mfh-study"><div class="mfh-study-h"><span class="mfh-study-ico">' . self::icon( 'file' ) . '</span><div><b>' . esc_html( $t[0] ) . '</b><small>' . esc_html( $f['name'] ) . '</small></div>' . ( $loaded ? '<span class="hc-pill ok">' . self::icon( 'check' ) . ' En el Informe FIT</span>' : '<span class="hc-pill warn">Por cargar</span>' ) . '</div>'
+				. '<p class="hc-muted mfh-small">' . esc_html( ( $f['date'] ? Magen_Fit_UI::date( $f['date'] ) . ' · ' : '' ) . ( $f['note'] ?? '' ) ) . '</p>'
+				. ( ! empty( $f['demo'] ) && is_readable( MAGEN_FIT_HUB_DIR . 'assets/demo/' . sanitize_key( $f['demo'] ) . '.jpg' ) ? '<a href="' . esc_url( $url ) . '" target="_blank" class="mfh-study-thumb"><img src="' . esc_url( MAGEN_FIT_HUB_URL . 'assets/demo/' . sanitize_key( $f['demo'] ) . '.jpg' ) . '" alt="' . esc_attr( $t[0] ) . '" loading="lazy"></a>' : ( 'application/pdf' === ( $f['mime'] ?? '' ) ? '<iframe class="mfh-study-pdf" src="' . esc_url( $url ) . '#view=FitH&toolbar=0" title="' . esc_attr( $t[0] ) . '" loading="lazy"></iframe>' : '<img class="mfh-study-img" src="' . esc_url( $url ) . '" alt="">' ) )
+				. '<div class="mfh-part-a"><a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( $url ) . '">Abrir</a>'
+				. ( $t[2] ? '<a class="hc-btn hc-btn-sm hc-btn-ghost" href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'informe' ) ) . '#sec-' . $t[2] ) . '">Pasar al Informe FIT</a>' : '' ) . '</div>'
+				. ( empty( $f['demo'] ) ? self::form_open( 'file_delete', array( 'id' => $pt['id'], 'f' => $k ), 'Se borra este estudio del hub. ¿Continuar?' ) . '<button class="hc-link-bad mfh-small" type="submit">Borrar</button></form>' : '' )
+				. '</div>';
+		}
+		$miss = array();
+		foreach ( array( 'laboratorio', 'genetica', 'fisica', 'psicologica' ) as $k ) {
+			if ( ! in_array( $k, $have, true ) ) {
+				$miss[] = $types[ $k ][0];
+			}
+		}
+		$opts = '';
+		foreach ( $types as $k => $t ) {
+			$opts .= '<option value="' . esc_attr( $k ) . '">' . esc_html( $t[0] ) . '</option>';
+		}
+		$up  = '<div class="hc-card"><div class="hc-card-h"><h2>Subir un estudio</h2>' . ( $miss ? '<span class="hc-pill warn">Faltan: ' . esc_html( implode( ', ', $miss ) ) . '</span>' : '<span class="hc-pill ok">Evaluación completa</span>' ) . '</div>';
+		$up .= '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="mfh_upload">' . wp_nonce_field( 'mfh_upload', '_wpnonce', true, false ) . '<input type="hidden" name="_back" value="' . esc_attr( self::here() ) . '"><input type="hidden" name="id" value="' . (int) $pt['id'] . '">';
+		$up .= '<div class="mfh-form mfh-form-4"><label>Tipo<select name="type">' . $opts . '</select></label><label>Fecha del estudio<input type="date" name="date" value="' . esc_attr( gmdate( 'Y-m-d' ) ) . '"></label><label>Nota<input name="note" placeholder="Laboratorio, médico…"></label><label>Archivo (PDF o imagen, 15 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label></div><p><button class="hc-btn" type="submit">Subir estudio</button></p></form>';
+		$up .= '<p class="hc-muted mfh-small">Los archivos quedan en una carpeta privada del sitio; solo el equipo los abre desde aquí y cada apertura queda en la auditoría.</p></div>';
+		return $up . ( $cards ? '<section class="mfh-studies">' . $cards . '</section>' : '<div class="hc-card"><div class="hc-empty-row">Todavía no hay estudios. Sube el laboratorio, la genética, la evaluación física y la psicológica.</div></div>' );
+	}
+
+	private static function serve_file() {
+		$pt = Magen_Fit_Hub_DB::patient( (int) self::g( 'id' ) );
+		$k  = self::g( 'f' );
+		$f  = $pt ? ( $pt['files'][ $k ] ?? null ) : null;
+		$path = $f ? self::file_path( $f ) : '';
+		if ( ! $f || ! is_readable( $path ) ) {
+			status_header( 404 );
+			wp_die( 'Estudio no encontrado.' );
+		}
+		Magen_Fit_Hub_DB::audit( 'file_view', $pt['id'], $f['name'] );
+		header( 'Content-Type: ' . ( in_array( $f['mime'], array( 'application/pdf', 'image/jpeg', 'image/png', 'image/webp' ), true ) ? $f['mime'] : 'application/octet-stream' ) );
+		header( 'Content-Disposition: inline; filename="' . rawurlencode( $f['name'] ) . '"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Cache-Control: private, no-store' );
+		header( 'Content-Length: ' . filesize( $path ) );
+		readfile( $path ); // phpcs:ignore
+	}
+
+	public static function do_upload() {
+		self::guard( 'upload' );
+		$pt   = self::post_patient();
+		$type = sanitize_key( wp_unslash( $_POST['type'] ?? '' ) ); // phpcs:ignore
+		$type = isset( self::file_types()[ $type ] ) ? $type : 'otro';
+		$file = $_FILES['file'] ?? null; // phpcs:ignore
+		if ( ! $file || UPLOAD_ERR_OK !== (int) $file['error'] || ! is_uploaded_file( $file['tmp_name'] ) ) {
+			self::back( 'No llegó el archivo. Revisa el tamaño máximo del hosting.', false );
+		}
+		if ( $file['size'] > 15 * MB_IN_BYTES ) {
+			self::back( 'El archivo pasa de 15 MB.', false );
+		}
+		$head = (string) file_get_contents( $file['tmp_name'], false, null, 0, 12 ); // phpcs:ignore
+		$mime = 0 === strpos( $head, '%PDF' ) ? 'application/pdf' : ( 0 === strpos( $head, "\xFF\xD8\xFF" ) ? 'image/jpeg' : ( 0 === strpos( $head, "\x89PNG" ) ? 'image/png' : ( 'RIFF' === substr( $head, 0, 4 ) && 'WEBP' === substr( $head, 8, 4 ) ? 'image/webp' : '' ) ) );
+		if ( ! $mime ) {
+			self::back( 'Solo PDF o imagen (JPG, PNG, WebP).', false );
+		}
+		$store = strtolower( wp_generate_password( 32, false, false ) );
+		if ( ! move_uploaded_file( $file['tmp_name'], self::file_dir() . '/' . $store . '.bin' ) ) {
+			self::back( 'No se pudo guardar el archivo.', false );
+		}
+		$files   = (array) $pt['files'];
+		$k       = 'f' . substr( $store, 0, 10 );
+		$date    = sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) ); // phpcs:ignore
+		$files[ $k ] = array(
+			'type'  => $type,
+			'name'  => sanitize_file_name( wp_unslash( $file['name'] ) ),
+			'mime'  => $mime,
+			'store' => $store,
+			'date'  => preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : '',
+			'note'  => sanitize_text_field( wp_unslash( $_POST['note'] ?? '' ) ), // phpcs:ignore
+			'by'    => get_current_user_id(),
+			'at'    => time(),
+		);
+		Magen_Fit_Hub_DB::save_patient( array( 'files' => $files ), $pt['id'] );
+		Magen_Fit_Hub_DB::audit( 'upload', $pt['id'], self::file_types()[ $type ][0] . ' · ' . $files[ $k ]['name'] );
+		self::back( 'Estudio subido. Pasa sus valores al Informe FIT.' );
+	}
+
+	public static function do_file_delete() {
+		self::guard( 'file_delete' );
+		$pt    = self::post_patient();
+		$files = (array) $pt['files'];
+		$k     = sanitize_key( wp_unslash( $_POST['f'] ?? '' ) ); // phpcs:ignore
+		if ( isset( $files[ $k ] ) && empty( $files[ $k ]['demo'] ) ) {
+			wp_delete_file( self::file_path( $files[ $k ] ) );
+			Magen_Fit_Hub_DB::audit( 'file_delete', $pt['id'], $files[ $k ]['name'] );
+			unset( $files[ $k ] );
+			Magen_Fit_Hub_DB::save_patient( array( 'files' => $files ), $pt['id'] );
+		}
+		self::back( 'Estudio borrado.' );
+	}
+
 	private static function tab_informe( $pt, $plan, $i ) {
 		$p    = $pt['profile'];
 		$html = self::form_open( 'informe', array( 'id' => $pt['id'] ) );
 		$html .= '<div class="mfh-informe-bar"><span>' . self::filled( $p ) . ' % cargado. Cada dato explica por qué se pide (pasa el ratón o mira la nota).</span><a class="hc-btn hc-btn-ghost hc-btn-sm" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => 'informe', 'id' => $pt['id'] ) ) ) . '">' . self::icon( 'print' ) . ' Informe FIT en PDF</a><button class="hc-btn hc-btn-sm" type="submit">Guardar Informe FIT</button></div>';
 		foreach ( Magen_Fit_Schema::sections() as $sk => $s ) {
-			$html .= '<details class="hc-card mfh-sec"' . ( in_array( $sk, array( 'paciente', 'antropometria', 'laboratorio' ), true ) ? ' open' : '' ) . '><summary><h2>' . esc_html( $s[0] ) . '</h2><span class="hc-muted">' . esc_html( self::sec_count( $sk, $p ) ) . '</span></summary><div class="mfh-fields">';
+			$html .= '<details id="sec-' . esc_attr( $sk ) . '" class="hc-card mfh-sec"' . ( in_array( $sk, array( 'paciente', 'antropometria', 'laboratorio' ), true ) ? ' open' : '' ) . '><summary><h2>' . esc_html( $s[0] ) . '</h2><span class="hc-muted">' . esc_html( self::sec_count( $sk, $p ) ) . '</span></summary><div class="mfh-fields">';
 			foreach ( Magen_Fit_Schema::of( $sk ) as $k => $f ) {
 				$v     = $p[ $k ] ?? '';
 				$wide  = 'textarea' === $f[2] ? ' mfh-wide' : '';
@@ -526,9 +721,18 @@ class Magen_Fit_Hub_Console {
 	private static function tab_plan( $pt, $plan, $i ) {
 		$id = $pt['id'];
 		if ( ! $plan ) {
-			$ready = self::filled( $pt['profile'] );
-			return '<div class="hc-card"><div class="hc-empty"><h2>Todavía no hay plan</h2><p>El motor arma el plan del mes con el Informe FIT (' . $ready . ' % cargado). Después cada especialista lo revisa y firma su parte.</p>'
-				. self::form_open( 'plan_new', array( 'id' => $id ) ) . '<p><label>Inicio del plan <input type="date" name="start" value="' . esc_attr( $pt['profile']['inicio_plan'] ?? gmdate( 'Y-m-d' ) ) . '"></label> <button class="hc-btn" type="submit">' . self::icon( 'plus' ) . ' Generar plan del mes 1</button></p></form></div></div>';
+			$r    = self::readiness( $pt );
+			$warn = '';
+			if ( $r['files'] ) {
+				$warn .= '<li>Estudios por subir: ' . esc_html( implode( ', ', $r['files'] ) ) . '.</li>';
+			}
+			if ( $r['data'] ) {
+				$warn .= '<li>Datos por cargar en el Informe FIT: ' . esc_html( implode( ', ', $r['data'] ) ) . '.</li>';
+			}
+			return '<div class="hc-card"><div class="hc-empty"><h2>El analizador arma el plan del mes</h2><p>Con los estudios cargados uno por uno en el Informe FIT, el analizador aplica la metodología MAGEN Fit y propone medicina, nutrición, rutina física y programa mental. Después cada especialista lo revisa y lo aprueba, y el plan aparece en el perfil del paciente.</p>'
+				. ( $warn ? '<ul class="mfh-missing">' . $warn . '</ul>' : '<p class="mfh-ok">' . self::icon( 'check' ) . ' Están los cuatro estudios y los datos clave.</p>' )
+				. self::form_open( 'plan_new', array( 'id' => $id ) ) . '<p><label>Inicio del plan <input type="date" name="start" value="' . esc_attr( $pt['profile']['inicio_plan'] ?? gmdate( 'Y-m-d' ) ) . '"></label> <button class="hc-btn" type="submit"' . ( $r['basic'] ? '' : ' disabled title="Faltan sexo, fecha de nacimiento, talla o peso"' ) . '>' . self::icon( 'plus' ) . ' Generar plan del mes 1</button></p></form>'
+				. ( $warn && $r['basic'] ? '<p class="hc-muted mfh-small">Puedes generarlo ya: el analizador usa lo que haya y marca lo que falta; lo ideal es tener todo.</p>' : '' ) . '</div></div>';
 		}
 		$d      = $plan['data'];
 		$signs  = (array) $plan['signs'];
@@ -542,7 +746,7 @@ class Magen_Fit_Hub_Console {
 		$bar   .= '<a class="hc-btn hc-btn-ghost hc-btn-sm" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => 'plan_paciente', 'id' => $id ) ) ) . '">' . self::icon( 'print' ) . ' PDF del paciente</a>';
 		if ( ! $pub ) {
 			$bar .= self::form_open( 'plan_regen', array( 'id' => $id, 'plan' => $plan['id'] ), 'Se vuelve a calcular el plan con el Informe FIT actual y se borran las firmas. Las notas se conservan. ¿Continuar?' ) . '<button class="hc-btn hc-btn-ghost hc-btn-sm" type="submit">Recalcular</button></form>';
-			$bar .= self::form_open( 'publish', array( 'id' => $id, 'plan' => $plan['id'] ), 'El plan aparecerá en el perfil del paciente. ¿Publicar?' ) . '<button class="hc-btn hc-btn-ok hc-btn-sm" type="submit"' . ( $all ? '' : ' disabled title="Faltan firmas"' ) . '>' . self::icon( 'send' ) . ' Publicar al paciente</button></form>';
+			$bar .= self::form_open( 'publish', array( 'id' => $id, 'plan' => $plan['id'] ), 'Los cuatro especialistas aprobaron. El plan aparecerá en el perfil del paciente. ¿Publicar?' ) . '<button class="hc-btn hc-btn-ok hc-btn-sm" type="submit"' . ( $all ? '' : ' disabled title="Faltan firmas"' ) . '>' . self::icon( 'send' ) . ' Publicar en su perfil</button></form>';
 		} else {
 			$bar .= self::form_open( 'plan_new', array( 'id' => $id ) ) . '<button class="hc-btn hc-btn-sm" type="submit">' . self::icon( 'plus' ) . ' Preparar mes ' . ( (int) $plan['month'] + 1 ) . '</button></form>';
 		}
@@ -567,7 +771,7 @@ class Magen_Fit_Hub_Console {
 			if ( ! $pub && $can ) {
 				$secs .= '<div class="mfh-part-a">' . ( $sig
 					? self::form_open( 'unsign', array( 'id' => $id, 'plan' => $plan['id'], 'sec' => $k ) ) . '<button class="hc-btn hc-btn-ghost hc-btn-sm" type="submit">Retirar firma</button></form>'
-					: self::form_open( 'sign', array( 'id' => $id, 'plan' => $plan['id'], 'sec' => $k ), 'Firmas la parte de ' . $s[0] . ' como ' . wp_get_current_user()->display_name . '. ¿Confirmas que la revisaste?' ) . '<button class="hc-btn hc-btn-ok hc-btn-sm" type="submit">' . self::icon( 'pen' ) . ' Validar y firmar</button></form>' ) . '</div>';
+					: self::form_open( 'sign', array( 'id' => $id, 'plan' => $plan['id'], 'sec' => $k ), 'Firmas la parte de ' . $s[0] . ' como ' . wp_get_current_user()->display_name . '. ¿Confirmas que la revisaste?' ) . '<button class="hc-btn hc-btn-ok hc-btn-sm" type="submit">' . self::icon( 'pen' ) . ' Aprobar y firmar</button></form>' ) . '</div>';
 			} elseif ( ! $pub ) {
 				$secs .= '<p class="hc-muted mfh-small">Solo ' . esc_html( mb_strtolower( $s[1] ) ) . ' edita y firma esta parte.</p>';
 			}
@@ -678,6 +882,9 @@ class Magen_Fit_Hub_Console {
 			'followup'      => 'Control y mensaje',
 			'status'        => 'Estado cambiado',
 			'demo'          => 'Paciente demo',
+			'upload'        => 'Estudio subido',
+			'file_delete'   => 'Estudio borrado',
+			'file_view'     => 'Estudio abierto',
 		);
 		return $m[ $a ] ?? str_replace( '_', ' ', $a );
 	}
@@ -847,6 +1054,9 @@ class Magen_Fit_Hub_Console {
 		if ( $last ) {
 			$start = gmdate( 'Y-m-d', strtotime( $last['data']['end'] . ' +1 day' ) );
 		}
+		if ( ! self::readiness( $pt )['basic'] ) {
+			self::back( 'Antes carga en el Informe FIT el sexo, la fecha de nacimiento, la talla y el peso.', false, self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'informe' ) ) );
+		}
 		$prof  = $pt['profile'];
 		$month = $last ? (int) $last['month'] + 1 : 1;
 		if ( $last ) {
@@ -1009,6 +1219,11 @@ class Magen_Fit_Hub_Console {
 	public static function do_delete() {
 		self::guard( 'delete', 'manage_options' );
 		$pt = self::post_patient();
+		foreach ( (array) $pt['files'] as $f ) {
+			if ( empty( $f['demo'] ) ) {
+				wp_delete_file( self::file_path( $f ) );
+			}
+		}
 		Magen_Fit_Hub_DB::delete_patient( $pt['id'] );
 		Magen_Fit_Hub_DB::audit( 'delete', 0, $pt['code'] );
 		self::back( 'Paciente borrado del hub.', true, self::url( array( 'v' => 'pacientes' ) ) );
@@ -1046,8 +1261,19 @@ class Magen_Fit_Hub_Console {
 		if ( $old ) {
 			Magen_Fit_Hub_DB::delete_patient( $old[0]['id'] );
 		}
+		// On the same site as MAGEN Fit the hub demo is the demo account: same uid, so its check-ins arrive here.
+		$uid  = 'localdemo' . substr( md5( home_url() ), 0, 12 );
+		$user = get_user_by( 'login', 'demo.fit' );
+		if ( $user && get_user_meta( $user->ID, 'magen_fit_uid', true ) ) {
+			$uid = (string) get_user_meta( $user->ID, 'magen_fit_uid', true );
+		}
+		$files = array();
+		foreach ( array( 'laboratorio' => array( 'Laboratorio Helixora HXD-2026-1186.pdf', '2026-11-11', 'Helixora Diagnostics (ficticio)' ), 'genetica' => array( 'Panel genético Helixora HXD-2026-1187.pdf', '2026-11-24', 'MC4R patogénica, heterocigota' ), 'fisica' => array( 'Evaluación física MAGEN Fit.pdf', '2026-11-14', 'Carlos Méndez (demo)' ), 'psicologica' => array( 'Evaluación psicológica MAGEN Fit.pdf', '2026-11-13', 'Psic. Andrés Salas (demo)' ) ) as $k => $f ) {
+			$files[ 'demo' . $k ] = array( 'type' => $k, 'name' => 'MF-FIT-0001 ' . $f[0], 'mime' => 'application/pdf', 'demo' => $k, 'date' => $f[1], 'note' => $f[2], 'by' => 0, 'at' => strtotime( $f[1] ) );
+		}
 		$id = Magen_Fit_Hub_DB::save_patient( array(
-			'uid'       => 'localdemo' . substr( md5( home_url() ), 0, 12 ),
+			'uid'       => $uid,
+			'files'     => $files,
 			'code'      => $p['codigo'],
 			'name'      => $p['nombre'],
 			'email'     => 'demo.fit@magenfold.invalid',

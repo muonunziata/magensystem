@@ -1,5 +1,12 @@
 # Cambios
 
+## MAGEN Fit 1.1.0 + MAGEN Fit Hub 1.1.0 (13-dic-2026)
+- **Demo abierta**: `/mi-fit/?demo=1` muestra el perfil de la paciente ficticia Valentina sin cuenta ni clave. Se puede tocar todo (registrar el día, ver los XP, escuchar audios, abrir el plan) y no se guarda nada. Hay un botón «Ver un perfil demo» en la portada de MAGEN Fit y en el bloque «MAGEN FIT». Se apaga en Ajustes → MAGEN Fit.
+- **Flujo guiado en el hub**, como lo pidió muo: 1) se suben los estudios uno por uno, 2) los datos pasan al analizador (Informe FIT), 3) el analizador genera el plan, 4) los cuatro especialistas lo aprueban, 5) el plan aparece en el perfil del paciente. El panel muestra en qué paso va cada paciente y qué falta.
+- **Pestaña Estudios**: laboratorio, genética, evaluación física y psicológica (PDF o imagen) en una carpeta privada. Solo el equipo los abre, y cada apertura queda en la auditoría.
+- La paciente demo aparece en el hub con sus 4 estudios, el Informe FIT y el plan aprobado. Se crea sola al activar el hub. En el mismo sitio es la misma cuenta que `demo.fit`, así que sus registros llegan al hub.
+- El plan no se genera sin sexo, fecha de nacimiento, talla y peso; el resto de datos faltantes se avisan.
+
 ## MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 (plugins nuevos) + MAGEN Portal 1.7.0 (13-dic-2026)
 - **MAGEN Fit (`magen-fit/`)**, programa de control de la obesidad, en el sitio del portal y de MAGEN Admin. Pedido de muo.
   - Inscripción y pago desde `/mi-fit/` con los métodos del portal. Con MAGEN Admin el pago se aprueba allí y el caso pasa al hub de Fit, no al hub NGS.

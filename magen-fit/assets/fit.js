@@ -107,7 +107,7 @@
 		moods.forEach(function (m, k) { mh += '<button type="button" class="mf-mood' + (form.mood === k + 1 ? ' is-on' : '') + '" data-mood="' + (k + 1) + '" title="' + m + '"><i class="mf-face mf-face-' + (k + 1) + '"></i><span>' + m + '</span></button>'; });
 		h += mission('heart', '¿Cómo te sientes?', 'Tu ánimo también cuenta', '<div class="mf-moods">' + mh + '</div>', form.mood > 0);
 		h += mission('moon', 'Sueño de anoche', 'Meta: 7 horas o más', '<div class="mf-in"><input type="number" min="0" max="14" step="0.5" data-f="sleep" value="' + (form.sleep || '') + '" placeholder="0"><span>horas</span></div>', form.sleep >= 7);
-		h += '<div class="mf-save"><button type="button" class="mf-btn mf-btn-lg" id="mf-save"' + (D.readonly ? ' disabled' : '') + '>' + ic('check') + ' Guardar mi día</button><span class="mf-muted" id="mf-save-msg">' + (D.readonly ? 'Vista del equipo: solo lectura.' : 'Cada misión suma XP.') + '</span></div></div>';
+		h += '<div class="mf-save"><button type="button" class="mf-btn mf-btn-lg" id="mf-save"' + (D.readonly ? ' disabled' : '') + '>' + ic('check') + ' Guardar mi día</button><span class="mf-muted" id="mf-save-msg">' + (D.readonly ? 'Vista del equipo: solo lectura.' : (D.demo ? 'Demo: prueba a guardar y mira cómo sumas XP.' : 'Cada misión suma XP.')) + '</span></div></div>';
 
 		// Side column
 		h += '<div class="mf-col">';
@@ -326,7 +326,7 @@
 		if (D.readonly) { return; }
 		var b = document.getElementById('mf-save'); b.disabled = true;
 		var fd = new FormData();
-		fd.append('action', 'magen_fit_checkin'); fd.append('nonce', D.nonce); fd.append('day', today);
+		fd.append('action', D.demo ? 'magen_fit_demo_checkin' : 'magen_fit_checkin'); fd.append('nonce', D.nonce); fd.append('day', today);
 		['weight', 'water', 'steps', 'meals', 'mood', 'sleep'].forEach(function (k) { fd.append(k, form[k] == null ? '' : form[k]); });
 		if (form.workout) { fd.append('workout', 1); }
 		if (form.audio) { fd.append('audio', 1); }
@@ -336,7 +336,7 @@
 			var lvl = res.data.levelup, gained = res.data.gained, nb = res.data.badges;
 			G = res.data.game; D.rows = res.data.rows; indexRows(); cur = rowsBy[today] || cur; cur.updated = 1;
 			render('hoy');
-			var msg = '<b>¡Día guardado!</b> ' + (gained > 0 ? '+' + gained + ' XP' : 'Sigue así.');
+			var msg = (D.demo ? '<b>¡Así se ve un día guardado!</b> (demo, no se guarda) ' : '<b>¡Día guardado!</b> ') + (gained > 0 ? '+' + gained + ' XP' : 'Sigue así.');
 			if (nb && nb.length) { msg += '<br>' + ic('medal', 'mf-i mf-i-xs') + ' Nueva insignia: <b>' + esc(nb.map(function (x) { return x.nombre; }).join(', ')) + '</b>'; }
 			if (lvl) { msg += '<br>' + ic('crown', 'mf-i mf-i-xs') + ' ¡Subiste al nivel ' + G.nivel + ': <b>' + esc(G.nombre) + '</b>!'; }
 			toast(msg);

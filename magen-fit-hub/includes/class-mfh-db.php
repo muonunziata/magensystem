@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Fit_Hub_DB {
 
-	const VERSION = '1';
+	const VERSION = '2';
 
 	public static function t( $n ) {
 		global $wpdb;
@@ -38,6 +38,7 @@ class Magen_Fit_Hub_DB {
 			request longtext NULL,
 			profile longtext NULL,
 			visits longtext NULL,
+			files longtext NULL,
 			message text NULL,
 			next_appt varchar(10) NOT NULL DEFAULT '',
 			created datetime NOT NULL,
@@ -99,12 +100,12 @@ class Magen_Fit_Hub_DB {
 
 	public static function patient( $id ) {
 		global $wpdb;
-		return self::dec( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'patients' ) . ' WHERE id = %d', $id ) ), array( 'request', 'profile', 'visits' ) );
+		return self::dec( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'patients' ) . ' WHERE id = %d', $id ) ), array( 'request', 'profile', 'visits', 'files' ) );
 	}
 
 	public static function patient_by_uid( $uid ) {
 		global $wpdb;
-		return self::dec( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'patients' ) . ' WHERE uid = %s', $uid ) ), array( 'request', 'profile', 'visits' ) );
+		return self::dec( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'patients' ) . ' WHERE uid = %s', $uid ) ), array( 'request', 'profile', 'visits', 'files' ) );
 	}
 
 	public static function patients( $status = '', $search = '' ) {
@@ -113,7 +114,7 @@ class Magen_Fit_Hub_DB {
 		$rows = $wpdb->get_results( "SELECT * FROM $t ORDER BY updated DESC LIMIT 1000" ); // phpcs:ignore
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
-			$r = self::dec( $r, array( 'request', 'profile', 'visits' ) );
+			$r = self::dec( $r, array( 'request', 'profile', 'visits', 'files' ) );
 			if ( $status && $r['status'] !== $status ) {
 				continue;
 			}
@@ -127,7 +128,7 @@ class Magen_Fit_Hub_DB {
 
 	public static function save_patient( $data, $id = 0 ) {
 		global $wpdb;
-		foreach ( array( 'request', 'profile', 'visits' ) as $c ) {
+		foreach ( array( 'request', 'profile', 'visits', 'files' ) as $c ) {
 			if ( isset( $data[ $c ] ) && is_array( $data[ $c ] ) ) {
 				$data[ $c ] = wp_json_encode( $data[ $c ] );
 			}

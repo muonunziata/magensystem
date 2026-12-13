@@ -1,5 +1,14 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit 1.1.0 + Fit Hub 1.1.0 (demo abierta, estudios y flujo guiado)
+**Qué:**
+- `class-mf-patient.php`: `render_demo()` y `demo_rec()` construyen la demo en memoria desde Demo_Data. `ajax_demo_checkin` (también sin sesión) calcula XP, insignias y nivel sin escribir nada. Ajuste `demo_public`. En fit.js, el modo `D.demo`.
+- Hub: columna `files` (BD v2); `tab_estudios`, `do_upload` (comprueba el contenido real: PDF, JPG, PNG o WebP; 15 MB) y `serve_file` con auditoría; carpeta privada `uploads/magen-fit-hub-<clave>` con .htaccess y web.config; `readiness()` y `stepper()`. Los PDF y vistas previas de la demo van en `assets/demo/`. `create_demo` adjunta los 4 estudios y usa el uid de `demo.fit` si está en el mismo sitio. Al activar, si no hay pacientes, crea la demo.
+**Por qué:** muo (13-dic): «la cuenta demo totalmente abierta para que vea cómo se ve», «que esa cuenta demo se vea reflejada en el hub con todos los exámenes y el resultado», y el flujo: cargar los estudios uno por uno en el analizador, que este genere el plan mensual y que el plan aparezca en el perfil después de que los especialistas lo aprueben.
+**Probado:**
+- La demo abierta sin sesión: guardar el día da +10 XP y no escribe nada; el PDF de la demo responde 200.
+- Hub: los 4 estudios de la demo se ven, abren el PDF (200, application/pdf) y sin sesión redirigen al acceso. La subida de un PDF funciona. El paciente nuevo muestra el paso 1 y el botón de generar bloqueado.
+
 ## 13-dic-2026 · MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 + Portal 1.7.0
 **Qué:**
 - `magen-fit/`: tienda en user meta y tablas `magen_fit_checkins` y `magen_fit_outbox`; API `/magen-fit/v1/event|ping`; puente con el portal (`class-mf-bridge.php`); perfil `/mi-fit/` (`class-mf-patient.php`, `assets/fit.js`, `assets/fit.css`); CTA; ajustes y demo `demo.fit`.

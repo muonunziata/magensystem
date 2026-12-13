@@ -39,6 +39,7 @@ class Magen_Fit_Settings {
 			'price'       => sanitize_text_field( (string) ( $in['price'] ?? '' ) ),
 			'currency'    => sanitize_text_field( (string) ( $in['currency'] ?? 'USD' ) ),
 			'cta_on'      => empty( $in['cta_on'] ) ? 0 : 1,
+			'demo_public' => empty( $in['demo_public'] ) ? 0 : 1,
 			'cta_title'   => sanitize_text_field( (string) ( $in['cta_title'] ?? 'MAGEN FIT' ) ),
 			'cta_text'    => sanitize_textarea_field( (string) ( $in['cta_text'] ?? '' ) ),
 			'cta_button'  => sanitize_text_field( (string) ( $in['cta_button'] ?? '' ) ),
@@ -102,6 +103,9 @@ class Magen_Fit_Settings {
 		foreach ( Magen_Fit_Demo_Data::checkins( '2026-12-12' ) as $row ) {
 			Magen_Fit_Store::put_checkin( $id, $row );
 		}
+		if ( class_exists( 'Magen_Fit_Hub_Console' ) ) {
+			Magen_Fit_Hub_Console::create_demo(); // Same site: the hub demo becomes this account (same uid).
+		}
 		return $pass;
 	}
 
@@ -135,6 +139,7 @@ class Magen_Fit_Settings {
 					<tr><th>Título</th><td><input class="regular-text" type="text" name="cta_title" value="<?php echo esc_attr( $s['cta_title'] ); ?>"></td></tr>
 					<tr><th>Texto</th><td><textarea class="large-text" rows="3" name="cta_text"><?php echo esc_textarea( $s['cta_text'] ); ?></textarea></td></tr>
 					<tr><th>Botón</th><td><input class="regular-text" type="text" name="cta_button" value="<?php echo esc_attr( $s['cta_button'] ); ?>"></td></tr>
+					<tr><th>Demo abierta</th><td><label><input type="checkbox" name="demo_public" value="1" <?php checked( $s['demo_public'] ); ?>> Cualquiera puede ver el perfil demo, sin cuenta, en <a href="<?php echo esc_url( Magen_Fit::url( array( 'demo' => 1 ) ) ); ?>" target="_blank"><?php echo esc_html( Magen_Fit::url( array( 'demo' => 1 ) ) ); ?></a></label><p class="description">Datos ficticios. Se puede tocar todo, pero no se guarda nada.</p></td></tr>
 				</table>
 				<?php submit_button( 'Guardar' ); ?>
 			</form>
