@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Fit Hub
  * Description: Hub operativo de MAGEN Fit, independiente del hub NGS y con su misma metodología: recibe por API firmada a los pacientes cuyo pago se aprobó en MAGEN Admin, el equipo (endocrinología, nutrición, psicología y entrenamiento) carga el Informe FIT, genera el plan mensual, cada especialista valida su parte y el plan llega firmado al perfil del paciente. Incluye Informe FIT, plan y metodología en PDF, seguimiento de registros diarios y paciente demo.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-fit-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_FIT_HUB_VERSION', '1.4.0' );
+define( 'MAGEN_FIT_HUB_VERSION', '1.5.0' );
 define( 'MAGEN_FIT_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_FIT_HUB_URL', plugin_dir_url( __FILE__ ) );
 
@@ -126,16 +126,19 @@ class Magen_Fit_Hub {
 	}
 
 	/**
-	 * The demo patient (fictitious, with her four studies and a published plan) is there from the start. Runs once:
+	 * The demo patients (fictitious: one with four studies, one without genetics, both with a published plan) are there from the start. Runs once:
 	 * on activation and also on the first load after an update, because replacing an active plugin skips activation.
 	 */
 	public static function seed_demo() {
-		if ( get_option( 'magen_fit_hub_demo_seeded' ) ) {
+		// '2' = both demos seeded (1.5.0 adds MF-FIT-0002, without genetic study, to sites seeded before).
+		if ( '2' === get_option( 'magen_fit_hub_demo_seeded' ) ) {
 			return;
 		}
-		update_option( 'magen_fit_hub_demo_seeded', MAGEN_FIT_HUB_VERSION, false );
-		if ( ! Magen_Fit_Hub_DB::patients( '', Magen_Fit_Demo_Data::CODE ) ) {
-			Magen_Fit_Hub_Console::create_demo();
+		update_option( 'magen_fit_hub_demo_seeded', '2', false );
+		foreach ( array( 1, 2 ) as $n ) {
+			if ( ! Magen_Fit_Hub_DB::patients( '', Magen_Fit_Demo_Data::code( $n ) ) ) {
+				Magen_Fit_Hub_Console::create_demo( $n );
+			}
 		}
 	}
 

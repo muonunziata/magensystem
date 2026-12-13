@@ -36,7 +36,7 @@ class Magen_Fit_Hub_Console {
 		add_filter( 'show_admin_bar', function ( $show ) {
 			return ( current_user_can( Magen_Fit_Hub::CAP ) && ! current_user_can( 'edit_posts' ) ) ? false : $show;
 		} );
-		foreach ( array( 'patient_new', 'informe', 'followup', 'status', 'delete', 'plan_new', 'plan_regen', 'notes', 'sign', 'unsign', 'publish', 'settings', 'ping', 'demo', 'upload', 'file_delete', 'autofill' ) as $a ) {
+		foreach ( array( 'patient_new', 'informe', 'followup', 'status', 'delete', 'plan_new', 'plan_regen', 'notes', 'sign', 'unsign', 'publish', 'settings', 'ping', 'demo', 'upload', 'file_delete', 'autofill', 'nogen' ) as $a ) {
 			add_action( 'admin_post_mfh_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
 		add_action( 'wp_ajax_mfh_read', array( __CLASS__, 'ajax_read' ) );
@@ -201,6 +201,7 @@ class Magen_Fit_Hub_Console {
 			'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
 			'menu'   => '<path d="M3 6h18M3 12h18M3 18h18"/>',
 			'check'  => '<path d="M20 6 9 17l-5-5"/>',
+			'dna'    => '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M17 21c0-2-1-3.5-2.5-4.5M9 6h6M9 18h6M8 10.5h8"/>',
 			'alert'  => '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
 			'clock'  => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 			'heart'  => '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -406,20 +407,30 @@ class Magen_Fit_Hub_Console {
 		$p    = $pt['profile'];
 		$miss_files = array();
 		$miss_data  = array();
-		foreach ( array( 'laboratorio', 'genetica', 'fisica', 'psicologica' ) as $k ) {
+		$nogen      = self::no_genetics( $p );
+		$need       = $nogen ? array( 'laboratorio', 'fisica', 'psicologica' ) : array( 'laboratorio', 'genetica', 'fisica', 'psicologica' );
+		foreach ( $need as $k ) {
 			$t = self::file_types()[ $k ];
 			if ( ! in_array( $k, $have, true ) ) {
 				$miss_files[] = $t[0];
 			}
 		}
 		$core = array( 'sexo' => 'sexo', 'nacimiento' => 'fecha de nacimiento', 'talla' => 'talla', 'peso' => 'peso', 'glucosa' => 'glucosa', 'hba1c' => 'HbA1c', 'tg' => 'triglicéridos', 'hdl' => 'HDL', 'alt' => 'ALT', 'gen_resultado' => 'resultado genético', 'marcha6' => 'marcha de 6 minutos', 'bes' => 'BES', 'phq9' => 'PHQ-9' );
+		if ( $nogen ) {
+			unset( $core['gen_resultado'] );
+		}
 		foreach ( $core as $k => $l ) {
 			if ( ! isset( $p[ $k ] ) || '' === $p[ $k ] || null === $p[ $k ] ) {
 				$miss_data[] = $l;
 			}
 		}
 		$basic = isset( $p['sexo'], $p['nacimiento'], $p['talla'], $p['peso'] ) && '' !== $p['sexo'] && '' !== $p['nacimiento'] && '' !== $p['talla'] && '' !== $p['peso'];
-		return array( 'files' => $miss_files, 'data' => $miss_data, 'basic' => $basic );
+		return array( 'files' => $miss_files, 'data' => $miss_data, 'basic' => $basic, 'need' => count( $need ), 'nogen' => $nogen );
+	}
+
+	/** The analysis can run without a genetic study: the team marks it on the Estudios tab (gen_panel = no). */
+	public static function no_genetics( $p ) {
+		return 'no' === ( $p['gen_panel'] ?? '' );
 	}
 
 	/** The guided flow: studies → data into the analyzer → plan → specialists' approval → patient's profile. */
@@ -428,7 +439,7 @@ class Magen_Fit_Hub_Console {
 		$signed = $plan ? count( array_filter( (array) $plan['signs'] ) ) : 0;
 		$pub    = $plan && 'publicado' === $plan['status'];
 		$steps  = array(
-			array( 'estudios', 'Estudios', $r['files'] ? ( 4 - count( $r['files'] ) ) . ' de 4 subidos' : '4 de 4 subidos', ! $r['files'] ),
+			array( 'estudios', 'Estudios', ( $r['need'] - count( $r['files'] ) ) . ' de ' . $r['need'] . ' subidos' . ( $r['nogen'] ? ' · sin genética' : '' ), ! $r['files'] ),
 			array( 'informe', 'Datos al analizador', $r['data'] ? 'Faltan ' . count( $r['data'] ) . ' datos clave' : 'Informe FIT completo', ! $r['data'] ),
 			array( $plan ? 'completo' : 'plan', 'Plan del analizador', $plan ? 'Mes ' . (int) $plan['month'] . ' generado' : 'Sin generar', (bool) $plan ),
 			array( 'plan', 'Aprobación del equipo', $signed . ' de 4 especialistas', $plan && 4 === $signed ),
@@ -619,7 +630,7 @@ class Magen_Fit_Hub_Console {
 			. '<div class="hc-card"><div class="hc-card-h"><h2>Genética</h2></div>' . ( ! empty( $gen['titulo'] ) ? '<div class="mfh-gen mfh-gen-' . esc_attr( $gen['estado'] ?? '' ) . '"><b>' . esc_html( $gen['titulo'] ) . '</b><p>' . esc_html( $gen['texto'] ?? '' ) . '</p>' . ( ! empty( $gen['poligenico'] ) ? '<small>Variante de riesgo: ' . esc_html( $gen['poligenico'] ) . '</small>' : '' ) . '</div>' : '<p class="hc-muted">Sin panel genético cargado.</p>' ) . '</div>'
 			. '<div class="hc-card"><div class="hc-card-h"><h2>Interpretación</h2></div>' . self::findings_of( $data, array( 'Metabolismo', 'Lípidos', 'Hígado', 'Riñón', 'Vitaminas', 'Inflamación', 'Hormonas', 'Corazón', 'Genética' ) ) . '</div>';
 		if ( ! $plan ) {
-			return self::factor_head( $pt, $plan, 'Laboratorio y genética', 'laboratorio', array( 'medicina', 'nutricion' ), 'Lo que dicen la sangre, la orina y el panel genético, y qué hace el plan con eso.' ) . self::two( $ana, self::no_plan( $pt ) );
+			return self::factor_head( $pt, $plan, 'Laboratorio y genética', 'laboratorio', array( 'medicina', 'nutricion' ), ( self::no_genetics( $p ) ? 'Lo que dicen la sangre y la orina (análisis sin estudio genético), y qué hace el plan con eso.' : 'Lo que dicen la sangre, la orina y el panel genético, y qué hace el plan con eso.' ) ) . self::two( $ana, self::no_plan( $pt ) );
 		}
 		$m   = $data['medicina'];
 		$n   = $data['nutricion'];
@@ -638,7 +649,7 @@ class Magen_Fit_Hub_Console {
 		$plan_html .= '<div class="hc-card"><div class="hc-card-h"><h2>Nutrición</h2><span class="hc-muted mfh-small">' . esc_html( $n['patron'] ) . '</span></div><div class="mfh-macros"><div><b>' . esc_html( number_format_i18n( $n['kcal'] ) ) . '</b><span>kcal/día</span></div><div><b>' . (int) $n['proteina_g'] . ' g</b><span>proteína</span></div><div><b>' . (int) $n['carbo_g'] . ' g</b><span>carbohidratos</span></div><div><b>' . (int) $n['grasa_g'] . ' g</b><span>grasa</span></div><div><b>' . esc_html( number_format_i18n( $n['agua_ml'] / 1000, 1 ) ) . ' L</b><span>agua</span></div></div>'
 			. self::li( array_map( 'esc_html', array_slice( $n['reglas'], 0, 6 ) ) ) . self::notes_box( $plan, array( 'nutricion' ) ) . '</div>';
 		$plan_html .= '<div class="hc-card"><div class="hc-card-h"><h2>Laboratorio de control</h2></div>' . self::li( array_map( 'esc_html', $data['seguimiento']['laboratorio'] ) ) . '</div>';
-		return self::factor_head( $pt, $plan, 'Laboratorio y genética', 'laboratorio', array( 'medicina', 'nutricion' ), 'Lo que dicen la sangre, la orina y el panel genético, y qué hace el plan con eso.' ) . self::two( $ana, $plan_html );
+		return self::factor_head( $pt, $plan, 'Laboratorio y genética', 'laboratorio', array( 'medicina', 'nutricion' ), ( self::no_genetics( $p ) ? 'Lo que dicen la sangre y la orina (análisis sin estudio genético), y qué hace el plan con eso.' : 'Lo que dicen la sangre, la orina y el panel genético, y qué hace el plan con eso.' ) ) . self::two( $ana, $plan_html );
 	}
 
 	private static function tab_fisico( $pt, $plan, $i ) {
@@ -817,8 +828,9 @@ class Magen_Fit_Hub_Console {
 				. ( empty( $f['demo'] ) ? self::form_open( 'file_delete', array( 'id' => $pt['id'], 'f' => $k ), 'Se borra este estudio del hub. ¿Continuar?' ) . '<button class="hc-link-bad mfh-small" type="submit">Borrar</button></form>' : '' )
 				. '</div>';
 		}
-		$miss = array();
-		foreach ( array( 'laboratorio', 'genetica', 'fisica', 'psicologica' ) as $k ) {
+		$miss  = array();
+		$nogen = self::no_genetics( $pt['profile'] );
+		foreach ( $nogen ? array( 'laboratorio', 'fisica', 'psicologica' ) : array( 'laboratorio', 'genetica', 'fisica', 'psicologica' ) as $k ) {
 			if ( ! in_array( $k, $have, true ) ) {
 				$miss[] = $types[ $k ][0];
 			}
@@ -829,9 +841,16 @@ class Magen_Fit_Hub_Console {
 		}
 		$ord = '';
 		foreach ( array( 'orden_lab_envio' => 'Orden de laboratorio', 'orden_gen_envio' => 'Orden genética', 'orden_lab' => 'Laboratorio explicada', 'orden_gen' => 'Genética explicada' ) as $dk => $dl ) {
+			if ( $nogen && false !== strpos( $dk, 'gen' ) ) {
+				continue;
+			}
 			$ord .= '<a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $dk, 'id' => $pt['id'] ) ) ) . '">' . self::icon( 'file' ) . ' ' . esc_html( $dl ) . '</a>';
 		}
-		$up  = '<div class="hc-card mfh-orders"><div><b>Órdenes para el paciente</b><p class="hc-muted mfh-small">Las dos primeras son las que se envían al laboratorio; las «explicadas» llevan para qué sirve cada prueba. Salen con sus datos y el médico las firma.</p></div><div class="mfh-orders-b">' . $ord . '</div></div>';
+		$gen  = '<div class="hc-card mfh-nogen' . ( $nogen ? ' is-off' : '' ) . '"><div><b>' . self::icon( 'dna' ) . ' Estudio genético: ' . ( $nogen ? 'sin estudio' : 'incluido' ) . '</b><p class="hc-muted mfh-small">' . ( $nogen
+			? 'El analizador arma el plan con el laboratorio y las evaluaciones física y psicológica. Si más adelante llega un panel genético, se vuelve a incluir y se regenera el plan.'
+			: 'Es opcional. Si el paciente no tiene panel genético (por ejemplo, obesidad de inicio adulto sin hiperfagia ni rasgos de síndrome), el análisis se hace igual sin él.' ) . '</p></div>'
+			. self::form_open( 'nogen', array( 'id' => $pt['id'], 'nogen' => $nogen ? '0' : '1' ) ) . '<button class="hc-btn hc-btn-sm' . ( $nogen ? '' : ' hc-btn-ghost' ) . '" type="submit">' . ( $nogen ? 'Incluir estudio genético' : 'Analizar sin estudio genético' ) . '</button></form></div>';
+		$up  = $gen . '<div class="hc-card mfh-orders"><div><b>Órdenes para el paciente</b><p class="hc-muted mfh-small">' . ( $nogen ? 'La primera es la que se envía al laboratorio; la «explicada» lleva para qué sirve cada prueba.' : 'Las dos primeras son las que se envían al laboratorio; las «explicadas» llevan para qué sirve cada prueba.' ) . ' Salen con sus datos y el médico las firma.</p></div><div class="mfh-orders-b">' . $ord . '</div></div>';
 		$up .= '<div class="hc-card"><div class="hc-card-h"><h2>Subir un estudio</h2>' . ( $miss ? '<span class="hc-pill warn">Faltan: ' . esc_html( implode( ', ', $miss ) ) . '</span>' : '<span class="hc-pill ok">Evaluación completa</span>' ) . '</div>';
 		$up .= '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="mfh_upload">' . wp_nonce_field( 'mfh_upload', '_wpnonce', true, false ) . '<input type="hidden" name="_back" value="' . esc_attr( self::here() ) . '"><input type="hidden" name="id" value="' . (int) $pt['id'] . '">';
 		$up .= '<div class="mfh-form mfh-form-4"><label>Tipo<select name="type">' . $opts . '</select></label><label>Fecha del estudio<input type="date" name="date" value="' . esc_attr( gmdate( 'Y-m-d' ) ) . '"></label><label>Nota<input name="note" placeholder="Laboratorio, médico…"></label><label>Archivo (PDF o imagen, 15 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label></div><p><button class="hc-btn" type="submit">Subir estudio</button></p></form>';
@@ -898,6 +917,34 @@ class Magen_Fit_Hub_Console {
 			self::back( 'Estudio subido. El lector está buscando sus valores para el Informe FIT.', true, add_query_arg( 'leer', $k, $back ) );
 		}
 		self::back( 'Estudio subido. Las imágenes no se leen solas: pasa sus valores al Informe FIT.' );
+	}
+
+	/** Marks the analysis as done without (or again with) a genetic study, and refreshes an unsigned draft plan. */
+	public static function do_nogen() {
+		self::guard( 'nogen' );
+		$pt  = self::post_patient();
+		$p   = (array) $pt['profile'];
+		$off = '1' === sanitize_key( wp_unslash( $_POST['nogen'] ?? '' ) ); // phpcs:ignore
+		if ( $off ) {
+			if ( 'no' !== ( $p['gen_panel'] ?? '' ) ) {
+				// Keep what was loaded, so switching back restores it.
+				update_option( 'mfh_gen_prev_' . (int) $pt['id'], array( $p['gen_panel'] ?? '', $p['gen_resultado'] ?? '' ), false );
+			}
+			$p['gen_panel']     = 'no';
+			$p['gen_resultado'] = 'na';
+		} else {
+			$prev               = (array) get_option( 'mfh_gen_prev_' . (int) $pt['id'], array( '', '' ) );
+			$p['gen_panel']     = (string) ( $prev[0] ?? '' );
+			$p['gen_resultado'] = (string) ( $prev[1] ?? '' );
+			delete_option( 'mfh_gen_prev_' . (int) $pt['id'] );
+		}
+		Magen_Fit_Hub_DB::save_patient( array( 'profile' => $p ), $pt['id'] );
+		$plan = Magen_Fit_Hub_DB::current_plan( $pt['id'] );
+		if ( $plan && 'publicado' !== $plan['status'] && ! array_filter( (array) $plan['signs'] ) ) {
+			Magen_Fit_Hub_DB::save_plan( array( 'data' => Magen_Fit_Engine::build( $p, $plan['start'] ) ), $plan['id'] );
+		}
+		Magen_Fit_Hub_DB::audit( 'nogen', $pt['id'], $off ? 'Sin estudio genético' : 'Con estudio genético' );
+		self::back( $off ? 'Listo: el análisis se hace sin estudio genético.' : 'El estudio genético vuelve a pedirse para el análisis.' );
 	}
 
 	public static function do_file_delete() {
@@ -1124,6 +1171,7 @@ class Magen_Fit_Hub_Console {
 			'upload'        => 'Estudio subido',
 			'read'          => 'Estudio leído',
 			'autofill'      => 'Valores al Informe FIT',
+			'nogen'         => 'Estudio genético (opcional)',
 			'file_delete'   => 'Estudio borrado',
 			'file_view'     => 'Estudio abierto',
 		);
@@ -1139,14 +1187,21 @@ class Magen_Fit_Hub_Console {
 			array( 'orden_lab_envio', 'Orden de laboratorio · para enviar', 'Solo los análisis solicitados, sin explicaciones: la que se manda al laboratorio.' ),
 			array( 'orden_gen_envio', 'Orden genética · para enviar', 'Solo el estudio y los genes solicitados, sin explicaciones: la que se manda al laboratorio genético.' ),
 		);
-		$demo = Magen_Fit_Hub_DB::patients( '', Magen_Fit_Demo_Data::CODE );
-		$o    = '<section class="mfh-docs">';
+		$o = '<section class="mfh-docs">';
 		foreach ( $docs as $d ) {
 			$o .= '<a class="hc-card mfh-doc" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $d[0] ) ) ) . '">' . self::icon( 'file' ) . '<b>' . esc_html( $d[1] ) . '</b><span>' . esc_html( $d[2] ) . '</span><em>Abrir e imprimir en PDF</em></a>';
 		}
-		if ( $demo ) {
-			foreach ( array( array( 'orden_lab_envio', 'Orden de laboratorio demo (para enviar)' ), array( 'orden_gen_envio', 'Orden genética demo (para enviar)' ), array( 'orden_lab', 'Orden de laboratorio demo (explicada)' ), array( 'orden_gen', 'Orden genética demo (explicada)' ), array( 'informe', 'Informe FIT del paciente demo' ), array( 'plan', 'Plan mensual demo (equipo)' ), array( 'plan_paciente', 'Plan mensual demo (paciente)' ) ) as $d ) {
-				$o .= '<a class="hc-card mfh-doc" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $d[0], 'id' => $demo[0]['id'] ) ) ) . '">' . self::icon( 'file' ) . '<b>' . esc_html( $d[1] ) . '</b><span>' . esc_html( Magen_Fit_Demo_Data::CODE ) . ' · datos ficticios</span><em>Abrir e imprimir en PDF</em></a>';
+		foreach ( array( 1, 2 ) as $n ) {
+			$code = Magen_Fit_Demo_Data::code( $n );
+			$demo = Magen_Fit_Hub_DB::patients( '', $code );
+			if ( ! $demo ) {
+				continue;
+			}
+			$list = 2 === $n
+				? array( array( 'orden_lab_envio', 'Orden de laboratorio demo 2 (para enviar)' ), array( 'informe', 'Informe FIT demo 2 · sin genética' ), array( 'plan', 'Plan mensual demo 2 (equipo)' ), array( 'plan_paciente', 'Plan mensual demo 2 (paciente)' ) )
+				: array( array( 'orden_lab_envio', 'Orden de laboratorio demo (para enviar)' ), array( 'orden_gen_envio', 'Orden genética demo (para enviar)' ), array( 'orden_lab', 'Orden de laboratorio demo (explicada)' ), array( 'orden_gen', 'Orden genética demo (explicada)' ), array( 'informe', 'Informe FIT del paciente demo' ), array( 'plan', 'Plan mensual demo (equipo)' ), array( 'plan_paciente', 'Plan mensual demo (paciente)' ) );
+			foreach ( $list as $d ) {
+				$o .= '<a class="hc-card mfh-doc" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $d[0], 'id' => $demo[0]['id'] ) ) ) . '">' . self::icon( 'file' ) . '<b>' . esc_html( $d[1] ) . '</b><span>' . esc_html( $code ) . ' · datos ficticios</span><em>Abrir e imprimir en PDF</em></a>';
 			}
 		}
 		return $o . '</section>';
@@ -1164,7 +1219,7 @@ class Magen_Fit_Hub_Console {
 		$o   .= '<label>Dirección del panel<input name="s[slug]" value="' . esc_attr( $s['slug'] ) . '"></label><label>Avisos al equipo (correos)<input name="s[notify_email]" value="' . esc_attr( $s['notify_email'] ) . '"></label>';
 		$o   .= '<button class="hc-btn" type="submit">Guardar ajustes</button></div></form>';
 		$o   .= '<p class="hc-muted">Mensajes por enviar: ' . $pend . ' · fallidos: ' . $fail . '.</p>' . self::form_open( 'ping' ) . '<button class="hc-btn hc-btn-ghost" type="submit">Probar conexión</button></form></div>';
-		$o   .= '<div class="hc-card"><div class="hc-card-h"><h2>Paciente demo</h2></div><p>Crea o reinicia la paciente ficticia ' . esc_html( Magen_Fit_Demo_Data::CODE ) . ' con su Informe FIT completo, tres controles, cuatro semanas de registros y el plan del mes 1 firmado y publicado. Sirve para formar al equipo y para mostrar el servicio.</p>' . self::form_open( 'demo', array(), 'Se crea o reinicia la paciente demo. ¿Continuar?' ) . '<button class="hc-btn" type="submit">Crear paciente demo</button></form>';
+		$o   .= '<div class="hc-card"><div class="hc-card-h"><h2>Pacientes demo</h2></div><p>Crea o reinicia los dos pacientes ficticios: ' . esc_html( Magen_Fit_Demo_Data::CODE ) . ' (con estudio genético, cuatro estudios) y ' . esc_html( Magen_Fit_Demo_Data::CODE2 ) . ' (sin estudio genético, tres estudios). Cada uno trae su Informe FIT completo, controles, cuatro semanas de registros y el plan del mes 1 firmado y publicado. Sirven para formar al equipo y para mostrar el servicio.</p>' . self::form_open( 'demo', array(), 'Se crean o reinician los pacientes demo. ¿Continuar?' ) . '<button class="hc-btn" type="submit">Crear pacientes demo</button></form>';
 		$o   .= '<h3 class="hc-h3">Roles del equipo</h3><ul class="mfh-roles">';
 		foreach ( Magen_Fit_Hub::roles() as $k => $r ) {
 			$o .= '<li><b>' . esc_html( str_replace( ' (MAGEN Fit)', '', $r[0] ) ) . '</b> <span class="hc-muted">' . esc_html( $r[1] ? 'firma ' . implode( ', ', array_map( function ( $c ) { return str_replace( 'magen_fit_sign_', '', $c ); }, $r[1] ) ) : 'gestiona pacientes, no firma' ) . '</span></li>';
@@ -1551,48 +1606,73 @@ class Magen_Fit_Hub_Console {
 
 	public static function do_demo() {
 		self::guard( 'demo', 'manage_options' );
-		$id = self::create_demo();
-		self::back( 'Paciente demo lista, con su plan del mes 1 publicado.', true, self::url( array( 'v' => 'paciente', 'id' => $id ) ) );
+		$id = self::create_demo( 1 );
+		self::create_demo( 2 );
+		self::back( 'Pacientes demo listas (con y sin estudio genético), con su plan del mes 1 publicado.', true, self::url( array( 'v' => 'paciente', 'id' => $id ) ) );
 	}
 
-	/** Demo patient with a signed and published month-1 plan. Local only: nothing is sent to the portal. */
-	public static function create_demo() {
-		$p   = Magen_Fit_Demo_Data::profile();
-		$old = Magen_Fit_Hub_DB::patients( '', Magen_Fit_Demo_Data::CODE );
+	/** Studies of each demo patient: type => array( asset, file name, date, note ). Demo 2 has no genetic study. */
+	private static function demo_files( $n ) {
+		if ( 2 === (int) $n ) {
+			return array(
+				'laboratorio' => array( 'laboratorio-2', 'Laboratorio Helixora HXD-2026-1203.pdf', '2026-11-13', 'Helixora Diagnostics (ficticio)' ),
+				'fisica'      => array( 'fisica-2', 'Evaluación física MAGEN Fit.pdf', '2026-11-16', 'Carlos Méndez (demo)' ),
+				'psicologica' => array( 'psicologica-2', 'Evaluación psicológica MAGEN Fit.pdf', '2026-11-15', 'Psic. Andrés Salas (demo)' ),
+			);
+		}
+		return array(
+			'laboratorio' => array( 'laboratorio', 'Laboratorio Helixora HXD-2026-1186.pdf', '2026-11-11', 'Helixora Diagnostics (ficticio)' ),
+			'genetica'    => array( 'genetica', 'Panel genético Helixora HXD-2026-1187.pdf', '2026-11-24', 'MC4R patogénica, heterocigota' ),
+			'fisica'      => array( 'fisica', 'Evaluación física MAGEN Fit.pdf', '2026-11-14', 'Carlos Méndez (demo)' ),
+			'psicologica' => array( 'psicologica', 'Evaluación psicológica MAGEN Fit.pdf', '2026-11-13', 'Psic. Andrés Salas (demo)' ),
+		);
+	}
+
+	/**
+	 * Demo patient with a signed and published month-1 plan. Local only: nothing is sent to the portal.
+	 * 1 = MF-FIT-0001 (with genetic study), 2 = MF-FIT-0002 (without genetic study).
+	 */
+	public static function create_demo( $n = 1 ) {
+		$n    = 2 === (int) $n ? 2 : 1;
+		$code = Magen_Fit_Demo_Data::code( $n );
+		$p    = Magen_Fit_Demo_Data::profile( $n );
+		$old  = Magen_Fit_Hub_DB::patients( '', $code );
 		if ( $old ) {
 			Magen_Fit_Hub_DB::delete_patient( $old[0]['id'] );
 		}
-		// On the same site as MAGEN Fit the hub demo is the demo account: same uid, so its check-ins arrive here.
-		$uid  = 'localdemo' . substr( md5( home_url() ), 0, 12 );
-		$user = get_user_by( 'login', 'demo.fit' );
-		if ( $user && get_user_meta( $user->ID, 'magen_fit_uid', true ) ) {
-			$uid = (string) get_user_meta( $user->ID, 'magen_fit_uid', true );
+		// On the same site as MAGEN Fit the hub demo 1 is the demo account: same uid, so its check-ins arrive here.
+		$uid = 'localdemo' . ( 2 === $n ? '2' : '' ) . substr( md5( home_url() ), 0, 12 );
+		if ( 1 === $n ) {
+			$user = get_user_by( 'login', 'demo.fit' );
+			if ( $user && get_user_meta( $user->ID, 'magen_fit_uid', true ) ) {
+				$uid = (string) get_user_meta( $user->ID, 'magen_fit_uid', true );
+			}
 		}
 		$files = array();
-		foreach ( array( 'laboratorio' => array( 'Laboratorio Helixora HXD-2026-1186.pdf', '2026-11-11', 'Helixora Diagnostics (ficticio)' ), 'genetica' => array( 'Panel genético Helixora HXD-2026-1187.pdf', '2026-11-24', 'MC4R patogénica, heterocigota' ), 'fisica' => array( 'Evaluación física MAGEN Fit.pdf', '2026-11-14', 'Carlos Méndez (demo)' ), 'psicologica' => array( 'Evaluación psicológica MAGEN Fit.pdf', '2026-11-13', 'Psic. Andrés Salas (demo)' ) ) as $k => $f ) {
-			$files[ 'demo' . $k ] = array( 'type' => $k, 'name' => 'MF-FIT-0001 ' . $f[0], 'mime' => 'application/pdf', 'demo' => $k, 'date' => $f[1], 'note' => $f[2], 'by' => 0, 'at' => strtotime( $f[1] ) );
+		foreach ( self::demo_files( $n ) as $k => $f ) {
+			$files[ 'demo' . $k ] = array( 'type' => $k, 'name' => $code . ' ' . $f[1], 'mime' => 'application/pdf', 'demo' => $f[0], 'date' => $f[2], 'note' => $f[3], 'by' => 0, 'at' => strtotime( $f[2] ) );
 		}
 		$id = Magen_Fit_Hub_DB::save_patient( array(
 			'uid'       => $uid,
 			'files'     => $files,
 			'code'      => $p['codigo'],
 			'name'      => $p['nombre'],
-			'email'     => 'demo.fit@magenfold.invalid',
+			'email'     => ( 2 === $n ? 'demo2.fit' : 'demo.fit' ) . '@magenfold.invalid',
 			'phone'     => '',
 			'status'    => 'activo',
 			'paid'      => 1,
 			'request'   => array( 'origen' => 'demo' ),
 			'profile'   => $p,
-			'visits'    => Magen_Fit_Demo_Data::visits(),
+			'visits'    => Magen_Fit_Demo_Data::visits( $n ),
 			'message'   => $p['mensaje'],
 			'next_appt' => $p['proxima_cita'],
 		) );
 		$data = Magen_Fit_Engine::build( $p, Magen_Fit_Demo_Data::START );
-		Magen_Fit_Hub_DB::save_plan( array( 'patient_id' => $id, 'month' => 1, 'start' => $data['start'], 'status' => 'publicado', 'data' => $data, 'notes' => Magen_Fit_Demo_Data::notes(), 'signs' => Magen_Fit_Demo_Data::signs(), 'published' => '2026-11-15 22:00:00' ) );
-		foreach ( Magen_Fit_Demo_Data::checkins( '2026-12-12' ) as $row ) {
+		Magen_Fit_Hub_DB::save_plan( array( 'patient_id' => $id, 'month' => 1, 'start' => $data['start'], 'status' => 'publicado', 'data' => $data, 'notes' => Magen_Fit_Demo_Data::notes( $n ), 'signs' => Magen_Fit_Demo_Data::signs( $n ), 'published' => '2026-11-15 22:00:00' ) );
+		foreach ( Magen_Fit_Demo_Data::checkins( '2026-12-12', $n ) as $row ) {
 			Magen_Fit_Hub_DB::put_checkin( $id, $row );
 		}
-		Magen_Fit_Hub_DB::audit( 'demo', $id, Magen_Fit_Demo_Data::CODE );
+		Magen_Fit_Hub_DB::audit( 'demo', $id, $code );
 		return $id;
 	}
 }

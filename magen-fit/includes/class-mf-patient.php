@@ -102,9 +102,8 @@ class Magen_Fit_Patient {
 	<?php if ( $app ) : ?>
 	<nav class="mf-tabs" role="tablist">
 		<a href="#hoy" data-tab="hoy" class="is-on"><?php echo Magen_Fit_UI::icon( 'home' ); // phpcs:ignore ?><span>Hoy</span></a>
-		<a href="#progreso" data-tab="progreso"><?php echo Magen_Fit_UI::icon( 'chart' ); // phpcs:ignore ?><span>Progreso</span></a>
 		<a href="#plan" data-tab="plan"><?php echo Magen_Fit_UI::icon( 'plate' ); // phpcs:ignore ?><span>Mi plan</span></a>
-		<a href="#mente" data-tab="mente"><?php echo Magen_Fit_UI::icon( 'lotus' ); // phpcs:ignore ?><span>Mente</span></a>
+		<a href="#progreso" data-tab="progreso"><?php echo Magen_Fit_UI::icon( 'chart' ); // phpcs:ignore ?><span>Progreso</span></a>
 		<a href="#logros" data-tab="logros"><?php echo Magen_Fit_UI::icon( 'trophy' ); // phpcs:ignore ?><span>Logros</span></a>
 	</nav>
 	<?php endif; ?>
@@ -155,7 +154,7 @@ class Magen_Fit_Patient {
 
 	private static function landing( $login ) {
 		$body = self::hero( 'Un plan mensual hecho para tu biología', 'Endocrinólogo, nutricionista, psicólogo y entrenador estudian tu caso y validan cada mes tu plan: medicina de precisión, alimentación, rutina física y mente.' )
-			. self::pitch() . '<div class="mf-center"><a class="mf-btn mf-btn-lg" href="' . esc_url( $login ) . '">Entrar o crear mi cuenta</a>' . ( Magen_Fit::setting( 'demo_public' ) ? ' <a class="mf-btn mf-btn-lg mf-btn-ghost" href="' . esc_url( Magen_Fit::url( array( 'demo' => 1 ) ) ) . '">Ver un perfil demo</a>' : '' ) . '</div>';
+			. self::pitch() . '<div class="mf-center"><a class="mf-btn mf-btn-lg" href="' . esc_url( $login ) . '">Entrar o crear mi cuenta</a>' . ( Magen_Fit::setting( 'demo_public' ) ? ' <a class="mf-btn mf-btn-lg mf-btn-ghost" href="' . esc_url( Magen_Fit::url( array( 'demo' => 1 ) ) ) . '">Ver un perfil demo</a> <a class="mf-btn mf-btn-lg mf-btn-ghost" href="' . esc_url( Magen_Fit::url( array( 'demo' => 2 ) ) ) . '">Demo sin genética</a>' : '' ) . '</div>';
 		self::page( 'MAGEN Fit', $body, false, 0, array() );
 	}
 
@@ -271,29 +270,38 @@ class Magen_Fit_Patient {
 
 	const DEMO_TODAY = '2026-12-13';
 
+	/** Which open demo: 1 = Valentina (with genetic study), 2 = Daniel (without genetic study). */
+	private static function demo_n() {
+		$v = isset( $_REQUEST['demo'] ) ? sanitize_key( wp_unslash( $_REQUEST['demo'] ) ) : '1'; // phpcs:ignore
+		return '2' === $v ? 2 : 1;
+	}
+
 	/** The demo patient built in memory from the shared demo data: same profile as the demo account. */
 	private static function demo_rec() {
-		static $rec = null;
-		if ( null === $rec ) {
-			$p             = Magen_Fit_Demo_Data::profile();
+		static $cache = array();
+		$n = self::demo_n();
+		if ( ! isset( $cache[ $n ] ) ) {
+			$p             = Magen_Fit_Demo_Data::profile( $n );
 			$plan          = Magen_Fit_Engine::build( $p, Magen_Fit_Demo_Data::START );
-			$plan['notas'] = Magen_Fit_Demo_Data::notes();
-			$rec           = array(
+			$plan['notas'] = Magen_Fit_Demo_Data::notes( $n );
+			$cache[ $n ]   = array(
+				'n'            => $n,
+				'name'         => strtok( $p['nombre'], ' ' ),
 				'status'       => 'activo',
 				'code'         => $p['codigo'],
 				'month'        => 1,
 				'plan'         => $plan,
-				'signs'        => Magen_Fit_Demo_Data::signs(),
+				'signs'        => Magen_Fit_Demo_Data::signs( $n ),
 				'start_weight' => (float) $p['peso'],
 				'labs'         => Magen_Fit_Engine::lab_cards( $p ),
 				'team'         => array( 'Endocrinología' => $p['endocrino'], 'Nutrición' => $p['nutricionista'], 'Psicología y PNL' => $p['psicologo'], 'Entrenamiento' => $p['entrenador'] ),
-				'visits'       => Magen_Fit_Demo_Data::visits(),
+				'visits'       => Magen_Fit_Demo_Data::visits( $n ),
 				'message'      => $p['mensaje'],
 				'next_appt'    => $p['proxima_cita'],
-				'rows'         => Magen_Fit_Demo_Data::checkins( '2026-12-12' ),
+				'rows'         => Magen_Fit_Demo_Data::checkins( '2026-12-12', $n ),
 			);
 		}
-		return $rec;
+		return $cache[ $n ];
 	}
 
 	private static function render_demo() {
@@ -308,10 +316,10 @@ class Magen_Fit_Patient {
 		$d = array(
 			'ajax'         => admin_url( 'admin-ajax.php' ),
 			'nonce'        => '',
-			'demo'         => true,
+			'demo'         => $rec['n'],
 			'readonly'     => false,
 			'today'        => self::DEMO_TODAY,
-			'name'         => 'Valentina',
+			'name'         => $rec['name'],
 			'code'         => $rec['code'],
 			'month'        => 1,
 			'plan'         => $pp,
@@ -323,10 +331,11 @@ class Magen_Fit_Patient {
 			'team'         => $rec['team'],
 			'message'      => $rec['message'],
 			'next'         => $rec['next_appt'],
-			'print'        => Magen_Fit::url( array( 'demo' => 1, 'imprimir' => 1 ) ),
+			'print'        => Magen_Fit::url( array( 'demo' => $rec['n'], 'imprimir' => 1 ) ),
+			'other'        => Magen_Fit::url( array( 'demo' => 2 === $rec['n'] ? 1 : 2 ) ),
 			'stepgoal'     => Magen_Fit_Game::step_goal( $plan, self::DEMO_TODAY ),
 		);
-		$body = '<div class="mf-demo-bar">' . Magen_Fit_UI::icon( 'sparkle' ) . '<span><b>Perfil demo abierto.</b> Valentina es una paciente ficticia. Toca todo: registra tu día, escucha un audio, mira tu plan. Nada se guarda.</span></div>'
+		$body = '<div class="mf-demo-bar">' . Magen_Fit_UI::icon( 'sparkle' ) . '<span><b>Perfil demo abierto.</b> ' . esc_html( 2 === $rec['n'] ? 'Daniel es un paciente ficticio, con un plan hecho sin estudio genético.' : 'Valentina es una paciente ficticia, con un plan que incluye su estudio genético.' ) . ' Toca todo; nada se guarda.</span><a href="' . esc_url( $d['other'] ) . '">' . esc_html( 2 === $rec['n'] ? 'Ver la demo de Valentina' : 'Ver la demo sin genética' ) . '</a></div>'
 			. '<div id="mf-root" class="mf-root" aria-live="polite"><noscript>Activa JavaScript para ver MAGEN Fit.</noscript></div><script id="mf-data" type="application/json">' . wp_json_encode( $d, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . '</script>';
 		self::page( 'Demo · MAGEN Fit', $body, true, 0, $rec, true );
 	}

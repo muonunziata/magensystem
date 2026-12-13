@@ -88,6 +88,8 @@ class Magen_Fit_Hub_Reader {
 		// Subset fonts can map symbols to private-use code points: between letters or digits it was a hyphen or a
 		// similar joiner (PHQ-9, c.105C>A); anywhere else it is dropped.
 		$s = preg_replace( '/(?<=[a-z0-9])[\x{E000}-\x{F8FF}](?=[a-z0-9])/u', '-', $s );
+		// Glued to a number after a space it was a sign (+ or −) that cannot be told apart: marked «±» for review.
+		$s = preg_replace( '/(?<=^|\s)[\x{E000}-\x{F8FF}](?=\d)/u', '±', $s );
 		$s = preg_replace( '/[\x{E000}-\x{F8FF}]/u', ' ', $s );
 		return trim( preg_replace( '/[ \t]+/', ' ', $s ) );
 	}
@@ -103,7 +105,11 @@ class Magen_Fit_Hub_Reader {
 	/**
 	 * Parses the text. Returns key => value (raw schema value: number, option key, Y-m-d date or text).
 	 */
+	/** Fields whose sign was unreadable in the last parse (the team checks them against the PDF). */
+	public static $unsure = array();
+
 	public static function parse( $text, $type = '' ) {
+		self::$unsure = array();
 		$lines = array_values( array_filter( array_map( array( __CLASS__, 'norm' ), preg_split( '/\r\n|\r|\n/', (string) $text ) ), 'strlen' ) );
 		$secs  = self::sections_for( $type );
 		$want  = array();
@@ -122,6 +128,8 @@ class Magen_Fit_Hub_Reader {
 					continue;
 				}
 				$rest = substr( $line, $m[0][1] + strlen( $m[0][0] ) );
+				$sign = preg_match( '/^[^\d]*±/u', $rest );
+				$rest = str_replace( '±', '', $rest );
 				$v    = null;
 				if ( preg_match( '/^' . self::GAP . self::N . '(.*)$/u', $rest, $x ) ) {
 					$v    = self::num( $x[1] );
@@ -136,6 +144,9 @@ class Magen_Fit_Hub_Reader {
 				$v = self::convert( $k, $v, $unit );
 				if ( $v >= $r[1] && $v <= $r[2] ) {
 					$out[ $k ] = $v;
+					if ( $sign && $r[1] < 0 ) {
+						self::$unsure[ $k ] = true;
+					}
 					break;
 				}
 			}
@@ -319,6 +330,7 @@ class Magen_Fit_Hub_Reader {
 				'value'   => (string) $v,
 				'shown'   => Magen_Fit_Schema::display( $k, $v ),
 				'current' => '' === (string) $cur ? '' : Magen_Fit_Schema::display( $k, $cur ),
+				'sign'    => ! empty( self::$unsure[ $k ] ),
 				'same'    => (string) $cur === (string) $v || ( is_numeric( $cur ) && is_numeric( $v ) && abs( $cur - $v ) < 0.0001 ),
 			);
 		}

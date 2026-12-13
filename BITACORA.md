@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit 1.2.0 + Fit Hub 1.5.0 (genética opcional, demo 2, perfil nuevo)
+**Qué:** hub: `no_genetics()`, `readiness()` con 3 o 4 estudios, acción `nogen` (tarjeta en Estudios; guarda lo anterior en la opción `mfh_gen_prev_<id>`), `create_demo( $n )` con `demo_files()`, `seed_demo()` crea las dos demos (opción `magen_fit_hub_demo_seeded` = '2'), Documentos y Ajustes con las dos demos; `assets/demo/*-2.pdf/.jpg`. Compartidos: `Magen_Fit_Demo_Data` con `code( $n )` y `profile2()`; el motor escribe «Plan sin estudio genético» y cambia el pescado si el paciente no lo come. Reader: signo ilegible → aviso «Revisa el signo». Perfil: `fit.js` reescrito (Hoy, Mi plan, Progreso, Logros; reproductor abajo), estilos nuevos en `fit.css`, `?demo=2` en `class-mf-patient.php`. Generador `informes-modelo-fit/generar.js` con la demo 2.
+**Por qué:** muo (13-dic): opción de analizar sin examen genético, otra demo sin genética y un perfil del usuario más amigable, gráfico, simple y directo.
+**Probado:** lectura de los 3 PDF de MF-FIT-0002 con pdftotext y en el navegador (21 + 19 + 15 valores iguales a la demo); botón sin genética ida y vuelta (4 de 4 → 3 de 3 → 4 de 4); demo 2 en el hub (Estudios, Laboratorio, Plan completo) sin errores; perfil abierto demo 1 y 2 en 1440 px y 390 px: guardar el día, cambiar de pestaña, menú por día y audio sin errores de consola; PDF del plan 200.
+
 ## 13-dic-2026 · MAGEN Fit Hub 1.4.0 (lectura automática de estudios)
 **Qué:** `assets/vendor/pdfjs/` (PDF.js 4.10.38, Apache 2.0, renombrado a .js); `assets/reader.js` (extrae el texto por líneas, une los fragmentos con interletraje y descarta el texto girado de las marcas de agua; ventana de revisión); `includes/class-mfh-reader.php` (reglas por campo del Informe FIT, conversión de unidades, presión, pasos, etapa de cambio, variante HGVS, cigosidad, clasificación, MLPA y riesgo poligénico; repara símbolos que algunas fuentes llevan a la zona de uso privado); `ajax_read` y `do_autofill` en la consola; al subir un PDF se abre la lectura sola.
 **Por qué:** muo (13-dic): que al cargar los exámenes el sistema haga el resto.

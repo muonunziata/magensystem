@@ -351,7 +351,13 @@ class Magen_Fit_Engine {
 		} else {
 			$early = ( null !== self::n( $p, 'edad_inicio' ) && self::n( $p, 'edad_inicio' ) < 5 );
 			$hyper = (int) ( $p['hiperfagia'] ?? 0 ) >= 2;
-			$g     = array( 'estado' => ( $early || $hyper || $bmi >= 40 ) ? 'pedir' : 'sin', 'titulo' => 'Sin estudio genético', 'texto' => ( $early || $hyper || $bmi >= 40 ) ? 'Cumple criterios para el panel de obesidad monogénica (inicio temprano, hiperfagia u obesidad grave): puede cambiar el fármaco.' : 'No hay criterios clínicos fuertes de obesidad monogénica.' );
+			$crit  = $early || $hyper || $bmi >= 40;
+			$g     = array( 'estado' => $crit ? 'pedir' : 'sin', 'titulo' => 'Sin estudio genético', 'texto' => $crit ? 'Cumple criterios para el panel de obesidad monogénica (inicio temprano, hiperfagia u obesidad grave): puede cambiar el fármaco.' : 'No hay criterios clínicos fuertes de obesidad monogénica.' );
+			// The genetic study is optional: the team may decide to build the plan without it.
+			if ( 'no' === ( $p['gen_panel'] ?? '' ) ) {
+				$g['titulo'] = 'Plan sin estudio genético';
+				$g['texto']  = 'El plan se arma con el laboratorio y las evaluaciones física y psicológica: el fármaco se elige por el perfil metabólico.' . ( $crit ? ' Hay criterios para pedir el panel más adelante (opcional).' : '' );
+			}
 		}
 		if ( ! empty( $p['gen_poligenico'] ) ) {
 			$g['poligenico'] = $p['gen_poligenico'];
@@ -512,15 +518,15 @@ class Magen_Fit_Engine {
 			'patron'       => $pattern,
 			'reglas'       => $rules,
 			'reparto'      => $meals,
-			'menu'         => self::menu( $diet ),
+			'menu'         => self::menu( $diet, (string) ( $p['no_gusta'] ?? '' ) ),
 			'ajuste'       => 0 === $extra ? 'El menú está calculado para tus calorías.' : ( $extra > 0 ? 'El menú base es de 1.500 kcal: añade ' . $extra . ' porción(es) de 100 kcal al día (p. ej., ½ arepa integral, 1 fruta o 1 puñado de frutos secos).' : 'El menú base es de 1.500 kcal: quita ' . abs( $extra ) . ' porción(es) de 100 kcal al día (p. ej., la fruta de la merienda o ½ ración de carbohidrato en la cena).' ),
-			'preferir'     => array( 'Verduras de hoja y de colores', 'Legumbres: caraotas, lentejas, garbanzos', 'Pescado 3 veces por semana', 'Huevos, pollo, pavo', 'Aguacate y aceite de oliva', 'Frutos secos (un puñado)', 'Avena, arepa integral, batata, yuca en porción', 'Yogur griego natural' ),
+			'preferir'     => array( 'Verduras de hoja y de colores', 'Legumbres: caraotas, lentejas, garbanzos', preg_match( '/pescado/iu', (string) ( $p['no_gusta'] ?? '' ) ) ? 'Pollo, pavo y legumbres en lugar de pescado' : 'Pescado 3 veces por semana', 'Huevos, pollo, pavo', 'Aguacate y aceite de oliva', 'Frutos secos (un puñado)', 'Avena, arepa integral, batata, yuca en porción', 'Yogur griego natural' ),
 			'evitar'       => array( 'Refrescos, jugos y bebidas energéticas', 'Harina blanca, pan dulce, galletas', 'Frituras y empanadas', 'Embutidos y comida rápida', 'Salsas comerciales', 'Alcohol' ),
 		);
 	}
 
 	/** One-week rotating menu for ~1.500 kcal (portions in household measures). */
-	public static function menu( $diet = 'omni' ) {
+	public static function menu( $diet = 'omni', $dislikes = '' ) {
 		$days = array( 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo' );
 		$omni = array(
 			'Desayuno'     => array( '1 arepa integral pequeña con 2 huevos revueltos con tomate y cebolla + café sin azúcar', 'Avena (40 g) cocida en leche descremada con canela y ½ cambur + 1 huevo duro', '2 rebanadas de pan integral con queso blanco bajo en grasa, tomate y aguacate (¼)', 'Yogur griego natural (170 g) con fresas y 1 cda de semillas de chía', 'Tortilla de 2 huevos con espinaca y champiñones + 1 rebanada de pan integral', '1 arepa integral con pollo desmechado y aguacate (¼)', 'Panquecas de avena y huevo (2 pequeñas) con frutos rojos' ),
@@ -542,6 +548,15 @@ class Magen_Fit_Engine {
 						$s = strtr( $s, array( '2 huevos revueltos' => 'tofu revuelto', 'Huevos (2)' => 'Tofu', 'huevo duro' => 'cucharada de mantequilla de maní', 'leche descremada' => 'bebida de soya sin azúcar', 'Yogur griego natural (170 g)' => 'Yogur de soya natural', 'yogur griego' => 'yogur de soya', 'Yogur griego' => 'Yogur de soya', 'queso blanco bajo en grasa' => 'hummus', 'queso blanco' => 'aguacate', '1 lámina de queso blanco' => '10 almendras', '1 lámina de queso' => '10 almendras', 'Omelette de claras' => 'Tortilla de garbanzo', 'Tortilla de 2 huevos' => 'Tortilla de garbanzo', 'Panquecas de avena y huevo' => 'Panquecas de avena y cambur' ) );
 					}
 					return $s;
+				}, $list );
+			}
+		}
+		// Foods the patient does not eat (Informe FIT «no le gusta»): fish has simple swaps.
+		if ( preg_match( '/pescado|marisco|at[uú]n|salm[oó]n|sardina/iu', $dislikes ) ) {
+			$fish = array( 'Pescado al horno (150 g)' => 'Pollo al horno (130 g)', 'atún al natural (1 lata)' => 'pollo desmechado (90 g)', 'Salmón o sardinas (120 g)' => 'Pavo o pollo a la plancha (120 g)', 'Pescado a la plancha' => 'Pechuga a la plancha (120 g)' );
+			foreach ( $omni as $k => $list ) {
+				$omni[ $k ] = array_map( function ( $s ) use ( $fish ) {
+					return strtr( $s, $fish );
 				}, $list );
 			}
 		}

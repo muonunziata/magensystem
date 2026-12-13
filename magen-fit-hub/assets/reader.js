@@ -89,7 +89,7 @@
 		rows.forEach(function (r) {
 			if (r.section !== sec) { sec = r.section; body += '<tr class="mfh-rv-sec"><td colspan="4">' + esc(sec) + '</td></tr>'; }
 			if (!r.same) { news++; }
-			body += '<tr' + (r.same ? ' class="is-same"' : '') + '><td><input type="checkbox" name="v[' + esc(r.key) + ']" value="' + esc(r.value) + '"' + (r.same ? '' : ' checked') + '></td><td>' + esc(r.label) + '</td><td><b>' + esc(r.shown) + '</b></td><td class="hc-muted">' + (r.current === '' ? '—' : esc(r.current)) + (r.same ? ' · igual' : '') + '</td></tr>';
+			body += '<tr' + (r.same ? ' class="is-same"' : '') + '><td><input type="checkbox" name="v[' + esc(r.key) + ']" value="' + esc(r.value) + '"' + (r.same ? '' : ' checked') + '></td><td>' + esc(r.label) + '</td><td><b>' + esc(r.shown) + '</b>' + (r.sign ? '<br><small class="mfh-sign">Revisa el signo (+ o −) en el PDF</small>' : '') + '</td><td class="hc-muted">' + (r.current === '' ? '—' : esc(r.current)) + (r.same ? ' · igual' : '') + '</td></tr>';
 		});
 		var m = modal('<h2>Valores encontrados en el estudio</h2><p class="hc-muted">' + rows.length + ' datos leídos, ' + news + ' nuevos o distintos. Revisa cada uno contra el PDF: solo se pasan los marcados.</p>'
 			+ '<form method="post" action="' + esc(cfg.post) + '"><input type="hidden" name="action" value="mfh_autofill"><input type="hidden" name="_wpnonce" value="' + esc(cfg.nonce) + '"><input type="hidden" name="_back" value="' + esc(cfg.back) + '"><input type="hidden" name="id" value="' + esc(btn.dataset.id) + '"><input type="hidden" name="f" value="' + esc(btn.dataset.file) + '">'

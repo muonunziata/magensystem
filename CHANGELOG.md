@@ -1,5 +1,12 @@
 # Cambios
 
+## MAGEN Fit 1.2.0 + MAGEN Fit Hub 1.5.0 (13-dic-2026)
+- **Análisis sin estudio genético**, pedido de muo: en la pestaña Estudios del hub hay un botón «Analizar sin estudio genético». El paciente pasa a necesitar 3 estudios (laboratorio, física y psicológica), el Informe FIT ya no pide el resultado genético y el plan sale como «Plan sin estudio genético» (el fármaco se elige por el perfil metabólico). Se puede volver a incluir la genética y se recuperan los datos que había.
+- **Segunda demo sin genética**: MF-FIT-0002 · Daniel Gómez (ficticio): 45 años, obesidad de inicio adulto, prediabetes, tensión alta y riesgo de apnea, con sus 3 informes modelo, Informe FIT, plan aprobado y cuatro semanas de registros. Aparece sola en el hub al actualizar. Perfil abierto en `/mi-fit/?demo=2`, con enlace desde la otra demo y desde la portada.
+- **Perfil del paciente nuevo**, más gráfico y directo: 4 pestañas (Hoy, Mi plan, Progreso, Logros). «Hoy» es una sola pantalla con un anillo de misiones (x de 6), seis tarjetas grandes que se tocan (agua y comidas con + y −, pasos, ejercicio, audio, ánimo), botón «Guardar mi día» fijo en el móvil y lo que toca hoy (menú, ejercicio, reto y mensaje del equipo). «Mi plan» son cuatro tarjetas: Comer, Moverme, Mente y Medicina; el detalle queda plegado. El audio guiado se abre abajo y sigue sonando al cambiar de pestaña.
+- El menú respeta lo que el paciente no come (por ejemplo, pescado se cambia por pollo o pavo).
+- Lectura de PDF: si el signo de un valor que puede ser negativo (flexibilidad) no se lee, el hub avisa «Revisa el signo» en vez de adivinarlo.
+
 ## MAGEN Fit Hub 1.4.0 (13-dic-2026)
 - **Lectura automática de los estudios**, pedido de muo: al subir un PDF, el hub lee sus valores y propone pasarlos al Informe FIT (laboratorio, genética, evaluación física y psicológica). El equipo revisa la lista, desmarca lo que no quiera y confirma; si hay un plan en borrador, se puede recalcular en el mismo paso. Botón «Leer valores» en cada estudio PDF.
 - El PDF se lee en el navegador con PDF.js (Apache 2.0, incluido en el plugin): nada sale a servicios externos. Reconoce nombres en español (y los más comunes en inglés) y convierte unidades SI (mmol/L, µmol/L, nmol/L). Los PDF escaneados como imagen no tienen texto: se avisa y se cargan a mano.

@@ -250,3 +250,12 @@
 .mfh-rv-sec td { background: var(--hc-mint); color: #1d6b62; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 .mfh-rv-regen { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 2px 0 8px; }
 .mfh-modal-a { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+
+/* Genetic study is optional (1.5.0). */
+.mfh-nogen { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-left: 4px solid #1f5c99; }
+.mfh-nogen.is-off { border-left-color: #94a3b8; background: #f8fafc; }
+.mfh-nogen b { display: inline-flex; gap: 6px; align-items: center; }
+.mfh-nogen b svg { width: 18px; height: 18px; }
+.mfh-nogen p { margin: 2px 0 0; max-width: 680px; }
+.mfh-nogen form { margin: 0; }
+.mfh-sign { color: #b42318; font-weight: 600; }

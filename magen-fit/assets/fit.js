@@ -64,7 +64,7 @@
 	var wkPlan = P.ejercicio.semanas[week - 1];
 	var todayWork = wkPlan.dias[dow];
 
-	/* ---------- sections ---------- */
+	/* ---------- shared pieces ---------- */
 	function ring(pct, size, stroke, color, inner) {
 		var r = (size - stroke) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, pct)));
 		return '<svg class="mf-ring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke="rgba(255,255,255,.16)" stroke-width="' + stroke + '" fill="none"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke="' + color + '" stroke-width="' + stroke + '" fill="none" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/>' + (inner || '') + '</svg>';
@@ -80,76 +80,113 @@
 	function affirmation() { var a = P.mente.afirmaciones; return a[(dayN - 1) % a.length]; }
 	function weekChallenge() { return G.retos.filter(function (c) { return c.semana === week; })[0]; }
 
-	function secHoy() {
-		var lw = lastWeight(), w0 = D.start_weight, lost = (w0 && lw) ? w0 - lw : null;
-		var ch = weekChallenge();
-		var h = '<section class="mf-sec is-on" id="sec-hoy">';
-		h += '<div class="mf-hello"><div class="mf-hello-main"><span class="mf-kicker">' + esc(fdate(today, true)) + ' · Mes ' + D.month + '</span><h1>Hola, ' + esc(D.name) + '</h1><p class="mf-aff">' + ic('sparkle') + '<span>' + esc(affirmation()) + '</span></p>'
-			+ '<div class="mf-hello-stats"><div><b>' + G.racha + '</b><span>' + ic('flame') + ' días de racha</span></div><div><b>' + (lost != null && !P.suave ? '−' + num(lost) + ' kg' : G.ganadas) + '</b><span>' + (lost != null && !P.suave ? ic('scale') + ' desde el inicio' : ic('medal') + ' insignias') + '</span></div><div><b>' + int(G.xp) + '</b><span>' + ic('star') + ' puntos XP</span></div></div></div>'
-			+ '<div class="mf-hello-ring">' + ring(dayN / 28, 150, 12, '#7fe0c9', '<text x="75" y="70" text-anchor="middle" class="mf-ring-big">' + dayN + '</text><text x="75" y="92" text-anchor="middle" class="mf-ring-sm">de 28 días</text>') + '</div></div>';
-
-		h += '<div class="mf-level"><div class="mf-level-badge"><b>' + G.nivel + '</b><span>nivel</span></div><div class="mf-level-info"><div class="mf-level-row"><strong>' + esc(G.nombre) + '</strong>' + (G.siguiente ? '<span>' + int(G.falta) + ' XP para <b>' + esc(G.siguiente) + '</b></span>' : '<span>Nivel máximo</span>') + '</div><div class="mf-bar"><i style="width:' + G.progreso + '%"></i></div></div></div>';
-
-		h += '<div class="mf-grid">';
-		// Check-in
-		h += '<div class="mf-card mf-checkin"><div class="mf-card-h"><h2>Mis misiones de hoy</h2><span class="mf-chip">' + (cur.updated || rowsBy[today] ? 'Registrado' : 'Pendiente') + '</span></div>';
-		h += mission('scale', 'Peso de hoy', P.suave ? 'Opcional. Tu equipo te pesa en consulta.' : 'Opcional: en ayunas, tras ir al baño.', '<div class="mf-in"><input type="number" step="0.1" min="30" max="400" data-f="weight" value="' + (form.weight != null ? form.weight : '') + '" placeholder="' + (lw ? num(lw) : '0,0') + '"><span>kg</span></div>', form.weight != null);
-		var drops = ''; for (var i = 1; i <= Math.max(waterGoal, 8); i++) { drops += '<button type="button" class="mf-drop' + (i <= form.water ? ' is-on' : '') + '" data-water="' + i + '" aria-label="' + i + ' vasos">' + ic('drop') + '</button>'; }
-		h += mission('drop', 'Agua', form.water + ' de ' + waterGoal + ' vasos', '<div class="mf-drops">' + drops + '</div>', form.water >= waterGoal);
-		var sp = Math.min(100, Math.round(100 * (form.steps || 0) / D.stepgoal));
-		h += mission('steps', 'Pasos', 'Meta de la semana ' + week + ': ' + int(D.stepgoal), '<div class="mf-in"><input type="number" min="0" max="60000" step="100" data-f="steps" value="' + (form.steps || '') + '" placeholder="0"><span>pasos</span></div><div class="mf-bar mf-bar-sm"><i style="width:' + sp + '%"></i></div>', form.steps >= D.stepgoal);
-		var chips = ''; mealNames.forEach(function (m, k) { chips += '<button type="button" class="mf-meal' + (k < form.meals ? ' is-on' : '') + '" data-meal="' + (k + 1) + '">' + ic('check', 'mf-i mf-i-xs') + esc(m) + '</button>'; });
-		h += mission('leaf', 'Comidas del plan', form.meals + ' de 5', '<div class="mf-meals">' + chips + '</div>', form.meals >= 4);
-		h += mission('dumbbell', 'Entrenamiento: ' + todayWork[1], todayWork[2], toggle('workout', todayWork[1] === 'Descanso' ? 'Hice mi descanso activo' : 'Completado'), !!form.workout);
-		var wm = P.mente.semanas[week - 1], au = P.mente.audios[wm.audio];
-		h += mission('lotus', 'Audio: ' + au.titulo, au.minutos + ' min · ' + au.momento, '<div class="mf-row"><button type="button" class="mf-btn mf-btn-sm" data-goaudio="' + esc(wm.audio) + '">' + ic('play') + ' Escuchar</button>' + toggle('audio', 'Escuchado') + '</div>', !!form.audio);
-		var moods = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'], mh = '';
-		moods.forEach(function (m, k) { mh += '<button type="button" class="mf-mood' + (form.mood === k + 1 ? ' is-on' : '') + '" data-mood="' + (k + 1) + '" title="' + m + '"><i class="mf-face mf-face-' + (k + 1) + '"></i><span>' + m + '</span></button>'; });
-		h += mission('heart', '¿Cómo te sientes?', 'Tu ánimo también cuenta', '<div class="mf-moods">' + mh + '</div>', form.mood > 0);
-		h += mission('moon', 'Sueño de anoche', 'Meta: 7 horas o más', '<div class="mf-in"><input type="number" min="0" max="14" step="0.5" data-f="sleep" value="' + (form.sleep || '') + '" placeholder="0"><span>horas</span></div>', form.sleep >= 7);
-		h += '<div class="mf-save"><button type="button" class="mf-btn mf-btn-lg" id="mf-save"' + (D.readonly ? ' disabled' : '') + '>' + ic('check') + ' Guardar mi día</button><span class="mf-muted" id="mf-save-msg">' + (D.readonly ? 'Vista del equipo: solo lectura.' : (D.demo ? 'Demo: prueba a guardar y mira cómo sumas XP.' : 'Cada misión suma XP.')) + '</span></div></div>';
-
-		// Side column
-		h += '<div class="mf-col">';
-		if (ch) {
-			h += '<div class="mf-card mf-challenge"><span class="mf-kicker">Reto de la semana ' + week + '</span><h3>' + ic('trophy') + esc(ch.titulo) + '</h3><p>' + esc(ch.texto) + '</p><div class="mf-bar"><i style="width:' + Math.round(100 * ch.cuenta / ch.meta) + '%"></i></div><div class="mf-row mf-between"><span>' + ch.cuenta + ' de ' + ch.meta + '</span><b>+' + ch.xp + ' XP</b></div></div>';
-		}
-		var menu = P.nutricion.menu[dow];
-		h += '<div class="mf-card"><div class="mf-card-h"><h3>' + ic('plate') + 'Menú de hoy</h3><span class="mf-chip">' + int(P.nutricion.kcal) + ' kcal</span></div><ul class="mf-menu">';
-		mealNames.forEach(function (m) { h += '<li><b>' + esc(m) + '</b><span>' + esc(menu[m]) + '</span></li>'; });
-		h += '</ul></div>';
-		if (D.message || D.next) {
-			h += '<div class="mf-card mf-team-msg"><h3>' + ic('team') + 'Tu equipo</h3>' + (D.message ? '<p>' + esc(D.message) + '</p>' : '') + (D.next ? '<div class="mf-appt">' + ic('calendar') + '<span>Próxima cita<br><b>' + esc(fdate(D.next, true)) + '</b></span></div>' : '') + '</div>';
-		}
-		h += '</div></div></section>';
-		return h;
-	}
-
-	function mission(icon, title, sub, control, done) {
-		return '<div class="mf-mission' + (done ? ' is-done' : '') + '"><span class="mf-mi">' + ic(icon) + '</span><div class="mf-mbody"><div class="mf-mt"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>' + control + '</div><span class="mf-tick">' + ic('check') + '</span></div>';
-	}
-	function toggle(f, label) { return '<label class="mf-toggle"><input type="checkbox" data-f="' + f + '"' + (form[f] ? ' checked' : '') + '><span></span>' + esc(label) + '</label>'; }
-
-	/* ---------- progress ---------- */
-	function secProgreso() {
-		var lw = lastWeight(), w0 = D.start_weight, vs = D.visits, v0 = vs[0] || {}, vl = vs[vs.length - 1] || {};
-		var h = '<section class="mf-sec" id="sec-progreso"><div class="mf-kpis">';
-		h += kpi('scale', 'Peso', lw ? num(lw) + ' kg' : '—', w0 && lw ? delta(lw - w0, ' kg', true) + ' · ' + num(100 * (lw - w0) / w0) + ' %' : '');
-		h += kpi('run', 'Cintura', vl.cintura ? num(vl.cintura) + ' cm' : '—', v0.cintura && vl.cintura ? delta(vl.cintura - v0.cintura, ' cm', true) : '');
-		h += kpi('flame', 'Grasa corporal', vl.grasa ? num(vl.grasa) + ' %' : '—', v0.grasa && vl.grasa ? delta(vl.grasa - v0.grasa, ' puntos', true) : '');
-		h += kpi('dumbbell', 'Masa muscular', vl.musculo ? num(vl.musculo) + ' kg' : '—', v0.musculo && vl.musculo ? delta(vl.musculo - v0.musculo, ' kg', false) : '');
-		h += '</div><div class="mf-grid mf-grid-chart">';
-		h += '<div class="mf-card mf-wide"><div class="mf-card-h"><h2>Mi peso</h2>' + (P.objetivos.peso ? '<span class="mf-chip mf-chip-mint">Meta del mes: ' + num(P.objetivos.peso[2]) + '–' + num(P.objetivos.peso[3]) + ' kg</span>' : '') + '</div>' + weightChart() + (P.suave ? '<p class="mf-muted mf-small">En tu plan el foco son los hábitos: el peso sube y baja cada día; lo que cuenta es la tendencia que revisamos en consulta.</p>' : '') + '</div>';
-		h += '<div class="mf-card"><div class="mf-card-h"><h3>Pasos de los últimos 14 días</h3></div>' + stepsChart() + '</div>';
-		h += '<div class="mf-card"><div class="mf-card-h"><h3>Constancia del mes</h3><span class="mf-chip">' + D.rows.length + ' días registrados</span></div>' + heatmap() + '</div>';
-		if (vs.length > 1) { h += '<div class="mf-card"><div class="mf-card-h"><h3>Composición corporal</h3></div>' + compTable() + '</div>'; }
-		if (D.labs && D.labs.length) { h += '<div class="mf-card"><div class="mf-card-h"><h3>Mis análisis</h3><span class="mf-chip">inicio del programa</span></div>' + labs() + '</div>'; }
-		h += '</div></section>';
-		return h;
-	}
 	function kpi(icon, label, val, sub) { return '<div class="mf-kpi"><span class="mf-mi">' + ic(icon) + '</span><div><small>' + esc(label) + '</small><b>' + val + '</b><em>' + sub + '</em></div></div>'; }
 	function delta(v, unit, downGood) { var good = downGood ? v < 0 : v > 0; return '<span class="' + (Math.abs(v) < 0.05 ? '' : (good ? 'mf-good' : 'mf-bad')) + '">' + (v > 0 ? '+' : (v < 0 ? '−' : '')) + num(Math.abs(v)) + unit + '</span>'; }
 
+
+	var MOODS = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'];
+	function missions() {
+		return [
+			form.water >= waterGoal, form.meals >= 4, (form.steps || 0) >= D.stepgoal,
+			!!form.workout, !!form.audio, form.mood > 0
+		];
+	}
+	function doneCount() { return missions().filter(Boolean).length; }
+	function tile(key, icon, title, value, body, done, cls) {
+		return '<div class="mf-tile' + (done ? ' is-done' : '') + (cls ? ' ' + cls : '') + '" data-tile="' + key + '"><div class="mf-tile-top"><span class="mf-tile-ic">' + ic(icon) + '</span><span class="mf-tile-ok">' + ic('check') + '</span></div><b class="mf-tile-v">' + value + '</b><span class="mf-tile-t">' + esc(title) + '</span>' + body + '</div>';
+	}
+	function stepper(k, max) { return '<div class="mf-step"><button type="button" data-dec="' + k + '" aria-label="Menos">−</button><button type="button" data-inc="' + k + '" data-max="' + max + '" class="mf-step-plus" aria-label="Más">+</button></div>'; }
+
+	/* ---------- HOY: one screen, straight to the point ---------- */
+	function secHoy() {
+		var lw = lastWeight(), w0 = D.start_weight, lost = (w0 && lw) ? w0 - lw : null, n = doneCount();
+		var ch = weekChallenge(), wm = P.mente.semanas[week - 1], au = P.mente.audios[wm.audio];
+		var h = '<section class="mf-sec is-on" id="sec-hoy">';
+		h += '<div class="mf-hero2"><div class="mf-hero2-txt"><span class="mf-kicker">' + esc(fdate(today, true)) + ' · día ' + dayN + ' de 28</span><h1>Hola, ' + esc(D.name) + '</h1><p>' + esc(affirmation()) + '</p>'
+			+ '<div class="mf-pills"><span>' + ic('flame') + '<b>' + G.racha + '</b> días seguidos</span>'
+			+ (lost != null && !P.suave ? '<span>' + ic('scale') + '<b>−' + num(lost) + '</b> kg</span>' : '<span>' + ic('medal') + '<b>' + G.ganadas + '</b> insignias</span>')
+			+ '<span>' + ic('star') + 'Nivel <b>' + G.nivel + '</b> ' + esc(G.nombre) + '</span></div></div>'
+			+ '<div class="mf-hero2-ring">' + ring(n / 6, 132, 12, '#7fe0c9', '<text x="66" y="66" text-anchor="middle" class="mf-ring-big">' + n + '/6</text><text x="66" y="88" text-anchor="middle" class="mf-ring-sm">misiones</text>') + '</div></div>';
+
+		h += '<div class="mf-tiles">';
+		h += tile('water', 'drop', 'Agua', form.water + '<small>/' + waterGoal + ' vasos</small>', stepper('water', 20), form.water >= waterGoal);
+		h += tile('meals', 'leaf', 'Comidas del plan', form.meals + '<small>/5</small>', stepper('meals', 5), form.meals >= 4);
+		var sp = Math.min(100, Math.round(100 * (form.steps || 0) / D.stepgoal));
+		h += tile('steps', 'steps', 'Pasos · meta ' + int(D.stepgoal), (form.steps ? int(form.steps) : '0'), '<div class="mf-tile-in"><input type="number" inputmode="numeric" min="0" max="60000" step="100" data-f="steps" value="' + (form.steps || '') + '" placeholder="Pasos de hoy" aria-label="Pasos"></div><div class="mf-bar mf-bar-sm"><i style="width:' + sp + '%"></i></div>', (form.steps || 0) >= D.stepgoal);
+		var rest = todayWork[1] === 'Descanso';
+		h += tile('workout', rest ? 'leaf' : 'dumbbell', rest ? 'Descanso activo' : 'Ejercicio', esc(todayWork[1]), '<button type="button" class="mf-tap" data-toggle="workout">' + (form.workout ? 'Hecho' : 'Marcar hecho') + '</button>', !!form.workout, 'is-tap');
+		h += tile('audio', 'lotus', au.minutos + ' min · ' + au.momento, esc(au.titulo), '<div class="mf-tile-row"><button type="button" class="mf-tap mf-tap-play" data-audio="' + esc(wm.audio) + '">' + ic('play') + ' Escuchar</button><button type="button" class="mf-tap" data-toggle="audio">' + (form.audio ? 'Hecho' : 'Ya lo escuché') + '</button></div>', !!form.audio, 'is-tap');
+		var mh = ''; MOODS.forEach(function (m, k) { mh += '<button type="button" class="mf-mood' + (form.mood === k + 1 ? ' is-on' : '') + '" data-mood="' + (k + 1) + '" title="' + m + '" aria-label="' + m + '"><i class="mf-face mf-face-' + (k + 1) + '"></i></button>'; });
+		h += tile('mood', 'heart', '¿Cómo te sientes?', form.mood ? MOODS[form.mood - 1] : '—', '<div class="mf-moods">' + mh + '</div>', form.mood > 0);
+		h += '</div>';
+
+		h += '<details class="mf-extra"' + (form.weight != null || form.sleep ? ' open' : '') + '><summary>' + ic('scale', 'mf-i mf-i-xs') + ' Peso y sueño <span class="mf-muted">(opcional)</span></summary><div class="mf-extra-b"><label>Peso<span class="mf-in"><input type="number" step="0.1" min="30" max="400" data-f="weight" value="' + (form.weight != null ? form.weight : '') + '" placeholder="' + (lw ? num(lw) : '0,0') + '"><span>kg</span></span></label><label>Dormí<span class="mf-in"><input type="number" min="0" max="14" step="0.5" data-f="sleep" value="' + (form.sleep || '') + '" placeholder="0"><span>horas</span></span></label></div>' + (P.suave ? '<p class="mf-small mf-muted">No hace falta pesarte: tu equipo te pesa en consulta.</p>' : '') + '</details>';
+
+		h += '<div class="mf-save"><button type="button" class="mf-btn mf-btn-lg" id="mf-save"' + (D.readonly ? ' disabled' : '') + '>' + ic('check') + ' Guardar mi día</button><span class="mf-muted" id="mf-save-msg">' + (D.readonly ? 'Vista del equipo: solo lectura.' : (D.demo ? 'Demo: guarda y mira cómo sumas puntos.' : 'Cada misión suma puntos.')) + '</span></div>';
+
+		var menu = P.nutricion.menu[dow];
+		h += '<div class="mf-today"><div class="mf-card mf-today-c"><span class="mf-kicker">' + ic('plate', 'mf-i mf-i-xs') + ' Hoy comes</span><ul class="mf-menu-s">';
+		mealNames.forEach(function (m) { h += '<li><b>' + esc(m) + '</b><span>' + esc(menu[m]) + '</span></li>'; });
+		h += '</ul></div><div class="mf-card mf-today-c"><span class="mf-kicker">' + ic('run', 'mf-i mf-i-xs') + ' Hoy te mueves</span><h3>' + esc(todayWork[1]) + '</h3><p>' + esc(todayWork[2]) + '</p>';
+		if (ch) { h += '<div class="mf-today-ch"><span>' + ic('trophy', 'mf-i mf-i-xs') + ' Reto: <b>' + esc(ch.titulo) + '</b></span><div class="mf-bar"><i style="width:' + Math.round(100 * ch.cuenta / ch.meta) + '%"></i></div><small>' + ch.cuenta + ' de ' + ch.meta + ' · +' + ch.xp + ' XP</small></div>'; }
+		h += '</div>';
+		if (D.message || D.next) {
+			h += '<div class="mf-card mf-today-c mf-team-msg"><span class="mf-kicker">' + ic('team', 'mf-i mf-i-xs') + ' Tu equipo</span>' + (D.message ? '<p>' + esc(D.message) + '</p>' : '') + (D.next ? '<div class="mf-appt">' + ic('calendar') + '<span>Próxima cita<br><b>' + esc(fdate(D.next, true)) + '</b></span></div>' : '') + '</div>';
+		}
+		h += '</div></section>';
+		return h;
+	}
+
+	/* ---------- MI PLAN: four cards ---------- */
+	var menuDay = dow;
+	function menuList(d) { var m = P.nutricion.menu[d]; return mealNames.map(function (k) { return '<li><b>' + esc(k) + '</b><span>' + esc(m[k]) + '</span></li>'; }).join(''); }
+	function secPlan() {
+		var n = P.nutricion, e = P.ejercicio, m = P.mente, wm = m.semanas[week - 1], g = P.genetica;
+		var h = '<section class="mf-sec" id="sec-plan"><div class="mf-plan-head"><div><span class="mf-kicker">Validado por tu equipo · mes ' + D.month + '</span><h1>Mi plan</h1><p class="mf-muted">' + fdate(P.start) + ' – ' + fdate(P.end) + '</p></div><a class="mf-btn mf-btn-ghost mf-btn-sm" href="' + esc(D.print) + '" target="_blank" rel="noopener">' + ic('print') + ' PDF</a></div>';
+		h += '<div class="mf-pgrid">';
+		// Eat
+		var kc = n.proteina_g * 4 + n.carbo_g * 4 + n.grasa_g * 9;
+		h += '<div class="mf-card mf-pc mf-pc-eat"><div class="mf-pc-h"><span class="mf-pc-ic">' + ic('plate') + '</span><h2>Comer</h2></div><div class="mf-pc-kcal">' + donut([[n.proteina_g * 4, '#3ca297'], [n.carbo_g * 4, '#2a6698'], [n.grasa_g * 9, '#c98a12']], int(n.kcal), 'kcal al día') + '<ul class="mf-macros"><li><i style="background:#3ca297"></i>Proteína <b>' + n.proteina_g + ' g</b></li><li><i style="background:#2a6698"></i>Carbohidratos <b>' + n.carbo_g + ' g</b></li><li><i style="background:#c98a12"></i>Grasas <b>' + n.grasa_g + ' g</b></li><li>' + ic('drop', 'mf-i mf-i-xs') + 'Agua <b>' + num(n.agua_ml / 1000) + ' L</b></li></ul></div>';
+		h += '<ul class="mf-rules">' + n.reglas.slice(0, 3).map(function (r) { return '<li>' + ic('check', 'mf-i mf-i-xs') + esc(r) + '</li>'; }).join('') + '</ul>';
+		h += '<div class="mf-daychips" role="tablist">' + n.menu.map(function (d, i) { return '<button type="button" data-menu="' + i + '" class="' + (i === menuDay ? 'is-on' : '') + (i === dow ? ' is-today' : '') + '">' + esc(String(d.dia).slice(0, 3)) + '</button>'; }).join('') + '</div><ul class="mf-menu-s" id="mf-menu-day">' + menuList(menuDay) + '</ul>';
+		h += '<details class="mf-more"><summary>Preferir y evitar</summary><ul class="mf-tags mf-tags-good">' + n.preferir.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><ul class="mf-tags mf-tags-bad">' + n.evitar.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' + (P.notas && P.notas.nutricion ? '<p class="mf-note">' + ic('team', 'mf-i mf-i-xs') + esc(P.notas.nutricion) + '</p>' : '') + '</details></div>';
+		// Move
+		var wk = e.semanas[week - 1];
+		h += '<div class="mf-card mf-pc mf-pc-move"><div class="mf-pc-h"><span class="mf-pc-ic">' + ic('run') + '</span><h2>Moverme</h2><span class="mf-chip">Semana ' + week + '</span></div><p class="mf-pc-lead">' + esc(wk.enfoque) + '</p>';
+		h += '<ol class="mf-week7">' + wk.dias.map(function (d, k) { var t = String(d[1]).split(' ')[0].toLowerCase(); return '<li class="t-' + esc(t) + (k === dow ? ' is-today' : '') + '" title="' + esc(d[2]) + '"><b>' + esc(String(d[0]).slice(0, 3)) + '</b><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ol>';
+		h += '<div class="mf-mini3"><div><b>' + e.zona[0] + '–' + e.zona[1] + '</b><small>lpm, zona de quema</small></div><div><b>' + int(wk.pasos) + '</b><small>pasos al día</small></div><div><b>' + esc(e.aerobico.split(' (')[0]) + '</b><small>' + (e.bajo_impacto ? 'bajo impacto' : 'tu actividad') + '</small></div></div>';
+		h += '<details class="mf-more"><summary>Mi circuito de fuerza y cuidados</summary><ol class="mf-ex">' + e.fuerza.map(function (f) { return '<li><b>' + esc(f[0]) + '</b><small>' + esc(f[1]) + '</small></li>'; }).join('') + '</ol><ul class="mf-list">' + e.cuidados.map(function (c) { return '<li>' + ic('alert', 'mf-i mf-i-xs') + esc(c) + '</li>'; }).join('') + '</ul>' + (P.notas && P.notas.ejercicio ? '<p class="mf-note">' + ic('team', 'mf-i mf-i-xs') + esc(P.notas.ejercicio) + '</p>' : '') + '</details></div>';
+		// Mind
+		h += '<div class="mf-card mf-pc mf-pc-mind"><div class="mf-pc-h"><span class="mf-pc-ic">' + ic('lotus') + '</span><h2>Mente</h2><span class="mf-chip">Semana ' + week + '</span></div><h3>' + esc(wm.titulo) + '</h3><p class="mf-pc-lead">' + esc(wm.tarea) + '</p><div class="mf-audios2">';
+		Object.keys(m.audios).forEach(function (k) { var a = m.audios[k]; h += '<button type="button" class="mf-audio2' + (k === wm.audio ? ' is-week' : '') + '" data-audio="' + esc(k) + '"><span>' + ic('play') + '</span><b>' + esc(a.titulo) + '</b><small>' + a.minutos + ' min</small></button>'; });
+		h += '</div><details class="mf-more"><summary>Mis 4 semanas</summary><ol class="mf-modules">' + m.semanas.map(function (w) { return '<li class="' + (w.semana < week ? 'is-done' : (w.semana === week ? 'is-on' : '')) + '"><b>' + w.semana + '</b><span><strong>' + esc(w.titulo) + '</strong><small>' + esc(w.objetivo) + '</small></span></li>'; }).join('') + '</ol>' + (P.notas && P.notas.mente ? '<p class="mf-note">' + ic('team', 'mf-i mf-i-xs') + esc(P.notas.mente) + '</p>' : '') + '</details></div>';
+		// Medicine
+		var nextC = P.citas.filter(function (c) { return c[0] >= today; }).slice(0, 2);
+		h += '<div class="mf-card mf-pc mf-pc-med"><div class="mf-pc-h"><span class="mf-pc-ic">' + ic('pill') + '</span><h2>Medicina</h2></div>' + (P.medico ? '<p class="mf-pre">' + esc(P.medico) + '</p>' : '<p class="mf-muted">Tu médico no indicó fármacos este mes.</p>') + '<p class="mf-small mf-muted">Nunca cambies una dosis sin hablar con tu médico.</p>';
+		h += '<div class="mf-dna-s">' + ic('dna', 'mf-i mf-i-xs') + '<span><b>' + esc(g.titulo) + '</b></span></div>';
+		if (nextC.length) { h += '<ul class="mf-next">' + nextC.map(function (c) { return '<li>' + ic('calendar', 'mf-i mf-i-xs') + '<b>' + fdate(c[0]) + '</b><span>' + esc(c[1]) + '</span></li>'; }).join('') + '</ul>'; }
+		h += '<details class="mf-more"><summary>Avisa a tu equipo si…</summary><ul class="mf-list">' + P.avisar.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul><p class="mf-small">' + esc(g.texto) + '</p></details></div>';
+		return h + '</div></section>';
+	}
+	function donut(parts, big, small) {
+		var tot = parts.reduce(function (a, p) { return a + p[0]; }, 0), r = 62, c = 2 * Math.PI * r, off = 0, s = '<svg class="mf-donut" viewBox="0 0 160 160">';
+		parts.forEach(function (p) { var l = c * p[0] / tot; s += '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="' + p[1] + '" stroke-width="18" stroke-dasharray="' + (l - 2) + ' ' + (c - l + 2) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 80 80)"/>'; off += l; });
+		return s + '<text x="80" y="80" text-anchor="middle" class="mf-donut-big">' + big + '</text><text x="80" y="100" text-anchor="middle" class="mf-donut-sm">' + small + '</text></svg>';
+	}
+
+
+	/* ---------- PROGRESO: a chart, three numbers ---------- */
+	function secProgreso() {
+		var lw = lastWeight(), w0 = D.start_weight, vs = D.visits, v0 = vs[0] || {}, vl = vs[vs.length - 1] || {};
+		var h = '<section class="mf-sec" id="sec-progreso"><div class="mf-kpis mf-kpis3">';
+		h += kpi('scale', 'Peso', lw ? num(lw) + ' kg' : '—', w0 && lw ? delta(lw - w0, ' kg', true) : '');
+		h += kpi('run', 'Cintura', vl.cintura ? num(vl.cintura) + ' cm' : '—', v0.cintura && vl.cintura ? delta(vl.cintura - v0.cintura, ' cm', true) : '');
+		h += kpi('calendar', 'Días registrados', D.rows.length, 'de ' + dayN + ' del plan');
+		h += '</div><div class="mf-card"><div class="mf-card-h"><h2>Mi peso</h2>' + (P.objetivos.peso ? '<span class="mf-chip mf-chip-mint">Meta: ' + num(P.objetivos.peso[2]) + '–' + num(P.objetivos.peso[3]) + ' kg</span>' : '') + '</div>' + weightChart() + (P.suave ? '<p class="mf-muted mf-small">Lo que cuenta es la tendencia que revisamos en consulta, no el número de cada día.</p>' : '') + '</div>';
+		h += '<div class="mf-grid"><div class="mf-card"><div class="mf-card-h"><h3>Pasos · 14 días</h3></div>' + stepsChart() + '</div><div class="mf-card"><div class="mf-card-h"><h3>Mi constancia</h3></div>' + heatmap() + '</div></div>';
+		if (D.labs && D.labs.length) { h += '<details class="mf-card mf-more mf-more-card"><summary>Mis análisis del inicio</summary>' + labs() + '</details>'; }
+		return h + '</section>';
+	}
 	function weightChart() {
 		var pts = [];
 		D.rows.forEach(function (r) { if (r.weight != null) { pts.push([r.day, r.weight]); } });
@@ -208,12 +245,6 @@
 		return h + '</div><div class="mf-legend"><span>Menos</span><i class="mf-heat-c l1"></i><i class="mf-heat-c l2"></i><i class="mf-heat-c l3"></i><i class="mf-heat-c l4"></i><span>Más misiones</span></div>';
 	}
 
-	function compTable() {
-		var h = '<table class="mf-table"><tr><th>Fecha</th><th>Peso</th><th>Cintura</th><th>Grasa</th><th>Músculo</th><th>Tensión</th></tr>';
-		D.visits.forEach(function (v) { h += '<tr><td>' + fdate(v.date) + '</td><td>' + num(v.peso) + ' kg</td><td>' + num(v.cintura) + ' cm</td><td>' + num(v.grasa) + ' %</td><td>' + num(v.musculo) + ' kg</td><td>' + (v.pas ? v.pas + '/' + v.pad : '—') + '</td></tr>'; });
-		return h + '</table>';
-	}
-
 	function labs() {
 		var h = '<div class="mf-labs">';
 		D.labs.forEach(function (l) {
@@ -224,76 +255,31 @@
 		return h + '</div>';
 	}
 
-	/* ---------- plan ---------- */
-	function secPlan() {
-		var n = P.nutricion, e = P.ejercicio;
-		var h = '<section class="mf-sec" id="sec-plan"><div class="mf-plan-head"><div><span class="mf-kicker">Plan validado por tu equipo</span><h1>Mi plan del mes ' + D.month + '</h1><p class="mf-muted">' + fdate(P.start, true) + ' – ' + fdate(P.end, true) + '</p></div><a class="mf-btn mf-btn-ghost" href="' + esc(D.print) + '" target="_blank" rel="noopener">' + ic('print') + ' Descargar PDF</a></div>';
-		h += '<div class="mf-sub" role="tablist"><button class="is-on" data-sub="nut">' + ic('plate') + 'Nutrición</button><button data-sub="rut">' + ic('run') + 'Rutina</button><button data-sub="med">' + ic('pill') + 'Medicina</button></div>';
-		// Nutrition
-		var kc = n.proteina_g * 4 + n.carbo_g * 4 + n.grasa_g * 9;
-		h += '<div class="mf-subp is-on" data-subp="nut"><div class="mf-grid"><div class="mf-card"><div class="mf-donut-wrap">' + donut([[n.proteina_g * 4, '#3ca297'], [n.carbo_g * 4, '#2a6698'], [n.grasa_g * 9, '#c98a12']], int(n.kcal), 'kcal al día') + '<ul class="mf-macros"><li><i style="background:#3ca297"></i>Proteína <b>' + n.proteina_g + ' g</b><small>' + Math.round(100 * n.proteina_g * 4 / kc) + ' %</small></li><li><i style="background:#2a6698"></i>Carbohidratos <b>' + n.carbo_g + ' g</b><small>' + Math.round(100 * n.carbo_g * 4 / kc) + ' %</small></li><li><i style="background:#c98a12"></i>Grasas <b>' + n.grasa_g + ' g</b><small>' + Math.round(100 * n.grasa_g * 9 / kc) + ' %</small></li><li><i style="background:#9fb0c3"></i>Fibra <b>' + n.fibra_g + ' g</b></li><li>' + ic('drop', 'mf-i mf-i-xs') + 'Agua <b>' + num(n.agua_ml / 1000) + ' L</b></li></ul></div><p class="mf-chip mf-chip-mint">' + esc(n.patron) + '</p><h3 style="margin-top:18px">Reparto del día</h3><div class="mf-reparto">' + mealNames.map(function (m) { return '<div><span>' + esc(m) + '</span><span class="mf-bar mf-bar-sm" style="margin:0"><i style="width:' + Math.round(100 * n.reparto[m] / (n.kcal * 0.3)) + '%"></i></span><b>' + n.reparto[m] + ' kcal</b></div>'; }).join('') + '</div><p class="mf-small mf-muted" style="margin-top:14px">Gasto estimado ' + int(n.gasto) + ' kcal · déficit ' + int(n.deficit) + ' kcal al día.</p></div>';
-		h += '<div class="mf-card"><h3>Mis reglas</h3><ul class="mf-list">' + n.reglas.map(function (r) { return '<li>' + ic('check', 'mf-i mf-i-xs') + esc(r) + '</li>'; }).join('') + '</ul>' + (P.notas && P.notas.nutricion ? '<div class="mf-note">' + ic('team', 'mf-i mf-i-xs') + '<b>Tu nutricionista:</b> ' + esc(P.notas.nutricion) + '</div>' : '') + '</div></div>';
-		h += '<div class="mf-card"><div class="mf-card-h"><h3>Menú de la semana</h3><span class="mf-muted mf-small">' + esc(n.ajuste) + '</span></div><div class="mf-scroll"><table class="mf-table mf-menu-t"><tr><th></th>' + mealNames.map(function (m) { return '<th>' + esc(m) + '<small>' + n.reparto[m] + ' kcal</small></th>'; }).join('') + '</tr>';
-		n.menu.forEach(function (d, i) { h += '<tr class="' + (i === dow ? 'is-today' : '') + '"><th>' + esc(d.dia) + '</th>' + mealNames.map(function (m) { return '<td>' + esc(d[m]) + '</td>'; }).join('') + '</tr>'; });
-		h += '</table></div></div><div class="mf-grid"><div class="mf-card mf-good-c"><h3>' + ic('leaf') + 'Preferir</h3><ul class="mf-tags">' + n.preferir.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div><div class="mf-card mf-bad-c"><h3>' + ic('alert') + 'Evitar este mes</h3><ul class="mf-tags">' + n.evitar.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div></div>';
-		// Routine
-		h += '<div class="mf-subp" data-subp="rut"><div class="mf-kpis">' + kpi('heart', 'Zona de quema', e.zona[0] + '–' + e.zona[1] + ' lpm', 'puedes hablar, no cantar') + kpi('run', 'Tu actividad', esc(e.aerobico.split(' (')[0]), e.bajo_impacto ? 'bajo impacto' : '') + kpi('steps', 'Pasos esta semana', int(wkPlan.pasos), 'semana ' + week + ' de 4') + kpi('dumbbell', 'Nivel', esc(e.nivel.charAt(0).toUpperCase() + e.nivel.slice(1)), e.marcha_pct ? 'marcha 6 min: ' + e.marcha_pct + ' % de lo esperado' : '') + '</div>';
-		h += '<div class="mf-weeks">';
-		e.semanas.forEach(function (w) {
-			h += '<div class="mf-card mf-week' + (w.semana === week ? ' is-on' : '') + '"><div class="mf-card-h"><h3>Semana ' + w.semana + '</h3><span class="mf-chip">' + esc(w.enfoque) + '</span></div><ul class="mf-days">';
-			w.dias.forEach(function (d, k) { h += '<li class="' + (w.semana === week && k === dow ? 'is-today' : '') + ' t-' + esc(d[1].split(' ')[0].toLowerCase()) + '"><b>' + esc(d[0]) + '</b><span><em>' + esc(d[1]) + '</em>' + esc(d[2]) + '</span></li>'; });
-			h += '</ul></div>';
-		});
-		h += '</div><div class="mf-grid"><div class="mf-card"><h3>' + ic('dumbbell') + 'Mi circuito de fuerza</h3><ol class="mf-ex">' + e.fuerza.map(function (f) { return '<li><b>' + esc(f[0]) + '</b><small>' + esc(f[1]) + '</small></li>'; }).join('') + '</ol></div><div class="mf-card"><h3>' + ic('alert') + 'Seguridad</h3><ul class="mf-list">' + e.cuidados.map(function (c) { return '<li>' + ic('check', 'mf-i mf-i-xs') + esc(c) + '</li>'; }).join('') + '</ul>' + (P.notas && P.notas.ejercicio ? '<div class="mf-note">' + ic('team', 'mf-i mf-i-xs') + '<b>Tu entrenador:</b> ' + esc(P.notas.ejercicio) + '</div>' : '') + '</div></div></div>';
-		// Medicine
-		var g = P.genetica;
-		h += '<div class="mf-subp" data-subp="med"><div class="mf-grid"><div class="mf-card mf-dna"><span class="mf-kicker">' + ic('dna', 'mf-i mf-i-xs') + ' Tu genética</span><h3>' + esc(g.titulo) + '</h3><p>' + esc(g.texto) + '</p>' + (g.poligenico ? '<small>' + esc(g.poligenico) + '</small>' : '') + '</div>';
-		h += '<div class="mf-card"><h3>' + ic('pill') + 'Indicación de tu médico</h3>' + (P.medico ? '<p class="mf-pre">' + esc(P.medico) + '</p>' : '<p class="mf-muted">Tu endocrinólogo no indicó fármacos este mes.</p>') + '<p class="mf-small mf-muted">Nunca cambies una dosis sin hablar con tu médico.</p></div></div>';
-		h += '<div class="mf-grid"><div class="mf-card"><h3>' + ic('calendar') + 'Mis citas del mes</h3><ul class="mf-timeline">' + P.citas.map(function (c) { return '<li class="' + (c[0] < today ? 'is-past' : '') + '"><b>' + fdate(c[0], true) + '</b><span>' + esc(c[1]) + '</span></li>'; }).join('') + '</ul></div><div class="mf-card mf-bad-c"><h3>' + ic('alert') + 'Avisa a tu equipo si</h3><ul class="mf-list">' + P.avisar.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div></div></div>';
-		return h + '</section>';
-	}
 
-	function donut(parts, big, small) {
-		var tot = parts.reduce(function (a, p) { return a + p[0]; }, 0), r = 62, c = 2 * Math.PI * r, off = 0, s = '<svg class="mf-donut" viewBox="0 0 160 160">';
-		parts.forEach(function (p) { var l = c * p[0] / tot; s += '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="' + p[1] + '" stroke-width="18" stroke-dasharray="' + (l - 2) + ' ' + (c - l + 2) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 80 80)"/>'; off += l; });
-		return s + '<text x="80" y="80" text-anchor="middle" class="mf-donut-big">' + big + '</text><text x="80" y="100" text-anchor="middle" class="mf-donut-sm">' + small + '</text></svg>';
-	}
-
-	/* ---------- mind ---------- */
-	function secMente() {
-		var m = P.mente, wm = m.semanas[week - 1];
-		var h = '<section class="mf-sec" id="sec-mente"><div class="mf-mind-hero"><span class="mf-kicker">Semana ' + week + ' · Programa de mente</span><h1>' + esc(wm.titulo) + '</h1><p>' + esc(wm.objetivo) + '</p><div class="mf-mind-grid"><div><b>Técnica</b><span>' + esc(wm.tecnica) + '</span></div><div><b>Tu tarea</b><span>' + esc(wm.tarea) + '</span></div></div></div>';
-		h += '<div class="mf-player" id="mf-player" hidden><div class="mf-orb"><i></i><i></i><i></i></div><div class="mf-player-b"><span class="mf-kicker" id="mf-p-when"></span><h3 id="mf-p-title"></h3><p id="mf-p-line" class="mf-p-line"></p><div class="mf-bar"><i id="mf-p-bar" style="width:0"></i></div><div class="mf-row"><button type="button" class="mf-btn" id="mf-p-stop">' + ic('stop') + ' Detener</button><label class="mf-toggle"><input type="checkbox" id="mf-p-pad" checked><span></span>Sonido de fondo</label></div></div></div>';
-		h += '<div class="mf-audios">';
-		Object.keys(m.audios).forEach(function (k) {
-			var a = m.audios[k];
-			h += '<button type="button" class="mf-audio' + (k === wm.audio ? ' is-week' : '') + '" data-audio="' + esc(k) + '"><span class="mf-audio-play">' + ic('play') + '</span><span><b>' + esc(a.titulo) + '</b><small>' + a.minutos + ' min · ' + esc(a.momento) + '</small></span>' + (k === wm.audio ? '<em>Esta semana</em>' : '') + '</button>';
-		});
-		h += '</div><div class="mf-grid"><div class="mf-card"><h3>' + ic('sparkle') + 'Cada día</h3><ul class="mf-list">' + m.diario.map(function (x) { return '<li>' + ic('check', 'mf-i mf-i-xs') + esc(x) + '</li>'; }).join('') + '</ul>' + (P.notas && P.notas.mente ? '<div class="mf-note">' + ic('team', 'mf-i mf-i-xs') + '<b>Tu psicólogo:</b> ' + esc(P.notas.mente) + '</div>' : '') + '</div><div class="mf-card mf-affs"><h3>' + ic('heart') + 'Mis afirmaciones</h3><div class="mf-aff-list">' + m.afirmaciones.map(function (x, i) { return '<p class="' + (i === (dayN - 1) % m.afirmaciones.length ? 'is-on' : '') + '">' + esc(x) + '</p>'; }).join('') + '</div></div></div>';
-		h += '<div class="mf-card"><h3>Mis 4 semanas</h3><ol class="mf-modules">' + m.semanas.map(function (w) { return '<li class="' + (w.semana < week ? 'is-done' : (w.semana === week ? 'is-on' : '')) + '"><b>' + w.semana + '</b><span><strong>' + esc(w.titulo) + '</strong><small>' + esc(w.objetivo) + '</small></span></li>'; }).join('') + '</ol><p class="mf-small mf-muted">' + esc(m.enfoque) + '</p></div>';
-		return h + '</section>';
-	}
-
-	/* ---------- achievements ---------- */
+	/* ---------- LOGROS ---------- */
 	function secLogros() {
 		var LV = ['Semilla', 'Brote', 'Impulso', 'Constancia', 'Fuerza', 'Transformación', 'Inspiración', 'Leyenda MAGEN'];
-		var h = '<section class="mf-sec" id="sec-logros"><div class="mf-path">';
+		var h = '<section class="mf-sec" id="sec-logros"><div class="mf-lvl-hero"><div class="mf-level-badge"><b>' + G.nivel + '</b><span>nivel</span></div><div><h2>' + esc(G.nombre) + '</h2>' + (G.siguiente ? '<p>' + int(G.falta) + ' puntos para <b>' + esc(G.siguiente) + '</b></p>' : '<p>Nivel máximo</p>') + '<div class="mf-bar"><i style="width:' + G.progreso + '%"></i></div></div></div><div class="mf-path">';
 		LV.forEach(function (n, i) { h += '<div class="mf-node' + (i + 1 < G.nivel ? ' is-done' : (i + 1 === G.nivel ? ' is-on' : '')) + '"><b>' + (i + 1) + '</b><span>' + esc(n) + '</span></div>'; });
-		h += '</div><div class="mf-kpis">' + kpi('star', 'Puntos', int(G.xp) + ' XP', G.siguiente ? int(G.falta) + ' para ' + esc(G.siguiente) : '') + kpi('flame', 'Racha actual', G.racha + ' días', 'mejor: ' + G.mejor + ' días') + kpi('medal', 'Insignias', G.ganadas + ' de ' + G.insignias.length, '') + kpi('calendar', 'Días registrados', D.rows.length, 'de ' + dayN + ' del plan') + '</div>';
+		h += '</div><div class="mf-kpis mf-kpis3">' + kpi('star', 'Puntos', int(G.xp), 'XP') + kpi('flame', 'Racha', G.racha + ' días', 'mejor: ' + G.mejor) + kpi('medal', 'Insignias', G.ganadas + ' de ' + G.insignias.length, '') + '</div>';
 		h += '<div class="mf-card"><h2>Retos del mes</h2><div class="mf-challenges">';
-		G.retos.forEach(function (c) { h += '<div class="mf-ch ' + c.estado + '"><span class="mf-kicker">Semana ' + c.semana + ' · ' + ({ activo: 'en curso', logrado: 'logrado', cerrado: 'cerrado', proximo: 'próximo' })[c.estado] + '</span><b>' + esc(c.titulo) + '</b><small>' + esc(c.texto) + '</small><div class="mf-bar"><i style="width:' + Math.round(100 * c.cuenta / c.meta) + '%"></i></div><span class="mf-row mf-between"><span>' + c.cuenta + '/' + c.meta + '</span><b>+' + c.xp + ' XP</b></span></div>'; });
+		G.retos.forEach(function (c) { h += '<div class="mf-ch ' + c.estado + '"><span class="mf-kicker">Semana ' + c.semana + ' · ' + ({ activo: 'en curso', logrado: 'logrado', cerrado: 'cerrado', proximo: 'próximo' })[c.estado] + '</span><b>' + esc(c.titulo) + '</b><div class="mf-bar"><i style="width:' + Math.round(100 * c.cuenta / c.meta) + '%"></i></div><span class="mf-row mf-between"><span>' + c.cuenta + '/' + c.meta + '</span><b>+' + c.xp + ' XP</b></span></div>'; });
 		h += '</div></div><div class="mf-card"><h2>Insignias</h2><div class="mf-badges">';
-		G.insignias.forEach(function (b) { h += '<div class="mf-badge' + (b.fecha ? ' is-on' : '') + '"><span>' + ic(b.icono) + '</span><b>' + esc(b.nombre) + '</b><small>' + (b.fecha ? 'Ganada el ' + fdate(b.fecha) : esc(b.texto)) + '</small></div>'; });
+		G.insignias.forEach(function (b) { h += '<div class="mf-badge' + (b.fecha ? ' is-on' : '') + '" title="' + esc(b.texto) + '"><span>' + ic(b.icono) + '</span><b>' + esc(b.nombre) + '</b><small>' + (b.fecha ? fdate(b.fecha) : 'por ganar') + '</small></div>'; });
 		return h + '</div></div></section>';
 	}
 
 	/* ---------- render & events ---------- */
+	function player() {
+		return '<div class="mf-player" id="mf-player" hidden><div class="mf-orb"><i></i><i></i><i></i></div><div class="mf-player-b"><span class="mf-kicker" id="mf-p-when"></span><h3 id="mf-p-title"></h3><p id="mf-p-line" class="mf-p-line"></p><div class="mf-bar"><i id="mf-p-bar" style="width:0"></i></div><div class="mf-row"><button type="button" class="mf-btn mf-btn-sm" id="mf-p-stop">' + ic('stop') + ' Detener</button><label class="mf-toggle"><input type="checkbox" id="mf-p-pad" checked><span></span>Sonido de fondo</label></div></div><button type="button" class="mf-p-x" id="mf-p-x" aria-label="Cerrar">×</button></div>';
+	}
 	function render(tab) {
-		root.innerHTML = secHoy() + secProgreso() + secPlan() + secMente() + secLogros() + '<div class="mf-toast" id="mf-toast" role="status"></div><canvas id="mf-confetti" aria-hidden="true"></canvas>';
+		root.innerHTML = secHoy() + secPlan() + secProgreso() + secLogros() + player() + '<div class="mf-toast" id="mf-toast" role="status"></div><canvas id="mf-confetti" aria-hidden="true"></canvas>';
 		show(tab || (location.hash || '#hoy').slice(1));
 		bind();
 	}
 	function show(tab) {
+		if (tab === 'mente') { tab = 'plan'; }
 		if (!document.getElementById('sec-' + tab)) { tab = 'hoy'; }
 		document.querySelectorAll('.mf-sec').forEach(function (s) { s.classList.toggle('is-on', s.id === 'sec-' + tab); });
 		document.querySelectorAll('.mf-tabs a').forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-tab') === tab); });
@@ -303,21 +289,22 @@
 	});
 
 	function bind() {
-		root.querySelectorAll('[data-water]').forEach(function (b) { b.onclick = function () { var v = +b.getAttribute('data-water'); form.water = form.water === v ? v - 1 : v; refreshHoy(); }; });
-		root.querySelectorAll('[data-meal]').forEach(function (b) { b.onclick = function () { var v = +b.getAttribute('data-meal'); form.meals = form.meals === v ? v - 1 : v; refreshHoy(); }; });
+		root.querySelectorAll('[data-inc]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-inc'); form[k] = Math.min(+b.getAttribute('data-max'), (form[k] || 0) + 1); refreshHoy(); }; });
+		root.querySelectorAll('[data-dec]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-dec'); form[k] = Math.max(0, (form[k] || 0) - 1); refreshHoy(); }; });
+		root.querySelectorAll('[data-toggle]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-toggle'); form[k] = form[k] ? 0 : 1; refreshHoy(); }; });
 		root.querySelectorAll('[data-mood]').forEach(function (b) { b.onclick = function () { form.mood = +b.getAttribute('data-mood'); refreshHoy(); }; });
 		root.querySelectorAll('input[data-f]').forEach(function (i) {
-			i.onchange = function () { var f = i.getAttribute('data-f'); form[f] = i.type === 'checkbox' ? (i.checked ? 1 : 0) : (i.value === '' ? (f === 'weight' ? null : 0) : +i.value); if (i.type === 'checkbox') { refreshHoy(); } };
+			i.onchange = function () { var f = i.getAttribute('data-f'); form[f] = i.value === '' ? (f === 'weight' ? null : 0) : +i.value; if (f === 'steps') { refreshHoy(); } };
 		});
 		var sv = document.getElementById('mf-save'); if (sv) { sv.onclick = save; }
-		root.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-sub'); root.querySelectorAll('[data-sub]').forEach(function (x) { x.classList.toggle('is-on', x === b); }); root.querySelectorAll('[data-subp]').forEach(function (p) { p.classList.toggle('is-on', p.getAttribute('data-subp') === k); }); }; });
+		root.querySelectorAll('[data-menu]').forEach(function (b) { b.onclick = function () { menuDay = +b.getAttribute('data-menu'); root.querySelectorAll('[data-menu]').forEach(function (x) { x.classList.toggle('is-on', x === b); }); document.getElementById('mf-menu-day').innerHTML = menuList(menuDay); }; });
 		root.querySelectorAll('[data-audio]').forEach(function (b) { b.onclick = function () { play(b.getAttribute('data-audio')); }; });
-		root.querySelectorAll('[data-goaudio]').forEach(function (b) { b.onclick = function () { history.replaceState(null, '', '#mente'); show('mente'); play(b.getAttribute('data-goaudio')); }; });
 		var st = document.getElementById('mf-p-stop'); if (st) { st.onclick = stop; }
+		var px = document.getElementById('mf-p-x'); if (px) { px.onclick = function () { stop(); document.getElementById('mf-player').hidden = true; }; }
 	}
 	function refreshHoy() {
 		var y = window.scrollY, sec = document.getElementById('sec-hoy'), tmp = document.createElement('div');
-		tmp.innerHTML = secHoy(); sec.replaceWith(tmp.firstChild); show('hoy'); bind(); window.scrollTo(0, y);
+		var on = sec.classList.contains('is-on'); tmp.innerHTML = secHoy(); tmp.firstChild.classList.toggle('is-on', on); sec.replaceWith(tmp.firstChild); bind(); window.scrollTo(0, y);
 	}
 
 	function toast(msg) { var t = document.getElementById('mf-toast'); t.innerHTML = msg; t.classList.add('is-on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('is-on'); }, 4200); }
@@ -327,6 +314,7 @@
 		var b = document.getElementById('mf-save'); b.disabled = true;
 		var fd = new FormData();
 		fd.append('action', D.demo ? 'magen_fit_demo_checkin' : 'magen_fit_checkin'); fd.append('nonce', D.nonce); fd.append('day', today);
+		if (D.demo) { fd.append('demo', D.demo); }
 		['weight', 'water', 'steps', 'meals', 'mood', 'sleep'].forEach(function (k) { fd.append(k, form[k] == null ? '' : form[k]); });
 		if (form.workout) { fd.append('workout', 1); }
 		if (form.audio) { fd.append('audio', 1); }
@@ -335,8 +323,8 @@
 			if (!res.success) { toast((res.data && res.data.message) || 'No se pudo guardar.'); return; }
 			var lvl = res.data.levelup, gained = res.data.gained, nb = res.data.badges;
 			G = res.data.game; D.rows = res.data.rows; indexRows(); cur = rowsBy[today] || cur; cur.updated = 1;
-			render('hoy');
-			var msg = (D.demo ? '<b>¡Así se ve un día guardado!</b> (demo, no se guarda) ' : '<b>¡Día guardado!</b> ') + (gained > 0 ? '+' + gained + ' XP' : 'Sigue así.');
+			var tab = (document.querySelector('.mf-sec.is-on') || {}).id; render(tab ? tab.replace('sec-', '') : 'hoy');
+			var msg = (D.demo ? '<b>¡Así se ve un día guardado!</b> (demo, no se guarda) ' : '<b>¡Día guardado!</b> ') + (gained > 0 ? '+' + gained + ' puntos' : 'Sigue así.');
 			if (nb && nb.length) { msg += '<br>' + ic('medal', 'mf-i mf-i-xs') + ' Nueva insignia: <b>' + esc(nb.map(function (x) { return x.nombre; }).join(', ')) + '</b>'; }
 			if (lvl) { msg += '<br>' + ic('crown', 'mf-i mf-i-xs') + ' ¡Subiste al nivel ' + G.nivel + ': <b>' + esc(G.nombre) + '</b>!'; }
 			toast(msg);
@@ -366,7 +354,6 @@
 		var pl = document.getElementById('mf-player'); pl.hidden = false;
 		document.getElementById('mf-p-title').textContent = a.titulo;
 		document.getElementById('mf-p-when').textContent = a.minutos + ' min · ' + a.momento;
-		pl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		var parts = a.texto.split('[p]').map(function (s) { return s.trim(); }).filter(Boolean), i = 0, line = document.getElementById('mf-p-line'), bar = document.getElementById('mf-p-bar');
 		speaking = { key: key, stop: false };
 		var me = speaking;
@@ -385,7 +372,7 @@
 		}
 		function finish() {
 			pl.classList.remove('is-playing'); stopPad(); line.textContent = 'Terminaste. Junta el pulgar y el índice y llévate esta calma contigo.';
-			if (!form.audio && !D.readonly) { form.audio = 1; save(); }
+			if (!form.audio && !D.readonly) { form.audio = 1; refreshHoy(); save(); }
 		}
 		next();
 	}

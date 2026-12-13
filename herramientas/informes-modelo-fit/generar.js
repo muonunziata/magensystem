@@ -1,4 +1,4 @@
-// Model source reports for the MAGEN Fit demo patient (MF-FIT-0001, fictitious).
+// Model source reports for the MAGEN Fit demo patients (MF-FIT-0001 with genetics, MF-FIT-0002 without; fictitious).
 // Every person, lab and number here is invented and matches Magen_Fit_Demo_Data.
 // Usage: node generar.js <output-dir>   (needs Playwright)
 const { chromium } = require('playwright');
@@ -7,7 +7,7 @@ const path = require('path');
 const out = process.argv[2] || './salida';
 fs.mkdirSync(out, { recursive: true });
 
-const P = { nombre: 'Valentina Rojas', codigo: 'MF-FIT-0001', sexo: 'Femenino', nac: '08/05/1992', edad: '34 años', doc: 'V-00.000.000 (demo)' };
+let P = { nombre: 'Valentina Rojas', codigo: 'MF-FIT-0001', sexo: 'Femenino', nac: '08/05/1992', edad: '34 años', doc: 'V-00.000.000 (demo)' };
 const css = `
 @page{size:A4;margin:13mm 13mm 15mm}*{box-sizing:border-box}
 body{margin:0;font:9.2pt/1.38 "Inter","Segoe UI",Roboto,Arial,sans-serif;color:#1d2733;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -126,13 +126,89 @@ ${ps('Motivación para el cambio', 8, 10, '≥ 6 adecuada', 'Alta', '')}</table>
 <div class="sig"><div><b>Psic. Andrés Salas (demo)</b>Psicología clínica y PNL</div><div><b>Valentina Rojas</b>Recibí la devolución de resultados</div></div>
 <footer>Documento modelo de MAGEN Fit con datos ficticios. Instrumentos: BES (Gormally 1982), PHQ-9, GAD-7, TFEQ-R18 (puntajes transformados 0–100), PSQI, Rosenberg (escala 10–40), STOP-BANG, IWQOL-Lite (0–100).</footer>`);
 
+// ---- Demo 2: MF-FIT-0002, adult-onset obesity, no genetic study (3 reports). ----
+const set1 = [['1-Laboratorio-Helixora-HXD-2026-1186', lab], ['2-Panel-genetico-obesidad-Helixora-HXD-2026-1187', gen], ['3-Evaluacion-fisica-MAGEN-Fit', fis], ['4-Evaluacion-psicologica-MAGEN-Fit', psi]];
+const P1 = P;
+P = { nombre: 'Daniel Gómez', codigo: 'MF-FIT-0002', sexo: 'Masculino', nac: '22/03/1981', edad: '45 años', doc: 'V-00.000.001 (demo)' };
+const lab2 = wrap('#1f5c99', head('H', 'Helixora Diagnostics', 'Laboratorio clínico y genómica · laboratorio ficticio', 'Informe de laboratorio', 'N.º HXD-2026-1203<br>Toma: 12/11/2026 07:05 · ayuno 12 h<br>Validado: 13/11/2026 14:10') +
+pt('<div><span>Médico solicitante</span>Dra. Mariana Lugo (demo)</div><div><span>Programa</span>MAGEN Fit · evaluación inicial</div><div><span>Muestra</span>Suero, plasma EDTA, orina</div><div><span>Documento</span>' + P.doc + '</div>') +
+`<h2>Metabolismo de la glucosa</h2>` + T([
+ ['Glucosa en ayunas', '109', 'mg/dL', '70 – 99', 'H'], ['Hemoglobina glicada (HbA1c)', '6,0', '%', '< 5,7', 'H'], ['Insulina en ayunas', '21,5', 'µUI/mL', '2,0 – 20,0', 'H'],
+ ['HOMA-IR (calculado)', '5,8', '', '< 2,5', 'H'], ['Índice TyG (calculado)', '9,35', '', '< 8,5', 'H']]) +
+`<h2>Perfil lipídico</h2>` + T([
+ ['Colesterol total', '219', 'mg/dL', '< 200', 'H'], ['Triglicéridos', '212', 'mg/dL', '< 150', 'H'], ['Colesterol HDL', '36', 'mg/dL', '> 40 (hombre)', 'L'],
+ ['Colesterol LDL (Friedewald)', '141', 'mg/dL', '< 130', 'H'], ['Colesterol no-HDL', '183', 'mg/dL', '< 160', 'H']]) +
+`<h2>Función hepática</h2>` + T([
+ ['ALT (TGP)', '56', 'U/L', '< 41 (hombre)', 'H'], ['AST (TGO)', '41', 'U/L', '< 40', 'H'], ['GGT', '68', 'U/L', '< 60', 'H'], ['FIB-4 (calculado)', '1,07', '', '< 1,30 bajo riesgo']]) +
+`<h2>Función renal y ácido úrico</h2>` + T([
+ ['Creatinina', '1,02', 'mg/dL', '0,67 – 1,17'], ['TFG estimada (CKD-EPI 2021)', '92', 'mL/min/1,73 m²', '> 90'], ['Ácido úrico', '7,8', 'mg/dL', '3,4 – 7,0', 'H'],
+ ['Cociente albúmina/creatinina en orina', '18', 'mg/g', '< 30']]) +
+`<h2>Hematología</h2>` + T([
+ ['Hemoglobina', '15,1', 'g/dL', '13,5 – 17,5'], ['Leucocitos', '7,9', '× 10³/µL', '4,0 – 10,5'], ['Plaquetas', '231', '× 10³/µL', '150 – 400'], ['Ferritina', '260', 'ng/mL', '30 – 400']]) +
+`<h2>Endocrinología</h2>` + T([
+ ['TSH', '1,9', 'µUI/mL', '0,4 – 4,0'], ['T4 libre', '1,3', 'ng/dL', '0,8 – 1,8']]) +
+`<h2>Vitaminas e inflamación</h2>` + T([
+ ['25-OH vitamina D', '22', 'ng/mL', '30 – 100', 'L'], ['Vitamina B12', '390', 'pg/mL', '> 300'], ['Proteína C reactiva ultrasensible', '3,6', 'mg/L', '< 3,0', 'H']]) +
+`<div class="box k"><b>Comentario del laboratorio.</b> Perfil compatible con prediabetes y resistencia a la insulina, dislipidemia aterogénica con LDL elevado, hígado graso probable (ALT, AST y GGT altas con FIB-4 de bajo riesgo), hiperuricemia, déficit de vitamina D e inflamación de bajo grado. Función tiroidea normal. Los índices calculados se informan como apoyo a la interpretación clínica.</div>
+<div class="sig"><div><b>Lic. Gabriela Torres (demo)</b>Bioanalista · validación técnica</div><div><b>Dr. Ricardo Ibarra (demo)</b>Director del laboratorio · validación clínica</div></div>
+<footer>Helixora Diagnostics es un laboratorio ficticio usado en las demostraciones de Magen Fold. Valores de referencia para adultos; interpretar siempre con la historia clínica.</footer>`);
+
+const fis2 = wrap('#2f8f83', head('M', 'MAGEN Fit · Evaluación física', 'Composición corporal, capacidad aeróbica y fuerza', 'Informe de evaluación física', 'Fecha: 16/11/2026 · 07:30<br>Evaluador: Carlos Méndez (demo)') +
+pt('<div><span>Talla</span>176 cm</div><div><span>Actividad actual</span>Sedentario · 3.800 pasos/día</div><div><span>Preferencia</span>Bicicleta</div><div><span>Disponibilidad</span>4 días · 40 min</div>') +
+`<div class="cols"><div><h2>Antropometría</h2><table><tr><th>Medida</th><th style="text-align:right">Valor</th><th>Referencia</th></tr>
+<tr><td>Peso</td><td class="v">108,6 kg</td><td class="r">—</td></tr><tr><td>IMC</td><td class="v H">35,1 kg/m²</td><td class="r">18,5 – 24,9 (obesidad grado II)</td></tr>
+<tr><td>Cintura</td><td class="v H">114 cm</td><td class="r">&lt; 94 cm (hombre)</td></tr><tr><td>Cadera</td><td class="v">112 cm</td><td class="r">—</td></tr>
+<tr><td>Cintura/cadera</td><td class="v H">1,02</td><td class="r">&lt; 0,90</td></tr><tr><td>Cintura/talla</td><td class="v H">0,65</td><td class="r">&lt; 0,50</td></tr><tr><td>Cuello</td><td class="v H">44 cm</td><td class="r">&lt; 43 cm (hombre)</td></tr></table></div>
+<div><h2>Composición corporal (bioimpedancia)</h2><table><tr><th>Medida</th><th style="text-align:right">Valor</th><th>Referencia</th></tr>
+<tr><td>Grasa corporal</td><td class="v H">33,8 %</td><td class="r">8 – 25 % (hombre)</td></tr><tr><td>Masa grasa</td><td class="v">36,7 kg</td><td class="r">—</td></tr>
+<tr><td>Masa muscular esquelética</td><td class="v">38,5 %</td><td class="r">33 – 39 %</td></tr><tr><td>Grasa visceral (nivel)</td><td class="v H">16</td><td class="r">1 – 9</td></tr>
+<tr><td>Metabolismo en reposo (medido)</td><td class="v">1.985 kcal</td><td class="r">—</td></tr></table></div></div>
+<h2>Signos vitales en reposo</h2><table><tr><th>Medida</th><th style="text-align:right">Valor</th><th>Referencia</th></tr><tr><td>Presión arterial</td><td class="v H">138 / 88 mmHg</td><td class="r">&lt; 130 / 85 (con losartán)</td></tr><tr><td>Frecuencia cardiaca</td><td class="v">78 lpm</td><td class="r">60 – 100</td></tr><tr><td>Saturación de oxígeno</td><td class="v">96 %</td><td class="r">≥ 95 %</td></tr></table>
+<h2>Pruebas funcionales</h2><table><tr><th>Prueba</th><th style="text-align:right">Resultado</th><th>Esperado / referencia</th><th style="width:22%">Nivel</th></tr>
+<tr><td>Marcha de 6 minutos</td><td class="v">470 m</td><td class="r">606 m (Enright) · 78 %</td><td>${bar(78)}</td></tr>
+<tr><td>Levantarse de la silla 30 s</td><td class="v">13 rep.</td><td class="r">14 – 19 (bajo)</td><td>${bar(60)}</td></tr>
+<tr><td>Dinamometría de mano (dominante)</td><td class="v">41 kg</td><td class="r">≥ 40 kg (hombre 40–49)</td><td>${bar(82)}</td></tr>
+<tr><td>Flexibilidad (sentado, alcance)</td><td class="v">−2 cm</td><td class="r">+2 a +12 cm</td><td>${bar(30)}</td></tr>
+<tr><td>Equilibrio monopodal (ojos abiertos)</td><td class="v">22 s</td><td class="r">≥ 30 s</td><td>${bar(70)}</td></tr>
+<tr><td>Borg al terminar la marcha</td><td class="v">14</td><td class="r">«algo duro»</td><td></td></tr></table>
+<div class="box k"><b>Observaciones.</b> Sin lesiones ni dolor articular. Ronca y se levanta cansado: se sugiere estudio de sueño. Capacidad aeróbica y fuerza de piernas por debajo de lo esperado; fuerza de prensión normal. Apto para ejercicio de bajo impacto con control de presión. Recomendado: bicicleta (fija o de paseo) y caminata en zona de 113–130 lpm, fuerza 2 días con máquinas y peso corporal, movilidad de cadera e isquiotibiales. Repetir la marcha, la silla y la flexibilidad en la semana 4.</div>
+<div class="sig"><div><b>Carlos Méndez (demo)</b>Entrenamiento para la pérdida de peso</div><div><b>Dra. Mariana Lugo (demo)</b>Endocrinología · apto para ejercicio</div></div>
+<footer>Documento modelo de MAGEN Fit con datos ficticios. Referencias: Enright y Sherrill 1998 (marcha de 6 min), Rikli y Jones (Senior Fitness Test), ACSM.</footer>`);
+
+const psi2 = wrap('#5b4b9a', head('M', 'MAGEN Fit · Psicología y PNL', 'Conducta alimentaria, ánimo, sueño y motivación', 'Informe de evaluación psicológica', 'Fecha: 15/11/2026<br>Evaluador: Psic. Andrés Salas (demo)') +
+pt('<div><span>Modalidad</span>Entrevista + cuestionarios autoaplicados</div><div><span>Duración</span>50 min</div><div><span>Antecedentes</span>Sin TCA ni tratamiento psiquiátrico</div><div><span>Etapa de cambio</span>Preparación (Prochaska)</div>') +
+`<h2>Resultados de los cuestionarios</h2><table><tr><th>Instrumento</th><th style="text-align:right">Puntaje</th><th>Rango</th><th style="width:16%"></th><th>Punto de corte</th><th>Interpretación</th></tr>
+${ps('BES · Escala de atracones', 9, 46, '≥ 18 moderado · ≥ 27 grave', 'Sin atracones', '')}
+${ps('PHQ-9 · Depresión', 5, 27, '5–9 leve · ≥ 10 moderado', 'Síntomas leves', '')}
+<tr><td>&nbsp;&nbsp;PHQ-9 ítem 9 (ideas de hacerse daño)</td><td class="v">0</td><td class="r">0 – 3</td><td></td><td class="r">&gt; 0 activa alerta</td><td>Negativo</td></tr>
+${ps('GAD-7 · Ansiedad', 6, 21, '5–9 leve · ≥ 10 moderado', 'Ansiedad leve', '')}
+${ps('TFEQ-R18 · Restricción cognitiva', 33, 100, '≥ 60 alta', 'Baja', '')}
+${ps('TFEQ-R18 · Descontrol alimentario', 45, 100, '≥ 50 alto', 'Moderado', '')}
+${ps('TFEQ-R18 · Comer emocional', 38, 100, '≥ 50 alto', 'Moderado', '')}
+${ps('PSQI · Calidad del sueño', 10, 21, '> 5 mala calidad', 'Sueño de mala calidad', 'H')}
+${ps('Rosenberg · Autoestima', 29, 40, '< 26 baja', 'Adecuada', '')}
+${ps('STOP-BANG · Apnea del sueño', 6, 8, '≥ 5 riesgo alto', 'Riesgo alto', 'H')}
+${ps('IWQOL-Lite · Calidad de vida y peso', 66, 100, 'Más alto = mejor', 'Afectada (leve)', '')}
+${ps('Motivación para el cambio', 7, 10, '≥ 6 adecuada', 'Adecuada', '')}</table>
+<h2>Entrevista</h2><div class="cols"><div class="box"><b>Patrón principal</b><br>Se salta el desayuno, come rápido y tarde por el trabajo y pica en el carro entre visitas (empanada y malta). Cena pesada a las 21:30. Duerme unas 6 horas, ronca y se levanta cansado.</div><div class="box"><b>Creencias y recursos</b><br>Creencia: «no tengo tiempo para cuidarme». Recursos: el infarto de su padre como alarma, sus dos hijos y el fútbol con amigos como meta, buena organización en el trabajo.</div></div>
+<div class="box k"><b>Impresión y recomendaciones.</b> Sin atracones ni criterios de riesgo (PHQ-9 ítem 9 negativo). Patrón de comida desordenada por la agenda, más que emocional. Riesgo alto de apnea del sueño: derivar a estudio de sueño. Se recomienda el plan en modo normal: horarios fijos, comida preparada para el carro, «mi porqué» (sus hijos y el fútbol) y rutina de sueño. Reevaluar PSQI y STOP-BANG tras el estudio de sueño.</div>
+<p class="small">Las técnicas de PNL, relajación guiada y visualización son apoyo motivacional y no sustituyen la psicoterapia ni el tratamiento psiquiátrico cuando hace falta.</p>
+<div class="sig"><div><b>Psic. Andrés Salas (demo)</b>Psicología clínica y PNL</div><div><b>Daniel Gómez</b>Recibí la devolución de resultados</div></div>
+<footer>Documento modelo de MAGEN Fit con datos ficticios. Instrumentos: BES (Gormally 1982), PHQ-9, GAD-7, TFEQ-R18 (puntajes transformados 0–100), PSQI, Rosenberg (escala 10–40), STOP-BANG, IWQOL-Lite (0–100).</footer>`);
+const set2 = [['1-Laboratorio-Helixora-HXD-2026-1203', lab2], ['2-Evaluacion-fisica-MAGEN-Fit', fis2], ['3-Evaluacion-psicologica-MAGEN-Fit', psi2]];
+
+// Which set: node generar.js <dir> [1|2]  (default: both).
+const which = process.argv[3] || 'todos';
+const jobs = [];
+if (which !== '2') set1.forEach(([n, h]) => jobs.push([`MF-FIT-0001-Valentina-Rojas-${n}`, h]));
+if (which !== '1') set2.forEach(([n, h]) => jobs.push([`MF-FIT-0002-Daniel-Gomez-${n}`, h]));
+
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
-  const docs = [['1-Laboratorio-Helixora-HXD-2026-1186', lab], ['2-Panel-genetico-obesidad-Helixora-HXD-2026-1187', gen], ['3-Evaluacion-fisica-MAGEN-Fit', fis], ['4-Evaluacion-psicologica-MAGEN-Fit', psi]];
-  for (const [n, html] of docs) {
+  for (const [n, html] of jobs) {
     await p.setContent(html, { waitUntil: 'load' });
-    await p.pdf({ path: path.join(out, `MF-FIT-0001-Valentina-Rojas-${n}.pdf`), format: 'A4', printBackground: true, preferCSSPageSize: true });
+    await p.pdf({ path: path.join(out, `${n}.pdf`), format: 'A4', printBackground: true, preferCSSPageSize: true });
     console.log(n);
   }
   await b.close();

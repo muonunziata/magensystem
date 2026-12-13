@@ -7,5 +7,7 @@
 3. Evaluación física: antropometría, bioimpedancia, signos vitales y pruebas funcionales.
 4. Evaluación psicológica: BES, PHQ-9, GAD-7, TFEQ-R18, PSQI, Rosenberg, STOP-BANG, IWQOL-Lite.
 
+Desde Fit Hub 1.5.0 también crea los tres informes de **MF-FIT-0002 · Daniel Gómez** (demo sin estudio genético): laboratorio, evaluación física y psicológica. `node generar.js <carpeta> 1` hace solo la demo 1 y `... 2` solo la demo 2; sin número, las dos.
+
 Todos llevan la marca «MODELO · DATOS FICTICIOS». Para regenerarlos: `node generar.js <carpeta-de-salida>` (necesita Playwright).
 Si cambian los datos de la paciente demo en `class-mf-demo-data.php`, hay que cambiarlos también aquí.
