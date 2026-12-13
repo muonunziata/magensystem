@@ -1,5 +1,10 @@
 # Cambios
 
+## Audios y videos de las demos con voz humana (13-dic-2026, sin cambio de plugin)
+- Pedido de muo: los 10 videos de las demos se regeneraron con el sonido envolvente nuevo y una voz «lo más humana posible». Los 10 audios también.
+- La voz es Chatterbox Multilingual (Resemble AI, licencia MIT), que respira y entona como una persona. Su timbre sale de una frase de Kokoro, así que no imita a nadie real. Cada frase se revisa con Whisper y se repite si no se entiende. Se generan en `herramientas/audios-fit/motor_voz.py`, y con `VOZ=kokoro` se vuelve a la voz anterior.
+- Siguen en MAGEN Fit 1.4.0: solo cambian los archivos de `uploads/magen-fit/videos/` y `uploads/magen-fit/audios/`.
+
 ## MAGEN Fit 1.4.0 (13-dic-2026)
 - **Videos también en «Hoy»**, porque muo no los encontraba: la pestaña Hoy muestra los 5 videos guiados, con uno marcado como «Video de hoy» (va primero en el móvil). Siguen también en Mi plan → Mente.
 - **Sonido envolvente**, pedido de muo: el paisaje sonoro ahora suena en una sala con eco suave; el acorde cálido se mueve despacio de izquierda a derecha, el mar pasa de un lado al otro, hay campanitas lejanas alrededor y los cuencos suenan en estéreo. Funciona en vivo y en los archivos narrados.

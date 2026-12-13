@@ -1,45 +1,19 @@
 #!/usr/bin/env python3
-"""MAGEN Fit guided audios: warm, slow narration with Kokoro TTS (Apache-2.0), sentence by sentence.
+"""MAGEN Fit guided audios: warm, slow, human narration (motor_voz.py), sentence by sentence.
 
 Usage: python3 voz.py <guiones-audios.json> <work_dir> [CODE-key ...]
-Needs kokoro-onnx, soundfile, numpy, scipy and $KOKORO_DIR with kokoro.onnx + voices.bin.
+See motor_voz.py for what it needs.
 Each «[p]» block is one caption; inside a block every sentence gets a short breath pause, and after the block
 comes a bell and a longer silence. Writes <CODE>-<key>.voz.wav (48 kHz mono) and <CODE>-<key>.json (timeline).
 """
-import json, os, re, sys, hashlib
+import json, os, re, sys
 import numpy as np
 import soundfile as sf
-from scipy.signal import resample_poly
 
-SR = 48000
-VOICE, SPEED = 'ef_dora', 0.84
+from motor_voz import SR, tts   # VOZ=humana (Chatterbox) by default, VOZ=kokoro for the faster voice
+
 LEAD, TAIL = 7.0, 14.0         # soundscape before the first word and after the last
 BREATH, BLOCK = 0.85, 4.2      # pause between sentences / after each block (plus the bell)
-_k = None
-
-
-def kokoro():
-    global _k
-    if _k is None:
-        from kokoro_onnx import Kokoro
-        d = os.environ.get('KOKORO_DIR', '/tmp/tts')
-        _k = Kokoro(os.path.join(d, 'kokoro.onnx'), os.path.join(d, 'voices.bin'))
-    return _k
-
-
-def tts(text, cache):
-    key = hashlib.sha1(f'{VOICE}|{SPEED}|{text}'.encode()).hexdigest()[:16]
-    p = os.path.join(cache, key + '.wav')
-    if not os.path.exists(p):
-        s, sr = kokoro().create(text.replace('…', '...'), voice=VOICE, speed=SPEED, lang='es')
-        s = np.asarray(s, dtype=np.float32)
-        idx = np.where(np.abs(s) > 0.006)[0]
-        if len(idx):
-            s = s[max(0, idx[0] - 240): idx[-1] + 2400]
-        s = resample_poly(s, SR, sr).astype(np.float32)
-        sf.write(p, s, SR)
-    x, _ = sf.read(p, dtype='float32')
-    return x
 
 
 def sentences(block):

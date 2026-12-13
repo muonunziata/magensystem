@@ -34,9 +34,9 @@ function frames(t0, n, fps) { var out = []; for (var i = 0; i < n; i++) { frame(
 // Soundscape (drone, binaural beat, ocean, bells) rendered offline: 16-bit stereo WAV as base64.
 async function soundtrack() {
 	var sr = 48000, ctx = new OfflineAudioContext(2, Math.ceil(M.total * sr), sr);
-	var s = MagenHypno.Sound(ctx, { base: M.base, hz: M.hz, level: 0.55 });
+	var s = MagenHypno.Sound(ctx, { base: M.base, hz: M.hz, level: 0.6, duration: M.total });
 	M.bells.forEach(function (b) { s.bell(b); });
-	var g = s.gain.gain; g.setValueAtTime(0.55, M.total - 6); g.linearRampToValueAtTime(0, M.total);
+	var g = s.gain.gain; g.setValueAtTime(0.6, M.total - 6); g.linearRampToValueAtTime(0, M.total);
 	var buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length;
 	var ab = new ArrayBuffer(44 + n * 4), v = new DataView(ab);
 	function str(o, s) { for (var i = 0; i < s.length; i++) { v.setUint8(o + i, s.charCodeAt(i)); } }

@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · Voz humana en audios y videos de las demos
+**Qué:** `herramientas/audios-fit/motor_voz.py` (Chatterbox Multilingual con referencia sintética de Kokoro, verificación con faster-whisper y hasta 4 intentos por frase, volumen igual por frase, modo `VOZ=kokoro`); `voz.py` de audios y de videos usan ese motor; `videos-fit/render.js` mezcla con la misma cadena cálida que los audios y `render.html` usa el `Sound()` envolvente con `duration`.
+**Por qué:** muo (13-dic): «sí» a regenerar los videos con el sonido nuevo, y la voz «lo más humana posible».
+**Probado:** 181 frases generadas y transcritas con Whisper; una frase mal pronunciada («Inhala calma») se generó de nuevo. Transcripción completa de un audio y de un video, iguales al guion. Volumen de la voz parejo (±1 dB) con el fondo 8 a 10 dB por debajo. Perfil demo 1 y 2: MP3 y MP4 nuevos suenan, sin errores de consola.
+
 ## 13-dic-2026 · MAGEN Fit 1.4.0 (videos en Hoy, sonido envolvente y voz cálida)
 **Qué:** `fit.js`: tarjeta de videos en Hoy (`videoCards( hl )` con «Video de hoy»), `voice()` puntúa las voces naturales, lectura frase por frase, reproductor de MP3 con subtítulos por línea de tiempo (`D.audios_mp3`); `hypno.js`: `Sound()` nuevo con sala (`room()`, convolución), acorde con paneo que se mueve, mar en estéreo, campanitas y cuencos en estéreo (opción `duration` para render sin conexión); `class-mf-patient.php`: `mp3s()`; `herramientas/audios-fit/` (guiones, voz Kokoro frase a frase, mezcla con Playwright + ffmpeg y volumen lineal de dos pasadas).
 **Por qué:** muo (13-dic): «no veo los videos en el perfil demo» y «mejora los audios con sonidos envolventes y la voz más humana y cálida».

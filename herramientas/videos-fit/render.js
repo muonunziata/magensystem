@@ -28,9 +28,19 @@ fs.mkdirSync(outDir, { recursive: true });
       for (const d of imgs) { if (!ff.stdin.write(Buffer.from(d.slice(d.indexOf(',') + 1), 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); }
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r));
-    // Voice over the soundscape, gently compressed, AAC 160k; the voice is mono in the centre.
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', path.join(work, name + '.voz.wav'), '-i', bed,
-      '-filter_complex', '[1:a]aformat=channel_layouts=stereo,volume=1.0[v];[2:a]volume=0.4[m];[v][m]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]',
+    // Warm voice (EQ, soft compression, a little room) over the enveloping soundscape, same chain as the audios.
+    const ir = path.join(work, 'sala.wav');
+    if (!fs.existsSync(ir)) execFileSync('python3', ['-c', `
+import numpy as np, soundfile as sf
+sr=48000; n=int(sr*1.6); r=np.random.default_rng(7); k=np.arange(n)/n
+x=np.stack([np.convolve(r.standard_normal(n),[.35,.4,.25],'same')*(1-k)**3.2 for _ in range(2)],1)
+x[:int(sr*.015)]*=np.linspace(0,1,int(sr*.015))[:,None]; x/=np.abs(x).max()*6
+sf.write('${ir}',x.astype('float32'),sr)`]);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', path.join(work, name + '.voz.wav'), '-i', bed, '-i', ir,
+      '-filter_complex',
+      '[1:a]highpass=f=75,equalizer=f=180:t=q:w=1:g=3,equalizer=f=3000:t=q:w=1.4:g=-2.5,highshelf=f=7500:g=-4,acompressor=threshold=-22dB:ratio=2.2:attack=25:release=300:makeup=2,asplit[d][w];' +
+      '[w][3:a]afir=dry=0:wet=1[r];[d]aformat=channel_layouts=stereo[ds];[r]volume=0.55[rw];[ds][rw]amix=inputs=2:normalize=0[v];' +
+      '[2:a]volume=0.6[m];[v][m]amix=inputs=2:normalize=0,alimiter=limit=0.9[a]',
       '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', path.join(outDir, name + '.mp4')]);
     fs.unlinkSync(silent);
     console.log(name, (fs.statSync(path.join(outDir, name + '.mp4')).size / 1e6).toFixed(1) + ' MB');
