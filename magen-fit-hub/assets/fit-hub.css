@@ -233,3 +233,20 @@
 .mfh-orders { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .mfh-orders p { margin: 2px 0 0; }
 .mfh-orders-b { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Study reader: review of the values found */
+.mfh-read .hc-ico { width: 15px; height: 15px; }
+.mfh-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(11, 37, 69, .55); display: grid; place-items: center; padding: 18px; }
+.mfh-modal-box { background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); width: min(820px, 100%); max-height: calc(100vh - 36px); display: flex; flex-direction: column; padding: 22px 24px; }
+.mfh-modal-box h2 { margin: 0 0 4px; font-size: 20px; color: var(--hc-navy); }
+.mfh-modal-box form { display: flex; flex-direction: column; min-height: 0; }
+.mfh-rv-wrap { overflow: auto; border: 1px solid var(--hc-line); border-radius: 12px; margin: 10px 0; min-height: 0; flex: 1; }
+.mfh-modal-box form { flex: 1; overflow: hidden; }
+.mfh-rv { margin: 0; }
+.mfh-rv th { position: sticky; top: 0; background: #f7f9fc; z-index: 1; }
+.mfh-rv td, .mfh-rv th { padding: 7px 10px; font-size: 13.5px; }
+.mfh-rv td:first-child, .mfh-rv th:first-child { width: 32px; }
+.mfh-rv tr.is-same td { color: var(--hc-muted); }
+.mfh-rv-sec td { background: var(--hc-mint); color: #1d6b62; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.mfh-rv-regen { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 2px 0 8px; }
+.mfh-modal-a { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }

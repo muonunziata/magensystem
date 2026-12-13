@@ -1,0 +1,5 @@
+PDF.js 4.10.38 (pdfjs-dist, build/pdf.min.mjs and build/pdf.worker.min.mjs, renamed to .js so any server sends them as JavaScript)
+Copyright Mozilla Foundation and contributors
+License: Apache License 2.0 (see LICENSE)
+https://github.com/mozilla/pdf.js
+Used by MAGEN Fit Hub to read the text of uploaded study PDFs in the browser. Nothing is sent to external services.

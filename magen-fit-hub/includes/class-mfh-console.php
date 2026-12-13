@@ -36,9 +36,10 @@ class Magen_Fit_Hub_Console {
 		add_filter( 'show_admin_bar', function ( $show ) {
 			return ( current_user_can( Magen_Fit_Hub::CAP ) && ! current_user_can( 'edit_posts' ) ) ? false : $show;
 		} );
-		foreach ( array( 'patient_new', 'informe', 'followup', 'status', 'delete', 'plan_new', 'plan_regen', 'notes', 'sign', 'unsign', 'publish', 'settings', 'ping', 'demo', 'upload', 'file_delete' ) as $a ) {
+		foreach ( array( 'patient_new', 'informe', 'followup', 'status', 'delete', 'plan_new', 'plan_regen', 'notes', 'sign', 'unsign', 'publish', 'settings', 'ping', 'demo', 'upload', 'file_delete', 'autofill' ) as $a ) {
 			add_action( 'admin_post_mfh_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
+		add_action( 'wp_ajax_mfh_read', array( __CLASS__, 'ajax_read' ) );
 	}
 
 	public static function slug() {
@@ -179,6 +180,10 @@ class Magen_Fit_Hub_Console {
 	</main>
 </div>
 <script src="<?php echo esc_url( MAGEN_FIT_HUB_URL . 'assets/console.js?v=' . MAGEN_FIT_HUB_VERSION ); ?>"></script>
+<?php if ( 'paciente' === self::g( 'v' ) ) : ?>
+<script>window.MFH_READER = <?php echo wp_json_encode( array( 'lib' => MAGEN_FIT_HUB_URL . 'assets/vendor/pdfjs/pdf.min.js?v=' . MAGEN_FIT_HUB_VERSION, 'worker' => MAGEN_FIT_HUB_URL . 'assets/vendor/pdfjs/pdf.worker.min.js?v=' . MAGEN_FIT_HUB_VERSION, 'ajax' => admin_url( 'admin-ajax.php' ), 'post' => admin_url( 'admin-post.php' ), 'nonce' => wp_create_nonce( 'mfh_autofill' ), 'back' => self::url( array( 'v' => 'paciente', 'id' => (int) self::g( 'id' ), 'tab' => 'informe' ) ) ) ); ?>;</script>
+<script src="<?php echo esc_url( MAGEN_FIT_HUB_URL . 'assets/reader.js?v=' . MAGEN_FIT_HUB_VERSION ); ?>"></script>
+<?php endif; ?>
 <?php if ( class_exists( 'Magen_Security' ) ) { Magen_Security::idle_script(); } ?>
 </body>
 </html>
@@ -807,7 +812,7 @@ class Magen_Fit_Hub_Console {
 			$cards  .= '<div class="hc-card mfh-study"><div class="mfh-study-h"><span class="mfh-study-ico">' . self::icon( 'file' ) . '</span><div><b>' . esc_html( $t[0] ) . '</b><small>' . esc_html( $f['name'] ) . '</small></div>' . ( $loaded ? '<span class="hc-pill ok">' . self::icon( 'check' ) . ' En el Informe FIT</span>' : '<span class="hc-pill warn">Por cargar</span>' ) . '</div>'
 				. '<p class="hc-muted mfh-small">' . esc_html( ( $f['date'] ? Magen_Fit_UI::date( $f['date'] ) . ' · ' : '' ) . ( $f['note'] ?? '' ) ) . '</p>'
 				. ( ! empty( $f['demo'] ) && is_readable( MAGEN_FIT_HUB_DIR . 'assets/demo/' . sanitize_key( $f['demo'] ) . '.jpg' ) ? '<a href="' . esc_url( $url ) . '" target="_blank" class="mfh-study-thumb"><img src="' . esc_url( MAGEN_FIT_HUB_URL . 'assets/demo/' . sanitize_key( $f['demo'] ) . '.jpg' ) . '" alt="' . esc_attr( $t[0] ) . '" loading="lazy"></a>' : ( 'application/pdf' === ( $f['mime'] ?? '' ) ? '<iframe class="mfh-study-pdf" src="' . esc_url( $url ) . '#view=FitH&toolbar=0" title="' . esc_attr( $t[0] ) . '" loading="lazy"></iframe>' : '<img class="mfh-study-img" src="' . esc_url( $url ) . '" alt="">' ) )
-				. '<div class="mfh-part-a"><a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( $url ) . '">Abrir</a>'
+				. '<div class="mfh-part-a">' . ( 'application/pdf' === ( $f['mime'] ?? '' ) ? '<button type="button" class="hc-btn hc-btn-sm mfh-read" data-url="' . esc_url( $url ) . '" data-type="' . esc_attr( $f['type'] ) . '" data-id="' . (int) $pt['id'] . '" data-file="' . esc_attr( $k ) . '"' . ( self::g( 'leer' ) === $k ? ' data-auto="1"' : '' ) . '>' . self::icon( 'search' ) . ' Leer valores</button>' : '' ) . '<a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( $url ) . '">Abrir</a>'
 				. ( $t[2] ? '<a class="hc-btn hc-btn-sm hc-btn-ghost" href="' . esc_url( self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'informe' ) ) . '#sec-' . $t[2] ) . '">Pasar al Informe FIT</a>' : '' ) . '</div>'
 				. ( empty( $f['demo'] ) ? self::form_open( 'file_delete', array( 'id' => $pt['id'], 'f' => $k ), 'Se borra este estudio del hub. ¿Continuar?' ) . '<button class="hc-link-bad mfh-small" type="submit">Borrar</button></form>' : '' )
 				. '</div>';
@@ -888,7 +893,11 @@ class Magen_Fit_Hub_Console {
 		);
 		Magen_Fit_Hub_DB::save_patient( array( 'files' => $files ), $pt['id'] );
 		Magen_Fit_Hub_DB::audit( 'upload', $pt['id'], self::file_types()[ $type ][0] . ' · ' . $files[ $k ]['name'] );
-		self::back( 'Estudio subido. Pasa sus valores al Informe FIT.' );
+		if ( 'application/pdf' === $mime ) {
+			$back = isset( $_POST['_back'] ) ? esc_url_raw( wp_unslash( $_POST['_back'] ) ) : self::url( array( 'v' => 'paciente', 'id' => $pt['id'], 'tab' => 'estudios' ) ); // phpcs:ignore
+			self::back( 'Estudio subido. El lector está buscando sus valores para el Informe FIT.', true, add_query_arg( 'leer', $k, $back ) );
+		}
+		self::back( 'Estudio subido. Las imágenes no se leen solas: pasa sus valores al Informe FIT.' );
 	}
 
 	public static function do_file_delete() {
@@ -1113,6 +1122,8 @@ class Magen_Fit_Hub_Console {
 			'status'        => 'Estado cambiado',
 			'demo'          => 'Paciente demo',
 			'upload'        => 'Estudio subido',
+			'read'          => 'Estudio leído',
+			'autofill'      => 'Valores al Informe FIT',
 			'file_delete'   => 'Estudio borrado',
 			'file_view'     => 'Estudio abierto',
 		);
@@ -1275,6 +1286,55 @@ class Magen_Fit_Hub_Console {
 		if ( ! empty( $_POST['regen'] ) && $plan && 'publicado' !== $plan['status'] ) { // phpcs:ignore
 			Magen_Fit_Hub_DB::save_plan( array( 'data' => Magen_Fit_Engine::build( $prof, $plan['start'] ), 'signs' => array(), 'status' => 'borrador' ), $plan['id'] );
 			Magen_Fit_Hub_DB::audit( 'plan_regen', $pt['id'], 'Mes ' . $plan['month'] . ' tras editar el Informe FIT' );
+			$msg .= ' El plan en borrador se recalculó y espera nuevas firmas.';
+		}
+		$f = Magen_Fit_Engine::flags( $prof );
+		if ( $f['riesgo'] ) {
+			Magen_Fit_Hub::notify( 'Alerta clínica ' . $pt['code'], 'El ítem 9 del PHQ-9 es positivo. Valoración psicológica prioritaria.', array( 'v' => 'paciente', 'id' => $pt['id'] ) );
+		}
+		self::back( $msg );
+	}
+
+	/** Parses the text of a study PDF (read in the browser) and returns the proposal to review. */
+	public static function ajax_read() {
+		if ( ! current_user_can( Magen_Fit_Hub::CAP ) || ! check_ajax_referer( 'mfh_autofill', '_wpnonce', false ) ) {
+			wp_send_json_error( 'Sin permiso.', 403 );
+		}
+		$pt = Magen_Fit_Hub_DB::patient( isset( $_POST['id'] ) ? (int) $_POST['id'] : 0 ); // phpcs:ignore
+		if ( ! $pt ) {
+			wp_send_json_error( 'Paciente no encontrado.' );
+		}
+		$type  = sanitize_key( wp_unslash( $_POST['type'] ?? '' ) ); // phpcs:ignore
+		$text  = substr( (string) wp_unslash( $_POST['text'] ?? '' ), 0, 200000 ); // phpcs:ignore -- only parsed with regular expressions, never output.
+		$found = Magen_Fit_Hub_Reader::parse( $text, $type );
+		$plan  = Magen_Fit_Hub_DB::current_plan( $pt['id'] );
+		Magen_Fit_Hub_DB::audit( 'read', $pt['id'], count( $found ) . ' valores leídos · ' . ( self::file_types()[ $type ][0] ?? $type ) );
+		wp_send_json_success( array(
+			'rows' => Magen_Fit_Hub_Reader::proposal( $found, (array) $pt['profile'] ),
+			'plan' => $plan && 'publicado' !== $plan['status'],
+		) );
+	}
+
+	/** Saves the values the team confirmed into the Informe FIT. */
+	public static function do_autofill() {
+		self::guard( 'autofill' );
+		$pt   = self::post_patient();
+		$in   = isset( $_POST['v'] ) && is_array( $_POST['v'] ) ? array_map( 'strval', $_POST['v'] ) : array(); // phpcs:ignore -- sanitized by the schema.
+		$vals = Magen_Fit_Schema::sanitize( $in );
+		$vals = array_filter( $vals, function ( $v ) {
+			return '' !== $v;
+		} );
+		if ( ! $vals ) {
+			self::back( 'No se marcó ningún valor.', false );
+		}
+		$prof = array_merge( (array) $pt['profile'], $vals );
+		Magen_Fit_Hub_DB::save_patient( array( 'profile' => $prof ), $pt['id'] );
+		Magen_Fit_Hub_DB::audit( 'autofill', $pt['id'], count( $vals ) . ' valores del estudio al Informe FIT' );
+		$msg  = count( $vals ) . ' valores pasaron al Informe FIT. Revísalos y completa lo que falte.';
+		$plan = Magen_Fit_Hub_DB::current_plan( $pt['id'] );
+		if ( ! empty( $_POST['regen'] ) && $plan && 'publicado' !== $plan['status'] ) { // phpcs:ignore
+			Magen_Fit_Hub_DB::save_plan( array( 'data' => Magen_Fit_Engine::build( $prof, $plan['start'] ), 'signs' => array(), 'status' => 'borrador' ), $plan['id'] );
+			Magen_Fit_Hub_DB::audit( 'plan_regen', $pt['id'], 'Mes ' . $plan['month'] . ' tras leer un estudio' );
 			$msg .= ' El plan en borrador se recalculó y espera nuevas firmas.';
 		}
 		$f = Magen_Fit_Engine::flags( $prof );

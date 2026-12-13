@@ -1,5 +1,9 @@
 # Cambios
 
+## MAGEN Fit Hub 1.4.0 (13-dic-2026)
+- **Lectura automática de los estudios**, pedido de muo: al subir un PDF, el hub lee sus valores y propone pasarlos al Informe FIT (laboratorio, genética, evaluación física y psicológica). El equipo revisa la lista, desmarca lo que no quiera y confirma; si hay un plan en borrador, se puede recalcular en el mismo paso. Botón «Leer valores» en cada estudio PDF.
+- El PDF se lee en el navegador con PDF.js (Apache 2.0, incluido en el plugin): nada sale a servicios externos. Reconoce nombres en español (y los más comunes en inglés) y convierte unidades SI (mmol/L, µmol/L, nmol/L). Los PDF escaneados como imagen no tienen texto: se avisa y se cargan a mano.
+
 ## MAGEN Fit Hub 1.3.1 (13-dic-2026)
 - Órdenes **para enviar al laboratorio**, pedido de muo: laboratorio y genética en una sola página, solo con lo solicitado (análisis, estudio, genes, muestra y firma), sin explicaciones. Las versiones explicadas siguen disponibles para el equipo.
 

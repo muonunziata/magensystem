@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit Hub 1.4.0 (lectura automática de estudios)
+**Qué:** `assets/vendor/pdfjs/` (PDF.js 4.10.38, Apache 2.0, renombrado a .js); `assets/reader.js` (extrae el texto por líneas, une los fragmentos con interletraje y descarta el texto girado de las marcas de agua; ventana de revisión); `includes/class-mfh-reader.php` (reglas por campo del Informe FIT, conversión de unidades, presión, pasos, etapa de cambio, variante HGVS, cigosidad, clasificación, MLPA y riesgo poligénico; repara símbolos que algunas fuentes llevan a la zona de uso privado); `ajax_read` y `do_autofill` en la consola; al subir un PDF se abre la lectura sola.
+**Por qué:** muo (13-dic): que al cargar los exámenes el sistema haga el resto.
+**Probado:** con los 4 informes modelo de MF-FIT-0001, subidos a un paciente vacío por el navegador: 23 + 9 + 19 + 15 valores, todos iguales a los de la demo (incluida la variante NM_005912.3:c.105C>A p.(Tyr35Ter)); texto de prueba con «glicemia», mmol/L, µmol/L, nmol/L y plaquetas en /mm³.
+
 ## 13-dic-2026 · MAGEN Fit Hub 1.3.1 (órdenes para enviar)
 **Qué:** `Magen_Fit_Hub_Orders::lab_send()` y `genetic_send()`; documentos `orden_lab_envio` y `orden_gen_envio` en Documentos (en blanco y de la demo) y en la pestaña Estudios.
 **Por qué:** muo (13-dic): «ambas órdenes sin el para qué se usa, la que se enviará a los laboratorios, solo el requerimiento».

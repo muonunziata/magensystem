@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Fit Hub
  * Description: Hub operativo de MAGEN Fit, independiente del hub NGS y con su misma metodología: recibe por API firmada a los pacientes cuyo pago se aprobó en MAGEN Admin, el equipo (endocrinología, nutrición, psicología y entrenamiento) carga el Informe FIT, genera el plan mensual, cada especialista valida su parte y el plan llega firmado al perfil del paciente. Incluye Informe FIT, plan y metodología en PDF, seguimiento de registros diarios y paciente demo.
- * Version: 1.3.1
+ * Version: 1.4.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-fit-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_FIT_HUB_VERSION', '1.3.1' );
+define( 'MAGEN_FIT_HUB_VERSION', '1.4.0' );
 define( 'MAGEN_FIT_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_FIT_HUB_URL', plugin_dir_url( __FILE__ ) );
 
@@ -36,6 +36,7 @@ require_once MAGEN_FIT_HUB_DIR . 'includes/class-mfh-db.php';
 require_once MAGEN_FIT_HUB_DIR . 'includes/class-mfh-api.php';
 require_once MAGEN_FIT_HUB_DIR . 'includes/class-mfh-console.php';
 require_once MAGEN_FIT_HUB_DIR . 'includes/class-mfh-orders.php';
+require_once MAGEN_FIT_HUB_DIR . 'includes/class-mfh-reader.php';
 
 register_activation_hook( __FILE__, array( 'Magen_Fit_Hub', 'activate' ) );
 
