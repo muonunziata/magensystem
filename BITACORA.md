@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit Hub 1.2.2 (demo al actualizar)
+**Qué:** `Magen_Fit_Hub::seed_demo()` en `init` (prioridad 30) y en la activación, una sola vez (opción `magen_fit_hub_demo_seeded`); crea la demo si falta MF-FIT-0001.
+**Por qué:** muo instaló el Fit Hub y la lista de pacientes salía vacía: al reemplazar un plugin activo no corre el gancho de activación.
+**Probado:** sin la demo y sin la opción, la primera carga del sitio la crea con sus 4 estudios y el plan publicado; las cargas siguientes no la duplican; pestañas sin errores.
+
 ## 13-dic-2026 · MAGEN Fit Hub 1.2.1 (junto al hub NGS en el sitio escondido)
 **Qué:** `magen-fit-hub.php`: método `security()`; si existe `Magen_Hub`, se llama en `plugins_loaded` con prioridad 20 para que MAGEN Hub configure primero la seguridad (registro, nombre en correos) y el Fit Hub solo sume sus capacidades de equipo.
 **Por qué:** muo (13-dic): «el fit hub va en el escondido».

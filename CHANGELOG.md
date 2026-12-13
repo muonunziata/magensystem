@@ -1,5 +1,8 @@
 # Cambios
 
+## MAGEN Fit Hub 1.2.2 (13-dic-2026)
+- La paciente demo aparece también al **actualizar** el plugin (al reemplazar un plugin activo no se ejecuta la activación, por eso a muo le salía la lista vacía). Se crea una sola vez; si luego la borras, no vuelve sola (Ajustes → Crear paciente demo).
+
 ## MAGEN Fit Hub 1.2.1 (13-dic-2026)
 - El Fit Hub puede ir en el **sitio escondido junto al hub NGS** (decisión de muo). Con MAGEN Hub activo, la capa de seguridad y de marca la arranca MAGEN Hub y el Fit Hub solo le suma su equipo; las rutas firmadas de los dos hubs siguen abiertas para el portal.
 

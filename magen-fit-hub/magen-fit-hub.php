@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Fit Hub
  * Description: Hub operativo de MAGEN Fit, independiente del hub NGS y con su misma metodología: recibe por API firmada a los pacientes cuyo pago se aprobó en MAGEN Admin, el equipo (endocrinología, nutrición, psicología y entrenamiento) carga el Informe FIT, genera el plan mensual, cada especialista valida su parte y el plan llega firmado al perfil del paciente. Incluye Informe FIT, plan y metodología en PDF, seguimiento de registros diarios y paciente demo.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-fit-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_FIT_HUB_VERSION', '1.2.1' );
+define( 'MAGEN_FIT_HUB_VERSION', '1.2.2' );
 define( 'MAGEN_FIT_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_FIT_HUB_URL', plugin_dir_url( __FILE__ ) );
 
@@ -75,6 +75,7 @@ class Magen_Fit_Hub {
 		}
 		Magen_Fit_Hub_API::init();
 		Magen_Fit_Hub_Console::init();
+		add_action( 'init', array( __CLASS__, 'seed_demo' ), 30 );
 		// On the same site as MAGEN Portal / Admin the site stays public and the portal already runs the security layer.
 		$shared = class_exists( 'Magen_Portal' ) || class_exists( 'Magen_Fit' );
 		$hidden = (bool) apply_filters( 'magen_fit_hub_hidden_site', ! $shared );
@@ -118,8 +119,20 @@ class Magen_Fit_Hub {
 		if ( empty( $s['secret'] ) ) {
 			$s['secret'] = bin2hex( random_bytes( 24 ) );
 			update_option( 'magen_fit_hub_settings', $s );
-		}		// The demo patient (fictitious, with her four studies and a published plan) is there from the start.
-		if ( ! Magen_Fit_Hub_DB::patients() ) {
+		}
+		self::seed_demo();
+	}
+
+	/**
+	 * The demo patient (fictitious, with her four studies and a published plan) is there from the start. Runs once:
+	 * on activation and also on the first load after an update, because replacing an active plugin skips activation.
+	 */
+	public static function seed_demo() {
+		if ( get_option( 'magen_fit_hub_demo_seeded' ) ) {
+			return;
+		}
+		update_option( 'magen_fit_hub_demo_seeded', MAGEN_FIT_HUB_VERSION, false );
+		if ( ! Magen_Fit_Hub_DB::patients( '', Magen_Fit_Demo_Data::CODE ) ) {
 			Magen_Fit_Hub_Console::create_demo();
 		}
 	}
