@@ -237,6 +237,7 @@ class Magen_Fit_Patient {
 		$pp['mente']['videos'] = self::videos_of( $plan, $u ? ( $u->first_name ?: $u->display_name ) : '' );
 		return array(
 			'videos_mp4' => self::mp4s( $rec['code'] ?? '', $pp['mente']['videos'] ),
+			'audios_mp3' => self::mp3s( $rec['code'] ?? '', $pp['mente']['audios'] ),
 			'ajax'     => admin_url( 'admin-ajax.php' ),
 			'nonce'    => wp_create_nonce( 'magen_fit_checkin' ),
 			'readonly' => $uid !== get_current_user_id(),
@@ -282,6 +283,34 @@ class Magen_Fit_Patient {
 			if ( is_readable( trailingslashit( $up['basedir'] ) . $file ) ) {
 				$out[ $v['id'] ] = trailingslashit( $up['baseurl'] ) . $file;
 			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Narrated audios rendered with the warm voice and the enveloping soundscape (herramientas/audios-fit):
+	 * wp-content/uploads/magen-fit/audios/<CODE>-<key>.mp3 plus its caption timeline <CODE>-<key>.json.
+	 * Without them the player uses the browser voice and the live soundscape.
+	 */
+	private static function mp3s( $code, $audios ) {
+		$out  = array();
+		$code = preg_replace( '/[^A-Za-z0-9-]/', '', (string) $code );
+		if ( ! $code ) {
+			return $out;
+		}
+		$up = wp_upload_dir();
+		foreach ( array_keys( (array) $audios ) as $key ) {
+			$file = 'magen-fit/audios/' . $code . '-' . sanitize_key( $key );
+			$path = trailingslashit( $up['basedir'] ) . $file;
+			if ( ! is_readable( $path . '.mp3' ) ) {
+				continue;
+			}
+			$tl = is_readable( $path . '.json' ) ? json_decode( (string) file_get_contents( $path . '.json' ), true ) : null; // phpcs:ignore
+			$out[ $key ] = array(
+				'src'   => trailingslashit( $up['baseurl'] ) . $file . '.mp3',
+				'lines' => is_array( $tl ) && isset( $tl['lines'] ) ? $tl['lines'] : array(),
+				'min'   => is_array( $tl ) && ! empty( $tl['total'] ) ? max( 1, (int) round( $tl['total'] / 60 ) ) : 0,
+			);
 		}
 		return $out;
 	}
@@ -347,6 +376,7 @@ class Magen_Fit_Patient {
 		$pp['mente']['videos'] = self::videos_of( $plan, $rec['name'] );
 		$d = array(
 			'videos_mp4'   => self::mp4s( $rec['code'], $pp['mente']['videos'] ),
+			'audios_mp3'   => self::mp3s( $rec['code'], $pp['mente']['audios'] ),
 			'ajax'         => admin_url( 'admin-ajax.php' ),
 			'nonce'        => '',
 			'demo'         => $rec['n'],

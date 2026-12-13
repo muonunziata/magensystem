@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit 1.4.0 (videos en Hoy, sonido envolvente y voz cálida)
+**Qué:** `fit.js`: tarjeta de videos en Hoy (`videoCards( hl )` con «Video de hoy»), `voice()` puntúa las voces naturales, lectura frase por frase, reproductor de MP3 con subtítulos por línea de tiempo (`D.audios_mp3`); `hypno.js`: `Sound()` nuevo con sala (`room()`, convolución), acorde con paneo que se mueve, mar en estéreo, campanitas y cuencos en estéreo (opción `duration` para render sin conexión); `class-mf-patient.php`: `mp3s()`; `herramientas/audios-fit/` (guiones, voz Kokoro frase a frase, mezcla con Playwright + ffmpeg y volumen lineal de dos pasadas).
+**Por qué:** muo (13-dic): «no veo los videos en el perfil demo» y «mejora los audios con sonidos envolventes y la voz más humana y cálida».
+**Probado:** ver la entrega de este día en el hilo: demos 1 y 2 en 1440 px y 390 px, videos desde Hoy, audios MP3 con subtítulos, voz en vivo sin MP3 y sin errores de consola; 10 MP3 medidos (voz ≈10 dB sobre el fondo).
+
 ## 13-dic-2026 · MAGEN Fit 1.3.0 + Fit Hub 1.6.0 (audios hipnóticos y 5 videos)
 **Qué:** `magen-fit/assets/hypno.js` (5 visuales en canvas y `Sound()` con Web Audio: drone, binaural, mar y cuencos; sirve en vivo y sin conexión); `Magen_Fit_Mind::videos()` en los compartidos (5 guiones por paciente según motivo, BES/TFEQ, PSQI/STOP-BANG/apnea, autoestima); reproductor de audio con imagen y paisaje sonoro, reproductor de video a pantalla completa en `fit.js`, tarjetas en Mi plan → Mente; `videos_of()` y `mp4s()` en `class-mf-patient.php`; lista en la pestaña Psicológico del hub; `herramientas/videos-fit/` (guiones, voz Kokoro, render con Playwright + ffmpeg).
 **Por qué:** muo (13-dic): mejorar los audios con sonidos hipnóticos y 5 videos con efectos visuales hipnóticos basados en el análisis, aplicados a las dos demos.

@@ -6,9 +6,10 @@ En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip →
 1. `1-magen-portal-1.7.0.zip`: portal de clientes, con «Ver resultado» y la proteína 3D, en 4 idiomas.
 2. `2-magen-admin-1.0.2.zip`: administración (clientes, pagos, contabilidad, RRHH) en `/administracion/`.
 3. `3-magen-mail-1.0.0.zip`: correo con la marca y firma DKIM propia.
-4. `4-magen-fit-1.3.0.zip`: MAGEN Fit (perfil `/mi-fit/` nuevo y más simple, demos abiertas en `/mi-fit/?demo=1` y `/mi-fit/?demo=2` sin genética, audios con sonido hipnótico, 5 videos guiados por paciente y botón «MAGEN FIT» en la portada).
+4. `4-magen-fit-1.4.0.zip`: MAGEN Fit (perfil `/mi-fit/` simple, demos abiertas en `/mi-fit/?demo=1` y `/mi-fit/?demo=2` sin genética, 5 videos guiados por paciente que se ven desde «Hoy» y desde Mi plan, audios con voz cálida y sonido envolvente, y botón «MAGEN FIT» en la portada).
 5. Carpeta `videos-demo/`: NO es un plugin. Son los 10 videos narrados de las dos demos (≈100 MB). Súbelos a `wp-content/uploads/magen-fit/videos/` (crea las carpetas si no existen), por el administrador de archivos del hosting. Si no los subes, las demos muestran la versión en vivo de los mismos videos.
-6. Al terminar: Ajustes → Enlaces permanentes → Guardar (una vez).
+6. Carpeta `audios-demo/`: NO es un plugin. Son los 10 audios narrados de las dos demos con voz cálida y sonido envolvente (≈24 MB, cada `.mp3` con su `.json`). Súbelos a `wp-content/uploads/magen-fit/audios/`. Si no los subes, el perfil usa la voz del teléfono o la computadora con el sonido envolvente en vivo.
+7. Al terminar: Ajustes → Enlaces permanentes → Guardar (una vez).
 
 ## Sitio 2: sitio escondido (analizador NGS y analizador de MAGEN Fit)
 1. `1-analizador-ngs-alpha001.zip`: el analizador NGS Alpha001.

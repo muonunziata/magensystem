@@ -136,52 +136,111 @@
 	}
 
 	/**
-	 * Soundscape on any audio context (live or offline): warm drone, soft binaural beat (needs headphones),
-	 * slow ocean-like noise that swells every 10 s (breathing pace) and singing-bowl bells.
+	 * Enveloping soundscape on any audio context (live or offline). Everything sits in a stereo room (generated
+	 * reverb): a warm pad whose voices drift slowly left and right, a soft binaural beat (needs headphones),
+	 * an ocean that rolls from one side to the other with the breathing pace, sparse crystal chimes placed around
+	 * the listener and singing-bowl bells. No samples, no external files.
+	 * opts: base, hz, binaural, waves, chimes, level, dest, duration (offline: how long to schedule chimes).
 	 */
+	function room(ctx, secs) {
+		var sr = ctx.sampleRate, len = Math.floor(sr * secs), ir = ctx.createBuffer(2, len, sr);
+		for (var c = 0; c < 2; c++) {
+			var d = ir.getChannelData(c), lp = 0;
+			for (var i = 0; i < len; i++) { var k = i / len; lp = lp * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = lp * Math.pow(1 - k, 2.6) * (i < sr * 0.012 ? i / (sr * 0.012) : 1); }
+		}
+		var cv = ctx.createConvolver(); cv.buffer = ir; return cv;
+	}
+	function pan(ctx, to, v) {
+		if (ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = v || 0; p.connect(to); return p; }
+		return to;
+	}
 	function Sound(ctx, opts) {
 		opts = opts || {};
-		var base = opts.base || 98, hz = opts.hz || 6, out = ctx.createGain(), nodes = [];
+		var base = opts.base || 98, hz = opts.hz || 6, out = ctx.createGain(), nodes = [], timer = 0, live = !(ctx instanceof (window.OfflineAudioContext || function () {}));
 		out.gain.value = 0; out.connect(opts.dest || ctx.destination);
 		var t0 = ctx.currentTime;
-		out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(opts.level || 0.9, t0 + 5);
-		function osc(type, f, g, to) { var o = ctx.createOscillator(), gg = ctx.createGain(); o.type = type; o.frequency.value = f; gg.gain.value = g; o.connect(gg); gg.connect(to || out); o.start(t0); nodes.push(o); return o; }
-		// Drone through a slowly moving low-pass filter.
-		var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 0.7; lp.connect(out);
-		var lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 0.045; lfoG.gain.value = 320; lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start(t0); nodes.push(lfo);
-		osc('sine', base, 0.09, lp); osc('triangle', base * 1.5, 0.035, lp); osc('sine', base * 2, 0.05, lp); osc('sine', base * 2.997, 0.018, lp);
-		osc('sine', base * 1.003, 0.05, lp);
+		out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(opts.level || 0.9, t0 + 6);
+		// Room: dry + wet bus.
+		var wet = ctx.createGain(); wet.gain.value = 0.55; var rv = room(ctx, 4.2); wet.connect(rv); rv.connect(out);
+		function send(node, dry, w) { var g = ctx.createGain(); g.gain.value = dry; node.connect(g); g.connect(out); var s = ctx.createGain(); s.gain.value = w; node.connect(s); s.connect(wet); }
+		function drift(p, rate, depth, phase) {
+			if (!p.pan) { return; }
+			var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(p.pan); o.start(t0 + (phase || 0)); nodes.push(o);
+		}
+		// Warm pad: root, fifth, octave, tenth and twelfth, each detuned pair drifting in the stereo field.
+		var bus = ctx.createGain(); bus.gain.value = 1; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.5; bus.connect(lp); send(lp, 0.75, 0.6);
+		var lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 0.03; lfoG.gain.value = 380; lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start(t0); nodes.push(lfo);
+		[[1, 0.07, 'sine'], [1.5, 0.03, 'triangle'], [2, 0.04, 'sine'], [2.5, 0.016, 'sine'], [3, 0.014, 'sine']].forEach(function (v, k) {
+			[-1, 1].forEach(function (side) {
+				var o = ctx.createOscillator(), g = ctx.createGain(); o.type = v[2]; o.frequency.value = base * v[0]; o.detune.value = side * (4 + k * 1.5);
+				g.gain.value = v[1] * 0.6; var p = pan(ctx, bus, side * 0.5); o.connect(g); g.connect(p); o.start(t0); nodes.push(o);
+				drift(p, 0.017 + k * 0.009, 0.45, k * 3);
+				var am = ctx.createOscillator(), amg = ctx.createGain(); am.frequency.value = 0.05 + k * 0.013; amg.gain.value = v[1] * 0.35; am.connect(amg); amg.connect(g.gain); am.start(t0); nodes.push(am);
+			});
+		});
+		// Deep floor.
+		var sub = ctx.createOscillator(), sg = ctx.createGain(); sub.frequency.value = base / 2; sg.gain.value = 0.05; sub.connect(sg); sg.connect(out); sub.start(t0); nodes.push(sub);
 		// Binaural beat: left base*2, right base*2 + hz.
 		if (opts.binaural !== false) {
-			var mg = ctx.createChannelMerger(2), bg = ctx.createGain(); bg.gain.value = 0.05; mg.connect(bg); bg.connect(out);
+			var mg = ctx.createChannelMerger(2), bg = ctx.createGain(); bg.gain.value = 0.04; mg.connect(bg); bg.connect(out);
 			var l = ctx.createOscillator(), r = ctx.createOscillator(); l.frequency.value = base * 2; r.frequency.value = base * 2 + hz;
 			l.connect(mg, 0, 0); r.connect(mg, 0, 1); l.start(t0); r.start(t0); nodes.push(l, r);
 		}
-		// Ocean: brown-ish noise, low-pass, swelling with the breath.
-		var len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), last = 0;
-		for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
-		var ns = ctx.createBufferSource(); ns.buffer = buf; ns.loop = true;
-		var nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 520;
-		var ng = ctx.createGain(); ng.gain.value = opts.waves === false ? 0 : 0.22;
-		var sw = ctx.createOscillator(), swG = ctx.createGain(); sw.frequency.value = 0.1; swG.gain.value = opts.waves === false ? 0 : 0.17; sw.connect(swG); swG.connect(ng.gain); sw.start(t0); nodes.push(sw);
-		ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start(t0); nodes.push(ns);
+		// Ocean: two brown-noise surfs, one per side, swelling out of phase so the waves roll across; plus soft foam.
+		if (opts.waves !== false) {
+			[-0.8, 0.8].forEach(function (side, k) {
+				var len = ctx.sampleRate * 6, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), last = 0;
+				for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+				var ns = ctx.createBufferSource(); ns.buffer = buf; ns.loop = true;
+				var nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 480 + k * 90;
+				var ng = ctx.createGain(); ng.gain.value = 0.13;
+				var sw = ctx.createOscillator(), swG = ctx.createGain(); sw.frequency.value = 0.1; swG.gain.value = 0.12; sw.connect(swG); swG.connect(ng.gain); sw.start(t0 + k * 5); nodes.push(sw);
+				var fo = ctx.createBiquadFilter(); fo.type = 'bandpass'; fo.frequency.value = 1500 + k * 400; fo.Q.value = 0.6; var fg = ctx.createGain(); fg.gain.value = 0.012; swG.connect(fg.gain);
+				var p = pan(ctx, out, side); ns.connect(nf); nf.connect(ng); ng.connect(p); ns.connect(fo); fo.connect(fg); fg.connect(p);
+				var ws = ctx.createGain(); ws.gain.value = 0.25; ng.connect(ws); ws.connect(wet);
+				ns.start(t0); nodes.push(ns);
+			});
+		}
+		// Crystal chimes: pentatonic notes around the listener, far away in the room.
+		var scale = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4];
+		function chime(at) {
+			var f = base * 8 * scale[Math.floor(Math.random() * scale.length)];
+			var o = ctx.createOscillator(), g = ctx.createGain(), o2 = ctx.createOscillator(), g2 = ctx.createGain(); o.frequency.value = f; o2.frequency.value = f * 2.01;
+			var v = 0.012 + Math.random() * 0.01;
+			g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 4.5);
+			g2.gain.setValueAtTime(0, at); g2.gain.linearRampToValueAtTime(v * 0.3, at + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, at + 2);
+			var c = ctx.createGain(); c.gain.value = 1; o.connect(g); o2.connect(g2); g.connect(c); g2.connect(c);
+			var pp = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pp.pan) { pp.pan.value = Math.random() * 1.6 - 0.8; }
+			c.connect(pp); send(pp, 0.35, 0.9);
+			o.start(at); o2.start(at); o.stop(at + 4.7); o2.stop(at + 2.2);
+		}
+		if (opts.chimes !== false) {
+			if (live) {
+				var nextAt = t0 + 6;
+				timer = setInterval(function () { while (nextAt < ctx.currentTime + 2) { chime(nextAt); nextAt += 6 + Math.random() * 9; } }, 500);
+			} else {
+				for (var at = t0 + 6; at < (opts.duration || 600) - 8; at += 6 + Math.random() * 9) { chime(at); }
+			}
+		}
 		return {
 			bell: function (at) {
 				var t = at == null ? ctx.currentTime : at, f = base * 4;
-				[[1, 0.05], [2.76, 0.022], [5.4, 0.01], [1.004, 0.03]].forEach(function (p) {
+				[[1, 0.045, -0.15], [2.76, 0.02, 0.2], [5.4, 0.009, -0.3], [1.004, 0.028, 0.3]].forEach(function (p) {
 					var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * p[0];
-					g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p[1], t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 7);
-					o.connect(g); g.connect(out); o.start(t); o.stop(t + 7.2);
+					g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p[1], t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 8);
+					var pp = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pp.pan) { pp.pan.value = p[2]; }
+					o.connect(g); g.connect(pp); send(pp, 0.8, 0.7); o.start(t); o.stop(t + 8.2);
 				});
 			},
 			stop: function (fade) {
-				var t = ctx.currentTime; fade = fade == null ? 2 : fade;
+				var t = ctx.currentTime; fade = fade == null ? 2 : fade; clearInterval(timer);
 				try { out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + fade); } catch (e) {}
-				setTimeout(function () { nodes.forEach(function (n) { try { n.stop(); } catch (e) {} }); }, fade * 1000 + 100);
+				setTimeout(function () { nodes.forEach(function (n) { try { n.stop(); } catch (e) {} }); try { out.disconnect(); } catch (e) {} }, fade * 1000 + 100);
 			},
-			gain: out
+			gain: out,
+			room: wet
 		};
 	}
 
-	root.MagenHypno = { draw: draw, caption: caption, breath: breath, Sound: Sound };
+	root.MagenHypno = { draw: draw, caption: caption, breath: breath, Sound: Sound, room: room };
 })(window);

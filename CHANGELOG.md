@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Fit 1.4.0 (13-dic-2026)
+- **Videos también en «Hoy»**, porque muo no los encontraba: la pestaña Hoy muestra los 5 videos guiados, con uno marcado como «Video de hoy» (va primero en el móvil). Siguen también en Mi plan → Mente.
+- **Sonido envolvente**, pedido de muo: el paisaje sonoro ahora suena en una sala con eco suave; el acorde cálido se mueve despacio de izquierda a derecha, el mar pasa de un lado al otro, hay campanitas lejanas alrededor y los cuencos suenan en estéreo. Funciona en vivo y en los archivos narrados.
+- **Voz más humana y cálida**, pedido de muo: los audios de las dos demos vienen narrados con voz neuronal (Kokoro), frase por frase y con pausas para respirar, con la voz ecualizada para que suene más cálida y cercana. Van en `wp-content/uploads/magen-fit/audios/` y el perfil los usa solos, con subtítulos sincronizados. Sin esos archivos, el perfil elige la voz más natural del teléfono o la computadora y lee más despacio, frase por frase. Herramienta en `herramientas/audios-fit/`.
+
 ## MAGEN Fit 1.3.0 + MAGEN Fit Hub 1.6.0 (13-dic-2026)
 - **Audios con sonido hipnótico**, pedido de muo: el reproductor suma un paisaje sonoro generado en el navegador: drone cálido, ondas binaurales suaves (de 4 a 10 Hz según el audio; mejor con audífonos), mar que sube y baja al ritmo de la respiración y un cuenco al final de cada frase. La voz va más lenta y el reproductor muestra una imagen que respira.
 - **5 videos guiados hipnóticos por paciente**, hechos con su análisis: «Respira y suelta», «Mi porqué» (con su motivo y su familia), «La ola del antojo» o «Comer con calma» (según atracón, comer emocional o comer rápido), «Dormir profundo» (con apnea: de lado y sin retener el aire) y «Mi yo del futuro». Imágenes lentas sin destellos (círculo que respira, túnel, olas, estrellas y mandala), subtítulos, voz y sonido. Están en Mi plan → Mente, y el hub los muestra en la pestaña Psicológico.

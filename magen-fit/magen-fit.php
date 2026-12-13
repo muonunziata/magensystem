@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Fit
  * Description: Programa de control de la obesidad de Magen Fold, en el sitio de MAGEN Portal y MAGEN Admin. El paciente se inscribe desde «Mi MAGEN Fit» (el pago se concilia en MAGEN Admin), su caso pasa al hub independiente de MAGEN Fit, donde el equipo carga el Informe FIT y valida el plan mensual, y el paciente vive su plan con dashboard, registro diario, retos, niveles, insignias y audios guiados. Incluye el botón «MAGEN FIT» para la portada.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-fit
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_FIT_VERSION', '1.3.0' );
+define( 'MAGEN_FIT_VERSION', '1.4.0' );
 define( 'MAGEN_FIT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_FIT_URL', plugin_dir_url( __FILE__ ) );
 

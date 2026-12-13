@@ -97,6 +97,9 @@
 	}
 	function stepper(k, max) { return '<div class="mf-step"><button type="button" data-dec="' + k + '" aria-label="Menos">−</button><button type="button" data-inc="' + k + '" data-max="' + max + '" class="mf-step-plus" aria-label="Más">+</button></div>'; }
 
+	// Real length of the narrated MP3 when there is one; otherwise the planned minutes.
+	function amin(k) { var m = D.audios_mp3 && D.audios_mp3[k]; return m && m.min ? m.min : P.mente.audios[k].minutos; }
+
 	/* ---------- HOY: one screen, straight to the point ---------- */
 	function secHoy() {
 		var lw = lastWeight(), w0 = D.start_weight, lost = (w0 && lw) ? w0 - lw : null, n = doneCount();
@@ -115,10 +118,12 @@
 		h += tile('steps', 'steps', 'Pasos · meta ' + int(D.stepgoal), (form.steps ? int(form.steps) : '0'), '<div class="mf-tile-in"><input type="number" inputmode="numeric" min="0" max="60000" step="100" data-f="steps" value="' + (form.steps || '') + '" placeholder="Pasos de hoy" aria-label="Pasos"></div><div class="mf-bar mf-bar-sm"><i style="width:' + sp + '%"></i></div>', (form.steps || 0) >= D.stepgoal);
 		var rest = todayWork[1] === 'Descanso';
 		h += tile('workout', rest ? 'leaf' : 'dumbbell', rest ? 'Descanso activo' : 'Ejercicio', esc(todayWork[1]), '<button type="button" class="mf-tap" data-toggle="workout">' + (form.workout ? 'Hecho' : 'Marcar hecho') + '</button>', !!form.workout, 'is-tap');
-		h += tile('audio', 'lotus', au.minutos + ' min · ' + au.momento, esc(au.titulo), '<div class="mf-tile-row"><button type="button" class="mf-tap mf-tap-play" data-audio="' + esc(wm.audio) + '">' + ic('play') + ' Escuchar</button><button type="button" class="mf-tap" data-toggle="audio">' + (form.audio ? 'Hecho' : 'Ya lo escuché') + '</button></div>', !!form.audio, 'is-tap');
+		h += tile('audio', 'lotus', amin(wm.audio) + ' min · ' + au.momento, esc(au.titulo), '<div class="mf-tile-row"><button type="button" class="mf-tap mf-tap-play" data-audio="' + esc(wm.audio) + '">' + ic('play') + ' Escuchar</button><button type="button" class="mf-tap" data-toggle="audio">' + (form.audio ? 'Hecho' : 'Ya lo escuché') + '</button></div>', !!form.audio, 'is-tap');
 		var mh = ''; MOODS.forEach(function (m, k) { mh += '<button type="button" class="mf-mood' + (form.mood === k + 1 ? ' is-on' : '') + '" data-mood="' + (k + 1) + '" title="' + m + '" aria-label="' + m + '"><i class="mf-face mf-face-' + (k + 1) + '"></i></button>'; });
 		h += tile('mood', 'heart', '¿Cómo te sientes?', form.mood ? MOODS[form.mood - 1] : '—', '<div class="mf-moods">' + mh + '</div>', form.mood > 0);
 		h += '</div>';
+		/* guided videos right on Today, with one suggested for the day */
+		if (VID.length) { h += '<div class="mf-card mf-hoy-vids">' + videoCards((dayN - 1) % VID.length) + '</div>'; }
 
 		h += '<details class="mf-extra"' + (form.weight != null || form.sleep ? ' open' : '') + '><summary>' + ic('scale', 'mf-i mf-i-xs') + ' Peso y sueño <span class="mf-muted">(opcional)</span></summary><div class="mf-extra-b"><label>Peso<span class="mf-in"><input type="number" step="0.1" min="30" max="400" data-f="weight" value="' + (form.weight != null ? form.weight : '') + '" placeholder="' + (lw ? num(lw) : '0,0') + '"><span>kg</span></span></label><label>Dormí<span class="mf-in"><input type="number" min="0" max="14" step="0.5" data-f="sleep" value="' + (form.sleep || '') + '" placeholder="0"><span>horas</span></span></label></div>' + (P.suave ? '<p class="mf-small mf-muted">No hace falta pesarte: tu equipo te pesa en consulta.</p>' : '') + '</details>';
 
@@ -337,9 +342,20 @@
 	/* ---------- guided audio (browser voice + hypnotic soundscape, no external service) ---------- */
 	var speaking = null, snd = null, actx = null, orbRaf = 0;
 	var SCAPE = { porque: { hz: 10, base: 98, visual: 'breath', color: ['#ffd479', '#2e2457'] }, ola: { hz: 6, base: 87, visual: 'waves', color: ['#7fe0c9', '#13315c'] }, calma: { hz: 7, base: 92, visual: 'breath', color: ['#9be7b0', '#13315c'] }, sueno: { hz: 4, base: 73, visual: 'stars', color: ['#c6b8ff', '#0b1430'] }, futuro: { hz: 6, base: 82, visual: 'mandala', color: ['#ffd479', '#1d1840'] } };
+	// Warmest voice the device has: natural/neural voices first, Latin American Spanish before Spain.
 	function voice() {
-		var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-		return vs.filter(function (v) { return /^es(-|_)(419|MX|US|VE|CO|AR|ES)/i.test(v.lang); })[0] || vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
+		var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], best = null, top = -1;
+		vs.forEach(function (v) {
+			if (!/^es/i.test(v.lang)) { return; }
+			var sc = 0, n = v.name || '';
+			if (/natural|neural|online|premium|enhanced|mejorad/i.test(n)) { sc += 8; }
+			if (/google/i.test(n)) { sc += 4; }
+			if (/paulina|m[oó]nica|dalia|elvira|sabina|paloma|marisol|helena|salom[eé]|larissa|ximena|camila|elena|lupe|isabela/i.test(n)) { sc += 3; }
+			if (/^es(-|_)(419|MX|US|VE|CO|AR)/i.test(v.lang)) { sc += 2; }
+			if (v.localService === false) { sc += 1; }
+			if (sc > top) { top = sc; best = v; }
+		});
+		return best;
 	}
 	function audioCtx() {
 		var C = window.AudioContext || window.webkitAudioContext; if (!C) { return null; }
@@ -357,7 +373,7 @@
 	function say(txt, rate, done) {
 		if (!window.speechSynthesis) { setTimeout(done, Math.max(3500, txt.length * 75)); return; }
 		var u = new SpeechSynthesisUtterance(txt); var v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'es-ES'; }
-		u.rate = rate; u.pitch = 0.92;
+		u.rate = rate; u.pitch = 0.96; u.volume = 0.95;
 		var ok = false; function fin() { if (!ok) { ok = true; done(); } }
 		u.onend = fin; u.onerror = function () { setTimeout(fin, Math.max(3000, txt.length * 60)); };
 		speechSynthesis.speak(u);
@@ -368,40 +384,59 @@
 		var x = canvas.getContext('2d'), t0 = performance.now();
 		(function f(now) { var r = Math.min(2, window.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== w * r) { canvas.width = w * r; canvas.height = h * r; } MagenHypno.draw(x, canvas.width, canvas.height, (now - t0) / 1000, spec); orbRaf = requestAnimationFrame(f); })(t0);
 	}
+	function sentences(b) { return b.split(/(?<=[.?!…])\s+(?=[«¿¡A-ZÁÉÍÓÚÑ0-9])/).filter(Boolean); }
 	function play(key) {
 		var a = P.mente.audios[key]; if (!a) { return; }
 		stop();
-		var sc = SCAPE[key] || SCAPE.calma;
-		var pl = document.getElementById('mf-player'); pl.hidden = false;
+		var sc = SCAPE[key] || SCAPE.calma, mp3 = D.audios_mp3 && D.audios_mp3[key];
+		var pl = document.getElementById('mf-player'); pl.hidden = false; pl.classList.toggle('is-mp3', !!mp3);
 		document.getElementById('mf-p-title').textContent = a.titulo;
-		document.getElementById('mf-p-when').textContent = a.minutos + ' min · ' + a.momento;
+		document.getElementById('mf-p-when').textContent = amin(key) + ' min · ' + (mp3 ? 'voz cálida · ' : '') + a.momento;
 		var parts = a.texto.split('[p]').map(function (s) { return s.trim(); }).filter(Boolean), i = 0, line = document.getElementById('mf-p-line'), bar = document.getElementById('mf-p-bar');
 		speaking = { key: key, stop: false };
 		var me = speaking;
-		if (document.getElementById('mf-p-pad').checked) { startSound(sc, document.getElementById('mf-p-bin').checked); }
 		orb(document.getElementById('mf-p-orb'), sc);
 		pl.classList.add('is-playing');
-		function next() {
-			if (me.stop) { return; }
-			if (i >= parts.length) { finish(); return; }
-			var txt = parts[i]; line.textContent = txt; bar.style.width = Math.round(100 * (i + 1) / parts.length) + '%'; i++;
-			say(txt, 0.8, function () { if (me.stop) { return; } bell(); setTimeout(next, 3200); });
-		}
 		function finish() {
 			pl.classList.remove('is-playing'); stopSound(); line.textContent = 'Terminaste. Junta el pulgar y el índice y llévate esta calma contigo.';
 			if (!form.audio && !D.readonly) { form.audio = 1; refreshHoy(); save(); }
 		}
-		setTimeout(next, 1800);
+		if (mp3) {
+			// Pre-rendered narration (warm voice + enveloping soundscape already mixed): captions follow the timeline.
+			var au = new Audio(mp3.src), tl = mp3.lines || [];
+			me.audio = au; line.textContent = 'Busca una postura cómoda. Mejor con audífonos.';
+			au.ontimeupdate = function () {
+				var t = au.currentTime, k = -1;
+				for (var j = 0; j < tl.length && j < parts.length; j++) { if (t >= tl[j][0] - 0.3) { k = j; } }
+				if (k >= 0 && line.getAttribute('data-k') !== String(k)) { line.setAttribute('data-k', k); line.textContent = parts[k]; }
+				if (au.duration) { bar.style.width = Math.round(100 * t / au.duration) + '%'; }
+			};
+			au.onended = function () { if (!me.stop) { finish(); } };
+			au.play().catch(function () { line.textContent = 'Toca «Escuchar» otra vez para empezar.'; });
+			return;
+		}
+		if (document.getElementById('mf-p-pad').checked) { startSound(sc, document.getElementById('mf-p-bin').checked); }
+		function next() {
+			if (me.stop) { return; }
+			if (i >= parts.length) { finish(); return; }
+			var txt = parts[i], ss = sentences(txt), j = 0; line.textContent = txt; bar.style.width = Math.round(100 * (i + 1) / parts.length) + '%'; i++;
+			(function one() {
+				if (me.stop) { return; }
+				if (j >= ss.length) { bell(); setTimeout(next, 3600); return; }
+				say(ss[j++], 0.84, function () { setTimeout(one, 650); });
+			})();
+		}
+		setTimeout(next, 2400);
 	}
-	function stop() { if (speaking) { speaking.stop = true; } if (window.speechSynthesis) { speechSynthesis.cancel(); } stopSound(); cancelAnimationFrame(orbRaf); var pl = document.getElementById('mf-player'); if (pl) { pl.classList.remove('is-playing'); } }
+	function stop() { if (speaking) { speaking.stop = true; if (speaking.audio) { speaking.audio.pause(); speaking.audio = null; } } if (window.speechSynthesis) { speechSynthesis.cancel(); } stopSound(); cancelAnimationFrame(orbRaf); var pl = document.getElementById('mf-player'); if (pl) { pl.classList.remove('is-playing'); } }
 
 	/* ---------- guided videos: hypnotic visuals + voice + soundscape, built from the analysis ---------- */
 	var VID = (P.mente.videos || []);
 	function vidMins(v) { var s = 4; v.lineas.forEach(function (l) { s += l[0].split(' ').length / 2.1 + (l[1] || 3) + 1.5; }); return Math.max(1, Math.round(s / 60)); }
-	function videoCards() {
+	function videoCards(hl) {
 		if (!VID.length) { return ''; }
 		return '<h3 class="mf-vh">' + ic('play', 'mf-i mf-i-xs') + ' Mis videos guiados</h3><div class="mf-vids">' + VID.map(function (v, k) {
-			return '<button type="button" class="mf-vid" data-video="' + k + '"><canvas class="mf-vid-c" data-vthumb="' + k + '" aria-hidden="true"></canvas><span class="mf-vid-play">' + ic('play') + '</span><b>' + esc(v.titulo) + '</b><small>' + vidMins(v) + ' min</small></button>';
+			return '<button type="button" class="mf-vid' + (k === hl ? ' is-today' : '') + '" data-video="' + k + '"><canvas class="mf-vid-c" data-vthumb="' + k + '" aria-hidden="true"></canvas><span class="mf-vid-play">' + ic('play') + '</span>' + (k === hl ? '<em class="mf-vid-tag">Video de hoy</em>' : '') + '<b>' + esc(v.titulo) + '</b><small>' + vidMins(v) + ' min</small></button>';
 		}).join('') + '</div>';
 	}
 	function thumbs() {
