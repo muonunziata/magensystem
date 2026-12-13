@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit Hub 1.3.0 (órdenes de laboratorio y genética)
+**Qué:** `includes/class-mfh-orders.php` (nuevo, solo del hub): `lab()` y `genetic()`; `print_doc` atiende `orden_lab` y `orden_gen` con o sin paciente; tarjetas en Documentos (en blanco y de la demo) y bloque «Órdenes para el paciente» en la pestaña Estudios.
+**Por qué:** muo (13-dic): «en el hub, en documentos, coloca la orden para el laboratorio genético y el no genético».
+**Probado:** las 4 órdenes (en blanco y de MF-FIT-0001) responden 200, salen en 2 páginas A4 cada una, sin avisos de PHP ni errores de consola.
+
 ## 13-dic-2026 · MAGEN Fit Hub 1.2.2 (demo al actualizar)
 **Qué:** `Magen_Fit_Hub::seed_demo()` en `init` (prioridad 30) y en la activación, una sola vez (opción `magen_fit_hub_demo_seeded`); crea la demo si falta MF-FIT-0001.
 **Por qué:** muo instaló el Fit Hub y la lista de pacientes salía vacía: al reemplazar un plugin activo no corre el gancho de activación.

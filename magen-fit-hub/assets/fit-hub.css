@@ -230,3 +230,6 @@
 @media (max-width: 560px) { .mfh-kvs, .mfh-macros { grid-template-columns: 1fr 1fr; } .mfh-preview iframe { height: 1100px; } }
 .mfh-mweek > span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--hc-green); }
 .mfh-mweek > small { margin-top: 3px; }
+.mfh-orders { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.mfh-orders p { margin: 2px 0 0; }
+.mfh-orders-b { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Fit Hub 1.3.0 (13-dic-2026)
+- **Órdenes de estudios**, pedido de muo: en Documentos hay una **orden de laboratorio** (no genético) y una **orden de estudio genético**, en blanco o con los datos del paciente. También salen desde la pestaña Estudios de cada paciente.
+  - Laboratorio: las pruebas del Informe FIT por grupo, con su referencia y para qué las usa el plan; las de sospecha clínica (cortisol con dexametasona, leptina, prolactina, hormonas) se marcan según el caso; preparación del paciente y firma del médico.
+  - Genética: motivo de la solicitud (marcado según el perfil), panel NGS de obesidad monogénica y sindrómica con CNV (16p11.2), metilación 15q11-q13 y microarray opcionales, genes mínimos, muestra, qué debe traer el informe, por qué cambia el tratamiento y consentimiento informado.
+
 ## MAGEN Fit Hub 1.2.2 (13-dic-2026)
 - La paciente demo aparece también al **actualizar** el plugin (al reemplazar un plugin activo no se ejecuta la activación, por eso a muo le salía la lista vacía). Se crea una sola vez; si luego la borras, no vuelve sola (Ajustes → Crear paciente demo).
 
