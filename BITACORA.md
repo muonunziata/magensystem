@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit 1.3.0 + Fit Hub 1.6.0 (audios hipnóticos y 5 videos)
+**Qué:** `magen-fit/assets/hypno.js` (5 visuales en canvas y `Sound()` con Web Audio: drone, binaural, mar y cuencos; sirve en vivo y sin conexión); `Magen_Fit_Mind::videos()` en los compartidos (5 guiones por paciente según motivo, BES/TFEQ, PSQI/STOP-BANG/apnea, autoestima); reproductor de audio con imagen y paisaje sonoro, reproductor de video a pantalla completa en `fit.js`, tarjetas en Mi plan → Mente; `videos_of()` y `mp4s()` en `class-mf-patient.php`; lista en la pestaña Psicológico del hub; `herramientas/videos-fit/` (guiones, voz Kokoro, render con Playwright + ffmpeg).
+**Por qué:** muo (13-dic): mejorar los audios con sonidos hipnóticos y 5 videos con efectos visuales hipnóticos basados en el análisis, aplicados a las dos demos.
+**Probado:** demos 1 y 2 en 1280 px y 390 px: los 5 videos abren, arrancan, muestran subtítulos y cierran; audio con imagen; sin errores de consola. 10 MP4 renderizados (≈2 min cada uno) y revisados por cuadros y volumen.
+
 ## 13-dic-2026 · MAGEN Fit 1.2.0 + Fit Hub 1.5.0 (genética opcional, demo 2, perfil nuevo)
 **Qué:** hub: `no_genetics()`, `readiness()` con 3 o 4 estudios, acción `nogen` (tarjeta en Estudios; guarda lo anterior en la opción `mfh_gen_prev_<id>`), `create_demo( $n )` con `demo_files()`, `seed_demo()` crea las dos demos (opción `magen_fit_hub_demo_seeded` = '2'), Documentos y Ajustes con las dos demos; `assets/demo/*-2.pdf/.jpg`. Compartidos: `Magen_Fit_Demo_Data` con `code( $n )` y `profile2()`; el motor escribe «Plan sin estudio genético» y cambia el pescado si el paciente no lo come. Reader: signo ilegible → aviso «Revisa el signo». Perfil: `fit.js` reescrito (Hoy, Mi plan, Progreso, Logros; reproductor abajo), estilos nuevos en `fit.css`, `?demo=2` en `class-mf-patient.php`. Generador `informes-modelo-fit/generar.js` con la demo 2.
 **Por qué:** muo (13-dic): opción de analizar sin examen genético, otra demo sin genética y un perfil del usuario más amigable, gráfico, simple y directo.

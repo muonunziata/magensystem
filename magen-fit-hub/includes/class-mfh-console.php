@@ -751,12 +751,19 @@ class Magen_Fit_Hub_Console {
 		foreach ( $mi['audios'] as $a ) {
 			$au[] = '<b>' . esc_html( $a['titulo'] ) . '</b> <span class="hc-muted">' . (int) $a['minutos'] . ' min · ' . esc_html( $a['momento'] ) . '</span>';
 		}
+		$vi = array();
+		$vv = ! empty( $mi['videos'] ) ? $mi['videos'] : Magen_Fit_Mind::videos( (array) $pt['profile'], (array) ( $data['flags'] ?? array() ) );
+		$vn = array( 'breath' => 'círculo que respira', 'tunnel' => 'túnel en espiral', 'waves' => 'olas lentas', 'stars' => 'cielo de estrellas', 'mandala' => 'mandala giratoria' );
+		foreach ( $vv as $v ) {
+			$vi[] = '<b>' . esc_html( $v['titulo'] ) . '</b> <span class="hc-muted">' . esc_html( $vn[ $v['visual'] ] ?? $v['visual'] ) . ' · ondas de ' . (int) $v['hz'] . ' Hz</span><br><small>' . esc_html( $v['por'] ) . '</small>';
+		}
 		$re = array();
 		foreach ( (array) $data['retos'] as $r ) {
 			$re[] = '<b>Semana ' . (int) $r['semana'] . ': ' . esc_html( $r['titulo'] ) . '</b> <span class="hc-muted">' . esc_html( $r['texto'] ) . ' · +' . (int) $r['xp'] . ' XP</span>';
 		}
 		$plan_html = '<div class="hc-card"><div class="hc-card-h"><h2>Programa mental de 4 semanas</h2></div><p class="hc-muted mfh-small">' . esc_html( $mi['enfoque'] ) . '</p>' . $wk . ( $mi['alertas'] ? '<h4 class="mfh-h4">Alertas para el equipo</h4>' . self::li( array_map( 'esc_html', $mi['alertas'] ) ) : '' ) . self::notes_box( $plan, array( 'mente' ) ) . '</div>'
 			. '<div class="hc-card"><div class="hc-card-h"><h2>Audios guiados (PNL y relajación)</h2></div>' . self::li( $au ) . '<h4 class="mfh-h4">Diario</h4>' . self::li( array_map( 'esc_html', $mi['diario'] ) ) . '</div>'
+			. '<div class="hc-card"><div class="hc-card-h"><h2>Videos guiados hipnóticos (5)</h2></div><p class="hc-muted mfh-small">Hechos con su análisis: motivo, conducta alimentaria, sueño y ánimo. Imágenes lentas sin destellos, voz guiada y sonido relajante con ondas binaurales suaves. Apoyo motivacional, no tratamiento.</p>' . self::li( $vi ) . '</div>'
 			. '<div class="hc-card"><div class="hc-card-h"><h2>Retos y afirmaciones</h2></div><h4 class="mfh-h4">Retos semanales</h4>' . self::li( $re ) . '<h4 class="mfh-h4">Afirmaciones</h4>' . self::li( array_map( function ( $x ) { return '«' . esc_html( $x ) . '»'; }, array_slice( $mi['afirmaciones'], 0, 4 ) ) ) . '</div>';
 		return $head . self::two( $ana, $plan_html );
 	}

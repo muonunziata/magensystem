@@ -93,6 +93,7 @@ class Magen_Fit_Mind {
 			'diario'       => $daily,
 			'afirmaciones' => $aff,
 			'audios'       => self::audios( $name, $why ),
+			'videos'       => self::videos( $p, $fl ),
 			'alertas'      => $alerts,
 			'enfoque'      => 'Apoyo motivacional basado en entrevista motivacional, terapia cognitivo-conductual, mindfulness y técnicas de PNL (anclaje, reencuadre, visualización). La relajación guiada y la autohipnosis se usan como herramientas de calma y motivación, no como tratamiento médico.',
 		);
@@ -136,5 +137,144 @@ class Magen_Fit_Mind {
 				'texto'   => $n . 'acomódate y cierra los ojos. [p] Respira profundo tres veces y con cada exhalación deja que el cuerpo se haga más pesado. [p] Imagina una línea que sale de ti y va hacia el futuro. [p] Camina por esa línea: un mes… tres meses… seis meses. [p] Detente aquí, seis meses adelante. Ves a tu yo del futuro. [p] Mira cómo se mueve con ligereza, cómo sonríe, qué ropa lleva. Escucha cómo habla de sí mismo. [p] Acércate. Ese futuro yo te mira con orgullo y te dice: «Gracias por no rendirte en los días difíciles». [p] Pregúntale qué hizo para llegar ahí. Escucha la respuesta. [p] Ahora entra en ese cuerpo. Mira a través de sus ojos. Siente la energía, la respiración fácil, la confianza. [p] Junta el pulgar y el índice para guardar esta sensación. [p] Vuelve despacio por la línea del tiempo hasta hoy, trayendo contigo esa certeza: cada día, con cada elección, te acercas. [p] Respira y abre los ojos cuando estés listo.',
 			),
 		);
+	}
+
+	/**
+	 * Five guided videos with slow hypnotic visuals, built from the patient's analysis (motive, eating pattern,
+	 * sleep, anxiety). Each line is a caption and a sentence of the voice; a number after it is the pause in seconds.
+	 * Visuals: breath, tunnel, waves, stars, mandala. No flashes: everything moves slowly (photosensitivity).
+	 * Relaxation and motivational support, not a medical treatment.
+	 */
+	public static function videos( $p, $fl ) {
+		$name  = trim( (string) ( $p['nombre'] ?? '' ) );
+		$name  = $name ? strtok( $name, ' ' ) : '';
+		$n     = $name ? $name . ', ' : '';
+		$why   = rtrim( trim( (string) ( $p['objetivo'] ?? '' ) ), '.' );
+		$why   = $why ? mb_strtolower( mb_substr( $why, 0, 1 ) ) . mb_substr( $why, 1 ) : '';
+		$notes = mb_strtolower( (string) ( $p['psico_notas'] ?? '' ) . ' ' . (string) ( $p['objetivo'] ?? '' ) );
+		$fl    = array_merge( array( 'atracon' => false, 'emocional' => false, 'descontrol' => false, 'sueno' => false, 'ansiedad' => false, 'autoestima' => false, 'tca' => false ), (array) $fl );
+		$num   = function ( $k ) use ( $p ) {
+			return isset( $p[ $k ] ) && is_numeric( $p[ $k ] ) ? (float) $p[ $k ] : null;
+		};
+		$apnea = ! empty( $p['apnea'] ) && '0' !== (string) $p['apnea'] || ( null !== $num( 'stopbang' ) && $num( 'stopbang' ) >= 5 );
+		$night = false !== strpos( $notes, 'noche' );
+		$rush  = false !== strpos( $notes, 'rápido' ) || false !== strpos( $notes, 'rapido' ) || false !== strpos( $notes, 'pica' );
+		$who   = '';
+		if ( preg_match( '/\b(sus?) ((?:dos |tres )?(?:hijas?|hijos?|pareja|familia|nietos?))\b/u', $notes, $m ) ) {
+			$who = ( 'sus' === $m[1] ? 'tus ' : 'tu ' ) . $m[2];
+		}
+		$gentle = $fl['atracon'] || $fl['tca'];
+		$v      = array();
+
+		// 1. Breathing: slow exhale; no long breath holds when there is sleep apnea.
+		$hold = $apnea ? '' : ' Retén un instante.';
+		$v[]  = array(
+			'id' => 'respira', 'titulo' => 'Respira y suelta', 'visual' => 'breath', 'color' => array( '#7fe0c9', '#2a6698' ), 'hz' => 8, 'base' => 110,
+			'por' => $fl['ansiedad'] ? 'Tu evaluación mostró ansiedad: este ejercicio baja el ritmo del cuerpo.' : 'Para empezar el día o calmarte en un momento de estrés.',
+			'lineas' => array_merge(
+				array( array( $n . 'este momento es solo para ti.', 2 ), array( 'Sigue el círculo con la mirada. Cuando crece, inhalas. Cuando se encoge, sueltas el aire.', 3 ), array( 'Inhala por la nariz… dos… tres… cuatro.' . $hold, 2 ), array( 'Suelta despacio por la boca… dos… tres… cuatro… cinco… seis.', 3 ) ),
+				array( array( 'Otra vez. Inhala, llenando el abdomen como un globo.', 3 ), array( 'Y suelta, dejando caer los hombros.', 4 ), array( 'Con cada exhalación, el cuerpo entiende que está a salvo.', 4 ), array( 'Inhala calma.', 4 ), array( 'Exhala prisa.', 5 ) ),
+				array( array( 'Fíjate en tus manos. Están más tibias, más pesadas.', 4 ), array( 'Fíjate en tu cara. La frente se alisa, la mandíbula se suelta.', 5 ), array( 'Sigue el círculo una vez más. Inhala…', 4 ), array( '…y suelta.', 5 ) ),
+				array( array( $apnea ? 'Esta respiración lenta también prepara tu cuerpo para dormir mejor.' : 'Puedes volver a esta respiración cada vez que lo necesites.', 3 ), array( 'Antes de comer, tres respiraciones como estas.', 3 ), array( 'Cuando quieras, mueve los dedos, estira los brazos y vuelve.', 3 ) )
+			),
+		);
+
+		// 2. Motive: the patient's own reason, from the psychological interview.
+		$v[] = array(
+			'id' => 'porque', 'titulo' => 'Mi porqué', 'visual' => 'tunnel', 'color' => array( '#ffd479', '#2e2457' ), 'hz' => 10, 'base' => 98,
+			'por' => 'Tu motivo, tal como lo dijiste en la entrevista: es tu ancla.',
+			'lineas' => array(
+				array( $n . 'mira el centro del túnel y deja que la mirada descanse ahí.', 3 ),
+				array( 'No tienes que hacer nada. Solo respirar y mirar.', 4 ),
+				array( 'Con cada vuelta, el cuerpo se afloja un poco más.', 4 ),
+				array( 'Ahora recuerda por qué empezaste.', 3 ),
+				array( $why ? 'Tú lo dijiste así: ' . $why . '.' : 'Piensa en lo que quieres sentir en tu cuerpo dentro de unos meses.', 5 ),
+				array( $who ? 'Piensa en ' . $who . '. Imagina ' . ( 0 === strpos( $who, 'tus ' ) ? 'sus caras cuando te ven' : 'su cara cuando te ve' ) . ' con energía.' : 'Piensa en las personas que quieres. Imagina su cara cuando te ven con energía.', 5 ),
+				array( 'Al fondo del túnel hay una luz cálida. Es ese momento que buscas.', 4 ),
+				array( 'Acércate. Mira los colores, escucha los sonidos, siente la temperatura.', 5 ),
+				array( 'Cuando la emoción esté en su punto más alto, junta el pulgar y el índice.', 4 ),
+				array( 'Ese gesto guarda esta fuerza. Es tu ancla.', 4 ),
+				array( 'Úsala antes de comer, antes de entrenar y cuando dudes.', 3 ),
+				array( 'Suelta los dedos, respira hondo y vuelve cuando quieras.', 3 ),
+			),
+		);
+
+		// 3. Eating: binge or emotional eating → the craving wave; rushed eating → eat slowly.
+		if ( $fl['atracon'] || $fl['emocional'] ) {
+			$v[] = array(
+				'id' => 'antojo', 'titulo' => 'La ola del antojo', 'visual' => 'waves', 'color' => array( '#7fe0c9', '#13315c' ), 'hz' => 6, 'base' => 87,
+				'por' => 'Tu evaluación mostró ' . ( $fl['atracon'] ? 'atracones' : 'comer emocional' ) . ( $night ? ', sobre todo por la noche' : '' ) . ': esto es para el momento del impulso.',
+				'lineas' => array(
+					array( $n . 'si llegó un antojo, está bien. No vamos a pelear con él.', 3 ),
+					array( 'Mira las olas. Suben… llegan arriba… y bajan.', 4 ),
+					array( 'Los antojos funcionan igual: suben, tocan su punto más alto y bajan.', 4 ),
+					array( 'Ponle un número del uno al diez a lo que sientes ahora.', 4 ),
+					array( 'Respira con el ritmo del agua. Entra el aire… sale el aire.', 5 ),
+					array( 'Imagina lo que deseas comer. Hazlo más pequeño. Más lejos. Sin color.', 5 ),
+					array( 'Fíjate cómo cambia la fuerza del deseo.', 4 ),
+					array( 'Pregúntate con cariño: ¿qué necesito de verdad? ¿Descanso, compañía, calma?', 5 ),
+					array( $night ? 'Las noches después de un día pesado son tu momento difícil. Hoy lo estás atravesando distinto.' : 'Cada ola que dejas pasar te hace más fuerte.', 4 ),
+					array( 'Vuelve a ponerle un número. Mira: ya bajó.', 4 ),
+					array( 'Un día malo no borra tu progreso. Junta el pulgar y el índice.', 4 ),
+				),
+			);
+		} else {
+			$v[] = array(
+				'id' => 'despacio', 'titulo' => 'Comer con calma', 'visual' => 'waves', 'color' => array( '#9be7b0', '#13315c' ), 'hz' => 8, 'base' => 92,
+				'por' => $rush ? 'Tu evaluación mostró que comes rápido y a deshoras: esto entrena la pausa antes de comer.' : 'Para comer con atención y notar la saciedad.',
+				'lineas' => array(
+					array( $n . 'antes de comer, regálate un minuto.', 3 ),
+					array( 'Mira el agua moverse despacio. Tu respiración sigue ese ritmo.', 4 ),
+					array( 'Del uno al diez, ¿cuánta hambre tienes de verdad?', 4 ),
+					array( $rush ? 'Entre visita y visita, el cuerpo pide algo rápido. Hoy eliges lo que llevaste preparado.' : 'Hoy eliges con calma lo que te hace bien.', 4 ),
+					array( 'Imagina tu plato: la mitad verduras, un cuarto proteína, un cuarto carbohidrato.', 5 ),
+					array( 'Imagina el primer bocado. Deja los cubiertos en la mesa mientras masticas.', 5 ),
+					array( 'El estómago tarda veinte minutos en avisar que está lleno. Dale ese tiempo.', 5 ),
+					array( 'Come sentado, sin pantalla, sin prisa.', 4 ),
+					array( 'Cuando llegues a un siete de saciedad, para. Es suficiente.', 4 ),
+					array( 'Respira una vez más. Ahora sí, a comer con calma.', 3 ),
+				),
+			);
+		}
+
+		// 4. Sleep: poor sleep quality, short sleep or apnea.
+		$v[] = array(
+			'id' => 'dormir', 'titulo' => 'Dormir profundo', 'visual' => 'stars', 'color' => array( '#c6b8ff', '#0b1430' ), 'hz' => 4, 'base' => 73,
+			'por' => $apnea ? 'Tu evaluación mostró riesgo de apnea y sueño de mala calidad: relajación para la noche, junto con el estudio del sueño que indicó tu médico.' : ( $fl['sueno'] ? 'Tu evaluación mostró sueño de mala calidad: dormir bien calma el hambre del día siguiente.' : 'Para dormir mejor: el descanso calma el hambre del día siguiente.' ),
+			'lineas' => array(
+				array( $n . 'apaga la luz y deja la pantalla lejos de la cara.', 3 ),
+				array( $apnea ? 'Acuéstate de lado, con una almohada entre las rodillas.' : 'Acuéstate como más cómodo te sientas.', 4 ),
+				array( 'Mira las estrellas moverse despacio. No hay prisa.', 4 ),
+				array( 'Respira lento. Cada exhalación es un poco más larga que la anterior.', 5 ),
+				array( 'Los pies se aflojan. Las piernas pesan.', 5 ),
+				array( 'El abdomen sube y baja solo. Los hombros se hunden en la cama.', 5 ),
+				array( 'Las manos, tibias. La cara, suave. La mandíbula, suelta.', 6 ),
+				array( 'Imagina que flotas en agua tibia. El agua te sostiene sin esfuerzo.', 6 ),
+				array( 'Hoy hiciste lo suficiente.', 5 ),
+				array( 'Mañana será otro día para cuidarte.', 6 ),
+				array( 'Deja que el sueño llegue solo.', 8 ),
+			),
+		);
+
+		// 5. Future self: habits first in gentle mode, otherwise energy and health; never a promised number.
+		$v[] = array(
+			'id' => 'futuro', 'titulo' => 'Mi yo del futuro', 'visual' => 'mandala', 'color' => array( '#ffd479', '#1d1840' ), 'hz' => 6, 'base' => 82,
+			'por' => $fl['autoestima'] ? 'Tu evaluación mostró autoestima baja: este ejercicio construye la imagen de quien ya te estás volviendo.' : 'Visualización de la persona que te estás volviendo, para reforzar tus hábitos.',
+			'lineas' => array(
+				array( $n . 'deja que la mirada se pierda en el centro de la figura.', 3 ),
+				array( 'Cada vuelta te lleva un poco más hondo, con más calma.', 4 ),
+				array( 'Imagina una línea que sale de ti hacia el futuro.', 4 ),
+				array( 'Camina por ella: un mes… tres meses… seis meses.', 5 ),
+				array( 'Ahí está tu yo del futuro.', 3 ),
+				array( $gentle ? 'Mira cómo come con calma, sin culpa, y cómo se habla con cariño.' : 'Mira cómo se mueve con ligereza y con energía.', 5 ),
+				array( $why ? 'Está viviendo esto: ' . $why . '.' : 'Está viviendo la vida que querías.', 5 ),
+				array( 'Te mira con orgullo y te dice: gracias por no rendirte en los días difíciles.', 5 ),
+				array( 'Entra en ese cuerpo. Siente la respiración fácil y la confianza.', 5 ),
+				array( 'Junta el pulgar y el índice para guardar esta sensación.', 4 ),
+				array( 'Vuelve despacio hasta hoy. Cada elección te acerca.', 4 ),
+				array( 'Respira y abre los ojos cuando quieras.', 3 ),
+			),
+		);
+		return $v;
 	}
 }

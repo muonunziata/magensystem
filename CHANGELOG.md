@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Fit 1.3.0 + MAGEN Fit Hub 1.6.0 (13-dic-2026)
+- **Audios con sonido hipnótico**, pedido de muo: el reproductor suma un paisaje sonoro generado en el navegador: drone cálido, ondas binaurales suaves (de 4 a 10 Hz según el audio; mejor con audífonos), mar que sube y baja al ritmo de la respiración y un cuenco al final de cada frase. La voz va más lenta y el reproductor muestra una imagen que respira.
+- **5 videos guiados hipnóticos por paciente**, hechos con su análisis: «Respira y suelta», «Mi porqué» (con su motivo y su familia), «La ola del antojo» o «Comer con calma» (según atracón, comer emocional o comer rápido), «Dormir profundo» (con apnea: de lado y sin retener el aire) y «Mi yo del futuro». Imágenes lentas sin destellos (círculo que respira, túnel, olas, estrellas y mandala), subtítulos, voz y sonido. Están en Mi plan → Mente, y el hub los muestra en la pestaña Psicológico.
+- Versión narrada en MP4 para las dos demos (voz Kokoro): si se suben a `wp-content/uploads/magen-fit/videos/`, el perfil reproduce el MP4. Herramienta en `herramientas/videos-fit/`.
+
 ## MAGEN Fit 1.2.0 + MAGEN Fit Hub 1.5.0 (13-dic-2026)
 - **Análisis sin estudio genético**, pedido de muo: en la pestaña Estudios del hub hay un botón «Analizar sin estudio genético». El paciente pasa a necesitar 3 estudios (laboratorio, física y psicológica), el Informe FIT ya no pide el resultado genético y el plan sale como «Plan sin estudio genético» (el fármaco se elige por el perfil metabólico). Se puede volver a incluir la genética y se recuperan los datos que había.
 - **Segunda demo sin genética**: MF-FIT-0002 · Daniel Gómez (ficticio): 45 años, obesidad de inicio adulto, prediabetes, tensión alta y riesgo de apnea, con sus 3 informes modelo, Informe FIT, plan aprobado y cuatro semanas de registros. Aparece sola en el hub al actualizar. Perfil abierto en `/mi-fit/?demo=2`, con enlace desde la otra demo y desde la portada.

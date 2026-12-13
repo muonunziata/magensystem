@@ -157,7 +157,7 @@
 		h += '<div class="mf-mini3"><div><b>' + e.zona[0] + '–' + e.zona[1] + '</b><small>lpm, zona de quema</small></div><div><b>' + int(wk.pasos) + '</b><small>pasos al día</small></div><div><b>' + esc(e.aerobico.split(' (')[0]) + '</b><small>' + (e.bajo_impacto ? 'bajo impacto' : 'tu actividad') + '</small></div></div>';
 		h += '<details class="mf-more"><summary>Mi circuito de fuerza y cuidados</summary><ol class="mf-ex">' + e.fuerza.map(function (f) { return '<li><b>' + esc(f[0]) + '</b><small>' + esc(f[1]) + '</small></li>'; }).join('') + '</ol><ul class="mf-list">' + e.cuidados.map(function (c) { return '<li>' + ic('alert', 'mf-i mf-i-xs') + esc(c) + '</li>'; }).join('') + '</ul>' + (P.notas && P.notas.ejercicio ? '<p class="mf-note">' + ic('team', 'mf-i mf-i-xs') + esc(P.notas.ejercicio) + '</p>' : '') + '</details></div>';
 		// Mind
-		h += '<div class="mf-card mf-pc mf-pc-mind"><div class="mf-pc-h"><span class="mf-pc-ic">' + ic('lotus') + '</span><h2>Mente</h2><span class="mf-chip">Semana ' + week + '</span></div><h3>' + esc(wm.titulo) + '</h3><p class="mf-pc-lead">' + esc(wm.tarea) + '</p><div class="mf-audios2">';
+		h += '<div class="mf-card mf-pc mf-pc-mind"><div class="mf-pc-h"><span class="mf-pc-ic">' + ic('lotus') + '</span><h2>Mente</h2><span class="mf-chip">Semana ' + week + '</span></div><h3>' + esc(wm.titulo) + '</h3><p class="mf-pc-lead">' + esc(wm.tarea) + '</p>' + videoCards() + '<h3 class="mf-vh">' + ic('lotus', 'mf-i mf-i-xs') + ' Mis audios</h3><div class="mf-audios2">';
 		Object.keys(m.audios).forEach(function (k) { var a = m.audios[k]; h += '<button type="button" class="mf-audio2' + (k === wm.audio ? ' is-week' : '') + '" data-audio="' + esc(k) + '"><span>' + ic('play') + '</span><b>' + esc(a.titulo) + '</b><small>' + a.minutos + ' min</small></button>'; });
 		h += '</div><details class="mf-more"><summary>Mis 4 semanas</summary><ol class="mf-modules">' + m.semanas.map(function (w) { return '<li class="' + (w.semana < week ? 'is-done' : (w.semana === week ? 'is-on' : '')) + '"><b>' + w.semana + '</b><span><strong>' + esc(w.titulo) + '</strong><small>' + esc(w.objetivo) + '</small></span></li>'; }).join('') + '</ol>' + (P.notas && P.notas.mente ? '<p class="mf-note">' + ic('team', 'mf-i mf-i-xs') + esc(P.notas.mente) + '</p>' : '') + '</details></div>';
 		// Medicine
@@ -271,7 +271,7 @@
 
 	/* ---------- render & events ---------- */
 	function player() {
-		return '<div class="mf-player" id="mf-player" hidden><div class="mf-orb"><i></i><i></i><i></i></div><div class="mf-player-b"><span class="mf-kicker" id="mf-p-when"></span><h3 id="mf-p-title"></h3><p id="mf-p-line" class="mf-p-line"></p><div class="mf-bar"><i id="mf-p-bar" style="width:0"></i></div><div class="mf-row"><button type="button" class="mf-btn mf-btn-sm" id="mf-p-stop">' + ic('stop') + ' Detener</button><label class="mf-toggle"><input type="checkbox" id="mf-p-pad" checked><span></span>Sonido de fondo</label></div></div><button type="button" class="mf-p-x" id="mf-p-x" aria-label="Cerrar">×</button></div>';
+		return '<div class="mf-player" id="mf-player" hidden><canvas class="mf-p-orb" id="mf-p-orb" aria-hidden="true"></canvas><div class="mf-player-b"><span class="mf-kicker" id="mf-p-when"></span><h3 id="mf-p-title"></h3><p id="mf-p-line" class="mf-p-line"></p><div class="mf-bar"><i id="mf-p-bar" style="width:0"></i></div><div class="mf-row"><button type="button" class="mf-btn mf-btn-sm" id="mf-p-stop">' + ic('stop') + ' Detener</button><label class="mf-toggle"><input type="checkbox" id="mf-p-pad" checked><span></span>Sonido relajante</label><label class="mf-toggle"><input type="checkbox" id="mf-p-bin" checked><span></span>Ondas binaurales</label></div></div><button type="button" class="mf-p-x" id="mf-p-x" aria-label="Cerrar">×</button></div>';
 	}
 	function render(tab) {
 		root.innerHTML = secHoy() + secPlan() + secProgreso() + secLogros() + player() + '<div class="mf-toast" id="mf-toast" role="status"></div><canvas id="mf-confetti" aria-hidden="true"></canvas>';
@@ -301,6 +301,8 @@
 		root.querySelectorAll('[data-audio]').forEach(function (b) { b.onclick = function () { play(b.getAttribute('data-audio')); }; });
 		var st = document.getElementById('mf-p-stop'); if (st) { st.onclick = stop; }
 		var px = document.getElementById('mf-p-x'); if (px) { px.onclick = function () { stop(); document.getElementById('mf-player').hidden = true; }; }
+		root.querySelectorAll('[data-video]').forEach(function (b) { b.onclick = function () { openVideo(+b.getAttribute('data-video')); }; });
+		thumbs();
 	}
 	function refreshHoy() {
 		var y = window.scrollY, sec = document.getElementById('sec-hoy'), tmp = document.createElement('div');
@@ -332,51 +334,141 @@
 		}).catch(function () { b.disabled = false; toast('Sin conexión. Inténtalo de nuevo.'); });
 	}
 
-	/* ---------- guided audio (browser voice + soft pad, no external service) ---------- */
-	var speaking = null, pad = null;
+	/* ---------- guided audio (browser voice + hypnotic soundscape, no external service) ---------- */
+	var speaking = null, snd = null, actx = null, orbRaf = 0;
+	var SCAPE = { porque: { hz: 10, base: 98, visual: 'breath', color: ['#ffd479', '#2e2457'] }, ola: { hz: 6, base: 87, visual: 'waves', color: ['#7fe0c9', '#13315c'] }, calma: { hz: 7, base: 92, visual: 'breath', color: ['#9be7b0', '#13315c'] }, sueno: { hz: 4, base: 73, visual: 'stars', color: ['#c6b8ff', '#0b1430'] }, futuro: { hz: 6, base: 82, visual: 'mandala', color: ['#ffd479', '#1d1840'] } };
 	function voice() {
 		var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
 		return vs.filter(function (v) { return /^es(-|_)(419|MX|US|VE|CO|AR|ES)/i.test(v.lang); })[0] || vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
 	}
-	function startPad() {
-		try {
-			var C = window.AudioContext || window.webkitAudioContext; if (!C) { return; }
-			var ctx = new C(), g = ctx.createGain(); g.gain.value = 0; g.connect(ctx.destination);
-			[110, 164.8, 220].forEach(function (f, i) { var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; var og = ctx.createGain(); og.gain.value = [0.5, 0.25, 0.18][i]; o.connect(og); og.connect(g); o.start(); });
-			g.gain.linearRampToValueAtTime(0.045, ctx.currentTime + 3);
-			pad = { ctx: ctx, g: g };
-		} catch (e) { pad = null; }
+	function audioCtx() {
+		var C = window.AudioContext || window.webkitAudioContext; if (!C) { return null; }
+		if (!actx) { try { actx = new C(); } catch (e) { actx = null; } }
+		if (actx && actx.state === 'suspended') { actx.resume(); }
+		return actx;
 	}
-	function stopPad() { if (pad) { try { pad.g.gain.linearRampToValueAtTime(0, pad.ctx.currentTime + 1.5); var c = pad.ctx; setTimeout(function () { c.close(); }, 1700); } catch (e) {} pad = null; } }
+	function startSound(sc, binaural) {
+		stopSound();
+		var c = audioCtx(); if (!c || !window.MagenHypno) { return; }
+		snd = MagenHypno.Sound(c, { base: sc.base, hz: sc.hz, binaural: binaural, level: 0.8 });
+	}
+	function stopSound() { if (snd) { snd.stop(1.8); snd = null; } }
+	function bell() { if (snd) { snd.bell(); } }
+	function say(txt, rate, done) {
+		if (!window.speechSynthesis) { setTimeout(done, Math.max(3500, txt.length * 75)); return; }
+		var u = new SpeechSynthesisUtterance(txt); var v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'es-ES'; }
+		u.rate = rate; u.pitch = 0.92;
+		var ok = false; function fin() { if (!ok) { ok = true; done(); } }
+		u.onend = fin; u.onerror = function () { setTimeout(fin, Math.max(3000, txt.length * 60)); };
+		speechSynthesis.speak(u);
+	}
+	function orb(canvas, spec) {
+		cancelAnimationFrame(orbRaf);
+		if (!canvas || !window.MagenHypno) { return; }
+		var x = canvas.getContext('2d'), t0 = performance.now();
+		(function f(now) { var r = Math.min(2, window.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== w * r) { canvas.width = w * r; canvas.height = h * r; } MagenHypno.draw(x, canvas.width, canvas.height, (now - t0) / 1000, spec); orbRaf = requestAnimationFrame(f); })(t0);
+	}
 	function play(key) {
 		var a = P.mente.audios[key]; if (!a) { return; }
 		stop();
+		var sc = SCAPE[key] || SCAPE.calma;
 		var pl = document.getElementById('mf-player'); pl.hidden = false;
 		document.getElementById('mf-p-title').textContent = a.titulo;
 		document.getElementById('mf-p-when').textContent = a.minutos + ' min · ' + a.momento;
 		var parts = a.texto.split('[p]').map(function (s) { return s.trim(); }).filter(Boolean), i = 0, line = document.getElementById('mf-p-line'), bar = document.getElementById('mf-p-bar');
 		speaking = { key: key, stop: false };
 		var me = speaking;
-		if (document.getElementById('mf-p-pad').checked) { startPad(); }
+		if (document.getElementById('mf-p-pad').checked) { startSound(sc, document.getElementById('mf-p-bin').checked); }
+		orb(document.getElementById('mf-p-orb'), sc);
 		pl.classList.add('is-playing');
 		function next() {
 			if (me.stop) { return; }
 			if (i >= parts.length) { finish(); return; }
 			var txt = parts[i]; line.textContent = txt; bar.style.width = Math.round(100 * (i + 1) / parts.length) + '%'; i++;
-			if (!window.speechSynthesis) { setTimeout(next, Math.max(3500, txt.length * 70)); return; }
-			var u = new SpeechSynthesisUtterance(txt); var v = voice(); if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'es-ES'; }
-			u.rate = 0.86; u.pitch = 0.95;
-			u.onend = function () { setTimeout(next, 2200); };
-			u.onerror = function () { setTimeout(next, Math.max(3000, txt.length * 60)); };
-			speechSynthesis.speak(u);
+			say(txt, 0.8, function () { if (me.stop) { return; } bell(); setTimeout(next, 3200); });
 		}
 		function finish() {
-			pl.classList.remove('is-playing'); stopPad(); line.textContent = 'Terminaste. Junta el pulgar y el índice y llévate esta calma contigo.';
+			pl.classList.remove('is-playing'); stopSound(); line.textContent = 'Terminaste. Junta el pulgar y el índice y llévate esta calma contigo.';
 			if (!form.audio && !D.readonly) { form.audio = 1; refreshHoy(); save(); }
 		}
-		next();
+		setTimeout(next, 1800);
 	}
-	function stop() { if (speaking) { speaking.stop = true; } if (window.speechSynthesis) { speechSynthesis.cancel(); } stopPad(); var pl = document.getElementById('mf-player'); if (pl) { pl.classList.remove('is-playing'); } }
+	function stop() { if (speaking) { speaking.stop = true; } if (window.speechSynthesis) { speechSynthesis.cancel(); } stopSound(); cancelAnimationFrame(orbRaf); var pl = document.getElementById('mf-player'); if (pl) { pl.classList.remove('is-playing'); } }
+
+	/* ---------- guided videos: hypnotic visuals + voice + soundscape, built from the analysis ---------- */
+	var VID = (P.mente.videos || []);
+	function vidMins(v) { var s = 4; v.lineas.forEach(function (l) { s += l[0].split(' ').length / 2.1 + (l[1] || 3) + 1.5; }); return Math.max(1, Math.round(s / 60)); }
+	function videoCards() {
+		if (!VID.length) { return ''; }
+		return '<h3 class="mf-vh">' + ic('play', 'mf-i mf-i-xs') + ' Mis videos guiados</h3><div class="mf-vids">' + VID.map(function (v, k) {
+			return '<button type="button" class="mf-vid" data-video="' + k + '"><canvas class="mf-vid-c" data-vthumb="' + k + '" aria-hidden="true"></canvas><span class="mf-vid-play">' + ic('play') + '</span><b>' + esc(v.titulo) + '</b><small>' + vidMins(v) + ' min</small></button>';
+		}).join('') + '</div>';
+	}
+	function thumbs() {
+		if (!window.MagenHypno) { return; }
+		root.querySelectorAll('[data-vthumb]').forEach(function (c) { var v = VID[+c.getAttribute('data-vthumb')]; c.width = 320; c.height = 180; MagenHypno.draw(c.getContext('2d'), 320, 180, 7.5, v); });
+	}
+	var vrun = null;
+	function openVideo(k) {
+		var v = VID[k]; if (!v) { return; }
+		stop(); closeVideo();
+		var mp4 = D.videos_mp4 && D.videos_mp4[v.id];
+		var o = document.createElement('div'); o.className = 'mf-vplayer'; o.id = 'mf-vplayer';
+		o.innerHTML = (mp4 ? '<video class="mf-v-mp4" src="' + esc(mp4) + '" playsinline preload="metadata"></video>' : '<canvas class="mf-v-canvas"></canvas>')
+			+ '<div class="mf-v-top"><b>' + esc(v.titulo) + '</b><button type="button" class="mf-v-x" aria-label="Cerrar">×</button></div>'
+			+ '<p class="mf-v-cap" aria-live="polite"></p>'
+			+ '<div class="mf-v-intro"><span class="mf-kicker">Video guiado · ' + vidMins(v) + ' min</span><h2>' + esc(v.titulo) + '</h2><p>' + esc(v.por) + '</p><button type="button" class="mf-btn mf-btn-lg mf-v-go">' + ic('play') + ' Empezar</button>'
+			+ (mp4 ? '' : '<label class="mf-toggle"><input type="checkbox" class="mf-v-bin" checked><span></span>Ondas binaurales (mejor con audífonos)</label>')
+			+ '<small>Siéntate o acuéstate en un lugar tranquilo. No lo veas mientras manejas. Las imágenes se mueven despacio y sin destellos; si tienes epilepsia, consulta antes con tu médico. Es apoyo para relajarte y motivarte, no un tratamiento.</small></div>'
+			+ '<div class="mf-v-bar"><i></i></div>';
+		document.body.appendChild(o); document.body.classList.add('mf-noscroll');
+		o.querySelector('.mf-v-x').onclick = closeVideo;
+		var cap = o.querySelector('.mf-v-cap'), barI = o.querySelector('.mf-v-bar i');
+		vrun = { stop: false, raf: 0 };
+		var me = vrun;
+		if (mp4) {
+			var ve = o.querySelector('video');
+			o.querySelector('.mf-v-go').onclick = function () { o.classList.add('is-on'); ve.play(); };
+			ve.ontimeupdate = function () { barI.style.width = (100 * ve.currentTime / (ve.duration || 1)) + '%'; };
+			ve.onended = function () { doneVideo(o, cap); };
+			return;
+		}
+		var cv = o.querySelector('canvas'), x = cv.getContext('2d'), t0 = performance.now();
+		(function f(now) {
+			if (me.stop) { return; }
+			var r = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+			if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+			MagenHypno.draw(x, cv.width, cv.height, (now - t0) / 1000, v); me.raf = requestAnimationFrame(f);
+		})(t0);
+		o.querySelector('.mf-v-go').onclick = function () {
+			o.classList.add('is-on');
+			startSound(v, o.querySelector('.mf-v-bin').checked);
+			var i = 0, n = v.lineas.length;
+			function next() {
+				if (me.stop) { return; }
+				if (i >= n) { setTimeout(function () { if (!me.stop) { doneVideo(o, cap); } }, 4000); return; }
+				var l = v.lineas[i++]; cap.classList.remove('is-on');
+				setTimeout(function () {
+					if (me.stop) { return; }
+					cap.textContent = l[0]; cap.classList.add('is-on'); barI.style.width = Math.round(100 * i / n) + '%';
+					say(l[0], 0.78, function () { if (me.stop) { return; } bell(); setTimeout(next, (l[1] || 3) * 1000); });
+				}, 600);
+			}
+			setTimeout(next, 3500);
+		};
+	}
+	function doneVideo(o, cap) {
+		stopSound(); cap.textContent = 'Terminaste. Llévate esta calma contigo.'; cap.classList.add('is-on');
+		if (!form.audio && !D.readonly) { form.audio = 1; refreshHoy(); save(); }
+	}
+	function closeVideo() {
+		if (vrun) { vrun.stop = true; cancelAnimationFrame(vrun.raf); vrun = null; }
+		if (window.speechSynthesis) { speechSynthesis.cancel(); }
+		stopSound();
+		var o = document.getElementById('mf-vplayer'); if (o) { o.remove(); }
+		document.body.classList.remove('mf-noscroll');
+	}
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeVideo(); } });
 
 	/* ---------- confetti ---------- */
 	function confetti() {

@@ -584,3 +584,34 @@ body.mf { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -
 	.mf-daychips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 	.mf-daychips button { padding: 6px 0; font-size: 12px; }
 }
+
+/* ===== 1.3.0 · hypnotic audios and guided videos ===== */
+.mf-p-orb { width: 96px; height: 96px; flex: none; border-radius: 50%; display: block; }
+.mf-player .mf-row { gap: 8px 14px; }
+.mf-vh { margin: 16px 0 8px; font-size: 14px; color: var(--navy2); }
+.mf-vids { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.mf-vid { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; font: inherit; text-align: left; cursor: pointer; color: var(--navy); }
+.mf-vid-c { width: 100%; aspect-ratio: 16 / 9; display: block; background: #13315c; margin-bottom: 6px; }
+.mf-vid b, .mf-vid small { padding: 0 10px; }
+.mf-vid b { font-size: 13px; line-height: 1.25; }
+.mf-vid small { color: var(--muted); font-size: 12px; }
+.mf-vid-play { position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.88); color: #5b4b9a; }
+.mf-vid-play .mf-i { width: 14px; height: 14px; }
+.mf-vid:hover { border-color: #c9c0ee; box-shadow: 0 6px 18px rgba(91,75,154,.15); }
+body.mf-noscroll { overflow: hidden; }
+.mf-vplayer { position: fixed; inset: 0; z-index: 100; background: #050b18; color: #fff; }
+.mf-v-canvas, .mf-v-mp4 { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.mf-v-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0)); z-index: 2; }
+.mf-v-x { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 40px; height: 40px; border-radius: 50%; font-size: 24px; cursor: pointer; }
+.mf-v-cap { position: absolute; left: 6%; right: 6%; bottom: 11%; margin: 0; text-align: center; font-size: clamp(18px, 2.6vw, 30px); font-weight: 600; line-height: 1.35; text-shadow: 0 2px 12px rgba(0,0,0,.6); opacity: 0; transition: opacity 1.2s ease; z-index: 2; }
+.mf-v-cap.is-on { opacity: 1; }
+.mf-v-intro { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; padding: 24px; background: rgba(5,11,24,.55); transition: opacity .8s; }
+.mf-v-intro h2 { color: #fff; font-size: clamp(26px, 4vw, 40px); margin: 0; }
+.mf-v-intro p { max-width: 560px; margin: 0; font-size: 17px; color: #dbe7f3; }
+.mf-v-intro small { max-width: 520px; color: #a9bbd0; font-size: 12.5px; }
+.mf-v-intro .mf-kicker { color: var(--aqua); }
+.mf-v-intro .mf-toggle { color: #dbe7f3; }
+.mf-vplayer.is-on .mf-v-intro { opacity: 0; pointer-events: none; }
+.mf-v-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.1); z-index: 2; }
+.mf-v-bar i { display: block; height: 100%; width: 0; background: var(--aqua); transition: width 1s linear; }
+@media (max-width: 760px) { .mf-p-orb { width: 58px; height: 58px; } .mf-vids { grid-template-columns: 1fr 1fr; } }

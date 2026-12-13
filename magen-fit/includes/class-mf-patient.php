@@ -122,6 +122,7 @@ class Magen_Fit_Patient {
 </header>
 <main class="mf-main"><?php echo $body; // phpcs:ignore ?></main>
 <?php if ( $app ) : ?>
+<script src="<?php echo esc_url( MAGEN_FIT_URL . 'assets/hypno.js?v=' . MAGEN_FIT_VERSION ); ?>"></script>
 <script src="<?php echo esc_url( MAGEN_FIT_URL . 'assets/fit.js?v=' . MAGEN_FIT_VERSION ); ?>"></script>
 <?php elseif ( class_exists( 'Magen_Portal' ) ) : ?>
 <script src="<?php echo esc_url( MAGEN_PORTAL_URL . 'assets/portal.js?v=' . MAGEN_PORTAL_VERSION ); ?>"></script>
@@ -233,7 +234,9 @@ class Magen_Fit_Patient {
 		$u     = get_userdata( $uid );
 		$pp    = Magen_Fit_UI::patient_plan( $plan, $plan['notas'] ?? array() );
 		$pp['mente']['audios'] = $plan['mente']['audios'];
+		$pp['mente']['videos'] = self::videos_of( $plan, $u ? ( $u->first_name ?: $u->display_name ) : '' );
 		return array(
+			'videos_mp4' => self::mp4s( $rec['code'] ?? '', $pp['mente']['videos'] ),
 			'ajax'     => admin_url( 'admin-ajax.php' ),
 			'nonce'    => wp_create_nonce( 'magen_fit_checkin' ),
 			'readonly' => $uid !== get_current_user_id(),
@@ -253,6 +256,34 @@ class Magen_Fit_Patient {
 			'print'    => Magen_Fit::url( array_filter( array( 'imprimir' => 1, 'paciente' => $uid !== get_current_user_id() ? $uid : null ) ) ),
 			'stepgoal' => Magen_Fit_Game::step_goal( $plan, $today ),
 		);
+	}
+
+	/** The five guided videos of the plan; plans published before 1.3.0 get them from their flags. */
+	private static function videos_of( $plan, $name ) {
+		if ( ! empty( $plan['mente']['videos'] ) ) {
+			return $plan['mente']['videos'];
+		}
+		return Magen_Fit_Mind::videos( array( 'nombre' => $name ), (array) ( $plan['flags'] ?? array() ) );
+	}
+
+	/**
+	 * Narrated MP4 versions, when they were uploaded to wp-content/uploads/magen-fit/videos/<code>-<id>.mp4.
+	 * Without them the profile plays the live version (same visuals, browser voice).
+	 */
+	private static function mp4s( $code, $videos ) {
+		$out  = array();
+		$code = preg_replace( '/[^A-Za-z0-9-]/', '', (string) $code );
+		if ( ! $code ) {
+			return $out;
+		}
+		$up = wp_upload_dir();
+		foreach ( (array) $videos as $v ) {
+			$file = 'magen-fit/videos/' . $code . '-' . sanitize_key( $v['id'] ) . '.mp4';
+			if ( is_readable( trailingslashit( $up['basedir'] ) . $file ) ) {
+				$out[ $v['id'] ] = trailingslashit( $up['baseurl'] ) . $file;
+			}
+		}
+		return $out;
 	}
 
 	/** «Today» for the demo can be pinned with the user meta magen_fit_today (screenshots); real patients use the date. */
@@ -313,7 +344,9 @@ class Magen_Fit_Patient {
 		$plan = $rec['plan'];
 		$pp   = Magen_Fit_UI::patient_plan( $plan, $plan['notas'] );
 		$pp['mente']['audios'] = $plan['mente']['audios'];
+		$pp['mente']['videos'] = self::videos_of( $plan, $rec['name'] );
 		$d = array(
+			'videos_mp4'   => self::mp4s( $rec['code'], $pp['mente']['videos'] ),
 			'ajax'         => admin_url( 'admin-ajax.php' ),
 			'nonce'        => '',
 			'demo'         => $rec['n'],
