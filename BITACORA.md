@@ -1,5 +1,10 @@
 # Bitácora
 
+## 13-dic-2026 · MAGEN Fit Hub 1.3.1 (órdenes para enviar)
+**Qué:** `Magen_Fit_Hub_Orders::lab_send()` y `genetic_send()`; documentos `orden_lab_envio` y `orden_gen_envio` en Documentos (en blanco y de la demo) y en la pestaña Estudios.
+**Por qué:** muo (13-dic): «ambas órdenes sin el para qué se usa, la que se enviará a los laboratorios, solo el requerimiento».
+**Probado:** las 4 (en blanco y de MF-FIT-0001) responden 200 y salen en 1 página A4.
+
 ## 13-dic-2026 · MAGEN Fit Hub 1.3.0 (órdenes de laboratorio y genética)
 **Qué:** `includes/class-mfh-orders.php` (nuevo, solo del hub): `lab()` y `genetic()`; `print_doc` atiende `orden_lab` y `orden_gen` con o sin paciente; tarjetas en Documentos (en blanco y de la demo) y bloque «Órdenes para el paciente» en la pestaña Estudios.
 **Por qué:** muo (13-dic): «en el hub, en documentos, coloca la orden para el laboratorio genético y el no genético».

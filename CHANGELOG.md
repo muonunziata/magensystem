@@ -1,5 +1,8 @@
 # Cambios
 
+## MAGEN Fit Hub 1.3.1 (13-dic-2026)
+- Órdenes **para enviar al laboratorio**, pedido de muo: laboratorio y genética en una sola página, solo con lo solicitado (análisis, estudio, genes, muestra y firma), sin explicaciones. Las versiones explicadas siguen disponibles para el equipo.
+
 ## MAGEN Fit Hub 1.3.0 (13-dic-2026)
 - **Órdenes de estudios**, pedido de muo: en Documentos hay una **orden de laboratorio** (no genético) y una **orden de estudio genético**, en blanco o con los datos del paciente. También salen desde la pestaña Estudios de cada paciente.
   - Laboratorio: las pruebas del Informe FIT por grupo, con su referencia y para qué las usa el plan; las de sospecha clínica (cortisol con dexametasona, leptina, prolactina, hormonas) se marcan según el caso; preparación del paciente y firma del médico.

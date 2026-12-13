@@ -823,10 +823,10 @@ class Magen_Fit_Hub_Console {
 			$opts .= '<option value="' . esc_attr( $k ) . '">' . esc_html( $t[0] ) . '</option>';
 		}
 		$ord = '';
-		foreach ( array( 'orden_lab' => 'Orden de laboratorio', 'orden_gen' => 'Orden genética' ) as $dk => $dl ) {
+		foreach ( array( 'orden_lab_envio' => 'Orden de laboratorio', 'orden_gen_envio' => 'Orden genética', 'orden_lab' => 'Laboratorio explicada', 'orden_gen' => 'Genética explicada' ) as $dk => $dl ) {
 			$ord .= '<a class="hc-btn hc-btn-sm hc-btn-ghost" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $dk, 'id' => $pt['id'] ) ) ) . '">' . self::icon( 'file' ) . ' ' . esc_html( $dl ) . '</a>';
 		}
-		$up  = '<div class="hc-card mfh-orders"><div><b>Órdenes para el paciente</b><p class="hc-muted mfh-small">Salen con sus datos y con las pruebas que pide la metodología; el médico las firma.</p></div><div class="mfh-orders-b">' . $ord . '</div></div>';
+		$up  = '<div class="hc-card mfh-orders"><div><b>Órdenes para el paciente</b><p class="hc-muted mfh-small">Las dos primeras son las que se envían al laboratorio; las «explicadas» llevan para qué sirve cada prueba. Salen con sus datos y el médico las firma.</p></div><div class="mfh-orders-b">' . $ord . '</div></div>';
 		$up .= '<div class="hc-card"><div class="hc-card-h"><h2>Subir un estudio</h2>' . ( $miss ? '<span class="hc-pill warn">Faltan: ' . esc_html( implode( ', ', $miss ) ) . '</span>' : '<span class="hc-pill ok">Evaluación completa</span>' ) . '</div>';
 		$up .= '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="mfh_upload">' . wp_nonce_field( 'mfh_upload', '_wpnonce', true, false ) . '<input type="hidden" name="_back" value="' . esc_attr( self::here() ) . '"><input type="hidden" name="id" value="' . (int) $pt['id'] . '">';
 		$up .= '<div class="mfh-form mfh-form-4"><label>Tipo<select name="type">' . $opts . '</select></label><label>Fecha del estudio<input type="date" name="date" value="' . esc_attr( gmdate( 'Y-m-d' ) ) . '"></label><label>Nota<input name="note" placeholder="Laboratorio, médico…"></label><label>Archivo (PDF o imagen, 15 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label></div><p><button class="hc-btn" type="submit">Subir estudio</button></p></form>';
@@ -1125,6 +1125,8 @@ class Magen_Fit_Hub_Console {
 			array( 'informe_blank', 'Informe FIT en blanco', 'Todas las pruebas y datos que se piden, con su para qué: laboratorio, genética, físicas y psicológicas.' ),
 			array( 'orden_lab', 'Orden de laboratorio (no genético)', 'Análisis de sangre y orina que pide la metodología, con la preparación del paciente y la firma del médico.' ),
 			array( 'orden_gen', 'Orden de estudio genético', 'Panel de obesidad monogénica y sindrómica con CNV, motivo de la solicitud, muestra y consentimiento informado.' ),
+			array( 'orden_lab_envio', 'Orden de laboratorio · para enviar', 'Solo los análisis solicitados, sin explicaciones: la que se manda al laboratorio.' ),
+			array( 'orden_gen_envio', 'Orden genética · para enviar', 'Solo el estudio y los genes solicitados, sin explicaciones: la que se manda al laboratorio genético.' ),
 		);
 		$demo = Magen_Fit_Hub_DB::patients( '', Magen_Fit_Demo_Data::CODE );
 		$o    = '<section class="mfh-docs">';
@@ -1132,7 +1134,7 @@ class Magen_Fit_Hub_Console {
 			$o .= '<a class="hc-card mfh-doc" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $d[0] ) ) ) . '">' . self::icon( 'file' ) . '<b>' . esc_html( $d[1] ) . '</b><span>' . esc_html( $d[2] ) . '</span><em>Abrir e imprimir en PDF</em></a>';
 		}
 		if ( $demo ) {
-			foreach ( array( array( 'orden_lab', 'Orden de laboratorio demo' ), array( 'orden_gen', 'Orden genética demo' ), array( 'informe', 'Informe FIT del paciente demo' ), array( 'plan', 'Plan mensual demo (equipo)' ), array( 'plan_paciente', 'Plan mensual demo (paciente)' ) ) as $d ) {
+			foreach ( array( array( 'orden_lab_envio', 'Orden de laboratorio demo (para enviar)' ), array( 'orden_gen_envio', 'Orden genética demo (para enviar)' ), array( 'orden_lab', 'Orden de laboratorio demo (explicada)' ), array( 'orden_gen', 'Orden genética demo (explicada)' ), array( 'informe', 'Informe FIT del paciente demo' ), array( 'plan', 'Plan mensual demo (equipo)' ), array( 'plan_paciente', 'Plan mensual demo (paciente)' ) ) as $d ) {
 				$o .= '<a class="hc-card mfh-doc" target="_blank" href="' . esc_url( self::url( array( 'v' => 'imprimir', 'doc' => $d[0], 'id' => $demo[0]['id'] ) ) ) . '">' . self::icon( 'file' ) . '<b>' . esc_html( $d[1] ) . '</b><span>' . esc_html( Magen_Fit_Demo_Data::CODE ) . ' · datos ficticios</span><em>Abrir e imprimir en PDF</em></a>';
 			}
 		}
@@ -1174,9 +1176,11 @@ class Magen_Fit_Hub_Console {
 			Magen_Fit_Print::doc( 'Informe FIT', Magen_Fit_Print::informe( null ), $logo );
 			return;
 		}
-		if ( 'orden_lab' === $doc || 'orden_gen' === $doc ) {
-			$lab = 'orden_lab' === $doc;
-			Magen_Fit_Print::doc( ( $lab ? 'Orden de laboratorio' : 'Orden de estudio genético' ) . ( $pt ? ' · ' . $pt['code'] : '' ), $lab ? Magen_Fit_Hub_Orders::lab( $pt ) : Magen_Fit_Hub_Orders::genetic( $pt ), $logo );
+		if ( in_array( $doc, array( 'orden_lab', 'orden_gen', 'orden_lab_envio', 'orden_gen_envio' ), true ) ) {
+			$lab  = 0 === strpos( $doc, 'orden_lab' );
+			$send = '_envio' === substr( $doc, -6 );
+			$fn   = ( $lab ? 'lab' : 'genetic' ) . ( $send ? '_send' : '' );
+			Magen_Fit_Print::doc( ( $lab ? 'Orden de laboratorio' : 'Orden de estudio genético' ) . ( $pt ? ' · ' . $pt['code'] : '' ), Magen_Fit_Hub_Orders::$fn( $pt ), $logo );
 			return;
 		}
 		if ( ! $pt ) {

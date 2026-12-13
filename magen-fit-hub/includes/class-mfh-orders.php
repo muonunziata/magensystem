@@ -92,7 +92,7 @@ td.ck{width:22px;text-align:center;font-size:11pt;color:#0b2545}.lab{font-size:8
 .firm{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px;margin-top:16px;break-inside:avoid}.firm .blank{display:block;min-height:26px;border-bottom:1px solid #9fb0c3;font-weight:700;padding-top:8px}.firm small{display:block;color:#66768a;font-size:8.4pt;margin-top:3px}
 .genes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px;margin:6px 0 10px;font-size:9.2pt}.genes span:before{content:"\2612  ";color:#0b2545}
 .cks{list-style:none;padding:0;margin:4px 0 8px}.cks li{margin:3px 0}.cks li:before{content:"\2610  ";font-size:11pt;color:#0b2545}.cks li.on:before{content:"\2612  "}
-.cons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}.cons .blank{display:block;min-height:24px;border-bottom:1px solid #9fb0c3}.cons small{display:block;color:#66768a;font-size:8.4pt;margin-top:3px}</style>';
+.reqg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 18px}.send .cover.ord{padding:14px 20px;margin-bottom:8px}.send .cover.ord h1{font-size:17pt;margin-top:8px}.send .cover .meta{margin-top:8px}.send h2{margin:10px 0 6px}.send .genes{grid-template-columns:repeat(6,1fr)}.send .firm{margin-top:12px}.send table{margin:6px 0}.reqg h3{margin:8px 0 2px}.req{font-size:9.6pt;margin:2px 0 4px}.req li{margin:2px 0}.cons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}.cons .blank{display:block;min-height:24px;border-bottom:1px solid #9fb0c3}.cons small{display:block;color:#66768a;font-size:8.4pt;margin-top:3px}</style>';
 	}
 
 	/* ---------- non-genetic laboratory ---------- */
@@ -167,6 +167,86 @@ td.ck{width:22px;text-align:center;font-size:11pt;color:#0b2545}.lab{font-size:8
 		$o .= '<div class="box keep"><b>Consentimiento informado</b><p class="small">Declaro que me explicaron el propósito del estudio genético, sus posibles resultados (positivo, negativo o de significado incierto), que puede tener información relevante para mis familiares y que mis datos se tratan de forma confidencial según la política de privacidad de Magen Fold.</p><div class="cons"><div><span class="blank"></span><small>Firma del paciente o representante</small></div><div><span class="blank"></span><small>Fecha</small></div></div></div>';
 		$o .= self::physician( $pt );
 		$o .= '<div class="foot">' . self::e( Magen_Fit_Core::text( 'clinic' ) ) . ' · Orden válida con la firma del médico. El resultado se carga en la sección Genética del Informe FIT.</div></div>';
+		return $o;
+	}
+
+	/* ---------- versions sent to the laboratory: only the request, no explanations ---------- */
+
+	private static function req_list( $items ) {
+		$o = '';
+		foreach ( $items as $x ) {
+			$o .= '<li' . ( $x[1] ? ' class="on"' : '' ) . '>' . self::e( $x[0] ) . '</li>';
+		}
+		return '<ul class="cks req">' . $o . '</ul>';
+	}
+
+	private static function label_of( $k ) {
+		return is_array( $k ) ? $k[0] : Magen_Fit_Schema::fields()[ $k ][1];
+	}
+
+	public static function lab_send( $pt = null ) {
+		$p     = $pt ? (array) $pt['profile'] : array();
+		$early = isset( $p['edad_inicio'] ) && '' !== $p['edad_inicio'] && (float) $p['edad_inicio'] < 5;
+		$hyper = (int) ( $p['hiperfagia'] ?? 0 ) >= 2;
+		$o     = self::css() . '<div class="page send">' . self::cover( 'Orden de laboratorio', 'Solicitud de análisis clínicos', array( $pt ? 'Paciente ' . $pt['code'] : 'Orden en blanco' ) );
+		$o    .= '<h2>Paciente</h2>' . self::patient_block( $pt );
+		$o    .= '<h2>Análisis solicitados</h2><div class="reqg">';
+		foreach ( self::lab_groups() as $g ) {
+			$items = array();
+			foreach ( $g[1] as $k ) {
+				$items[] = array( self::label_of( $k ), true );
+			}
+			$o .= '<div><h3>' . self::e( $g[0] ) . '</h3>' . self::req_list( $items ) . '</div>';
+		}
+		$o .= '<div><h3>Adicionales</h3>' . self::req_list( array(
+			array( 'Cortisol tras 1 mg de dexametasona', false ),
+			array( 'Leptina', $early || $hyper ),
+			array( 'Prolactina', false ),
+			array( 'Testosterona total / perfil hormonal', ! empty( $p['sop'] ) ),
+		) ) . '</div></div>';
+		$o .= '<table class="small"><tr><th style="width:22%">Diagnóstico</th><td>Obesidad (CIE-10 E66.9)</td></tr><tr><th>Muestra</th><td>Sangre en ayunas de 10 a 12 horas; primera orina de la mañana.</td></tr></table>';
+		$o .= self::physician( $pt ) . '</div>';
+		return $o;
+	}
+
+	public static function genetic_send( $pt = null ) {
+		$p     = $pt ? (array) $pt['profile'] : array();
+		$i     = $pt ? Magen_Fit_Engine::indicators( $p ) : array();
+		$early = isset( $p['edad_inicio'] ) && '' !== $p['edad_inicio'] && (float) $p['edad_inicio'] < 5;
+		$hyper = (int) ( $p['hiperfagia'] ?? 0 ) >= 2;
+		$genes = Magen_Fit_Schema::genes();
+		unset( $genes[''], $genes['OTRO'] );
+		$gl = '';
+		$keys = array_keys( $genes );
+		$keys[ array_search( 'BBS', $keys, true ) ] = 'BBS1–BBS21';
+		foreach ( array_merge( $keys, array( 'CPE', 'DYRK1B', 'MAGEL2', 'NR0B2', 'PPARG', 'SEMA3A–G', 'PLXNA1–4' ) ) as $g ) {
+			$gl .= '<span>' . self::e( $g ) . '</span>';
+		}
+		$ind = array();
+		if ( $pt ) {
+			if ( $early ) {
+				$ind[] = 'obesidad de inicio temprano';
+			}
+			if ( $hyper ) {
+				$ind[] = 'hiperfagia';
+			}
+			if ( isset( $i['imc'] ) && $i['imc'] >= 40 ) {
+				$ind[] = 'obesidad grave';
+			}
+		}
+		$o  = self::css() . '<div class="page send">' . self::cover( 'Orden de estudio genético', 'Solicitud de estudio molecular', array( $pt ? 'Paciente ' . $pt['code'] : 'Orden en blanco' ) );
+		$o .= '<h2>Paciente</h2>' . self::patient_block( $pt );
+		$o .= '<table class="small"><tr><th style="width:22%">Diagnóstico</th><td>Obesidad (CIE-10 E66.9)' . ( isset( $i['imc'] ) ? ', IMC ' . self::e( Magen_Fit_UI::num( $i['imc'] ) ) : '' ) . '</td></tr><tr><th>Indicación clínica</th><td>' . ( $ind ? self::e( ucfirst( implode( ', ', $ind ) ) . '.' ) : '<span class="blank"></span>' ) . '</td></tr></table>';
+		$o .= '<h2>Estudio solicitado</h2>' . self::req_list( array(
+			array( 'Panel NGS de obesidad monogénica y sindrómica, con análisis de CNV (incluida la región 16p11.2)', true ),
+			array( 'MS-MLPA / metilación 15q11-q13', $hyper && $early ),
+			array( 'Microarray cromosómico (CMA)', false ),
+			array( 'Estudio de familiares de variante conocida: gen ____________ variante ____________', false ),
+		) );
+		$o .= '<h3>Genes</h3><div class="genes">' . $gl . '</div>';
+		$o .= '<table class="small"><tr><th style="width:22%">Muestra</th><td>Sangre periférica en EDTA (3–5 mL) o saliva / hisopado bucal.</td></tr><tr><th>Informe</th><td>Variante en HGVS (c. y p.), cigosidad, clasificación ACMG/AMP, método y cobertura.</td></tr></table>';
+		$o .= '<div class="cons"><div><span class="blank"></span><small>Consentimiento informado firmado por el paciente</small></div><div><span class="blank"></span><small>Fecha</small></div></div>';
+		$o .= self::physician( $pt ) . '</div>';
 		return $o;
 	}
 }
