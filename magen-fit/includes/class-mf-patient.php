@@ -109,12 +109,14 @@ class Magen_Fit_Patient {
 	<?php endif; ?>
 	<?php if ( $demo ) : ?>
 	<div class="mf-who mf-who-demo">
+		<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link( 'mf-ghost mf-site', false ) : '<a class="magen-site-link mf-ghost mf-site" href="https://magenfold.com/"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
 		<span class="mf-demo-tag">Demo · datos ficticios</span>
 		<a class="mf-btn mf-btn-sm" href="<?php echo esc_url( Magen_Fit::url() ); ?>">Quiero mi plan</a>
 	</div>
 	<?php else : ?>
 	<div class="mf-who">
-		<?php if ( class_exists( 'Magen_Portal' ) ) : ?><a class="mf-ghost" href="<?php echo esc_url( Magen_Portal::portal_url() ); ?>">Portal</a><?php endif; ?>
+		<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link( 'mf-ghost mf-site', false ) : '<a class="magen-site-link mf-ghost mf-site" href="https://magenfold.com/"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
+		<?php if ( class_exists( 'Magen_Portal' ) ) : ?><a class="mf-ghost mf-portal" href="<?php echo esc_url( Magen_Portal::portal_url() ); ?>">Portal</a><?php endif; ?>
 		<span class="mf-avatar" title="<?php echo esc_attr( $u ? $u->display_name : '' ); ?>"><?php echo esc_html( $u ? strtoupper( mb_substr( $u->first_name ?: $u->display_name, 0, 1 ) ) : '' ); ?></span>
 		<a class="mf-ghost" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" title="Salir"><?php echo Magen_Fit_UI::icon( 'logout' ); // phpcs:ignore ?></a>
 	</div>

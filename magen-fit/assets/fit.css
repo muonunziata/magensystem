@@ -34,6 +34,7 @@ body.mf { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -
 .mf-tabs + .mf-who { margin-left: 0; }
 .mf-ghost { color: #c9d6e6 !important; text-decoration: none; font-size: 13px; display: inline-flex; align-items: center; padding: 6px 8px; border-radius: 8px; }
 .mf-ghost:hover { background: rgba(255,255,255,.08); }
+.mf-site { gap: 6px; } /* link to magenfold.com (pedido de muo, 14-dic); icon only on phones */
 .mf-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--green)); font-weight: 800; }
 
 .mf-main { max-width: 1240px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 30px) 110px; }
@@ -368,7 +369,7 @@ body.mf { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -
 	.mf-app .mf-tabs a { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 8px; flex: 1; }
 	.mf-app .mf-tabs a span { display: block; }
 	.mf-app .mf-tabs a.is-on { box-shadow: none; }
-	.mf-who .mf-ghost:first-child { display: none; }
+	.mf-who .mf-portal, .mf-site span { display: none; }
 	.mf h1 { font-size: 24px; }
 	.mf-hello { padding: 22px 18px; }
 	.mf-top { backdrop-filter: none; } /* a backdrop-filter would trap the fixed bottom nav */

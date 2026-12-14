@@ -18,6 +18,8 @@ body.an-lock { overflow: hidden; }
 .an-tabs a.is-on { background: rgba(60, 162, 151, .25); color: #fff !important; box-shadow: inset 0 0 0 1px rgba(60, 162, 151, .6); }
 .an-user { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .an-user > a { color: #8fb3d9 !important; font-size: 13px; margin-right: 6px; }
+.an-user > .an-site { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; } /* magenfold.com */
+.an-user > .an-site:hover { color: #fff !important; }
 .an-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--an-blue); font-weight: 700; }
 .an-who strong { display: block; font-size: 14px; }
 .an-who a { color: #8fb3d9 !important; font-size: 12px; }
@@ -78,6 +80,7 @@ body.an-lock { overflow: hidden; }
 	.an-tabs a { padding: 8px 12px; }
 	.an-user { margin-left: auto; }
 	.an-who strong { display: none; }
+	.an-site span { display: none; }
 	.an-main { padding: 18px 14px 40px; }
 	.an-hero { padding: 22px; }
 	.an-hero h1 { font-size: 22px; }

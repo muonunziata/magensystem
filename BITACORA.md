@@ -1,5 +1,11 @@
 # Bitácora
 
+## 14-dic-2026 · Enlace a magenfold.com en todas las páginas
+**Qué:** `class-magen-brand.php` (igual en portal, hub y fit-hub): `SITE`, `site_url()` (filtro `magen_site_url`), `site_label()`, `site_link()`; enlace al pie del acceso, mosaico en Inicio cuando el sitio no es magenfold.com, logo y nombre del correo hacia magenfold.com. Enlace en la barra lateral de `class-mh-console.php`, `class-mfh-console.php` y `class-ma-panel.php`, en la cabecera de `class-mh-analyzers-page.php` y de `class-mf-patient.php` (con `fit.css`/`analyzers.css` para el móvil: solo el globo), pie de los PDF en `shared/class-mf-print.php`, y logo del correo en `class-mm-core.php`. Cada llamada usa `method_exists` por si carga antes una copia vieja de Magen_Brand. Rama une PR #1 (Fit) y la rama del Hub 1.6.0.
+**Por qué:** muo (14-dic): «quiero que todas las páginas tengan un link a magenfold.com, por ejemplo MAGEN Fit no lo tiene».
+**Probado (WP 7.1.3 + SQLite, los 6 plugins en el mismo sitio):** `/mi-fit/?demo=1`, `/mi-fit/`, `/hub/`, `/fit-hub/`, `/administracion/`, `/analizadores/` e Inicio en 1440 px y 390 px: el enlace se ve en todas y va a https://magenfold.com/, sin errores en la consola. Acceso con el enlace al pie. El correo de MAGEN Mail lleva magenfold.com.
+**Archivos:** los de arriba, más las versiones de los 6 plugins.
+
 ## 14-dic-2026 · Hub 1.6.0 (página interna «Analizadores»)
 **Qué:**
 - `class-mh-analyzers.php` (nuevo): rol `magen_analizadores` + capacidad `magen_analyzers_use`, siembra de `casamen.demo` (opción `magen_hub_an_seeded`), página en `parse_request`, reglas de acceso (`gate_front`, `gate_admin`, `login_redirect`, `show_admin_bar`, redirección desde `/hub/`), registro de conexiones (metas `magen_an_last_login`, `_last_seen`, `_last_tool`, `_last_ip`, `_logins` y filas `an_*` en la auditoría, una por persona y sitio cada 15 min), acciones `magen_hub_an_grant|create|revoke|reset` y filtros para el analizador NGS (`option_ngs_analyzer_allowed_roles`, `ngs_relay_allow_user`).

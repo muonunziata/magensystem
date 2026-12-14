@@ -158,6 +158,7 @@ class Magen_Hub_Console {
 			<?php endforeach; ?>
 		</nav>
 		<div class="hc-side-foot">
+			<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link() : '<a class="magen-site-link" href="https://magenfold.com/" target="_blank" rel="noopener"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
 			<?php if ( $ana ) : ?><a href="<?php echo esc_url( $ana ); ?>" target="_blank" rel="noopener"><?php echo self::icon( 'flask' ); // phpcs:ignore ?><span>Analizador NGS</span></a><?php endif; ?>
 			<?php if ( current_user_can( 'manage_options' ) ) : ?><a href="<?php echo esc_url( admin_url( 'admin.php?page=magen-hub-settings' ) ); ?>"><?php echo self::icon( 'cog' ); // phpcs:ignore ?><span>Ajustes</span></a><?php endif; ?>
 			<div class="hc-user"><span class="hc-avatar"><?php echo esc_html( strtoupper( mb_substr( $u->display_name, 0, 1 ) ) ); ?></span><span><strong><?php echo esc_html( $u->display_name ); ?></strong><a href="<?php echo esc_url( wp_logout_url( self::url() ) ); ?>">Salir</a></span></div>

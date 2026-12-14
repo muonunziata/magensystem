@@ -164,6 +164,7 @@ class Magen_Admin_Panel {
 			<?php endforeach; ?>
 		</nav>
 		<div class="hc-side-foot">
+			<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link() : '<a class="magen-site-link" href="https://magenfold.com/" target="_blank" rel="noopener"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
 			<a href="<?php echo esc_url( Magen_Portal::portal_url() ); ?>" target="_blank" rel="noopener"><?php echo self::icon( 'globe' ); // phpcs:ignore ?><span>Portal de clientes</span></a>
 			<div class="hc-user"><span class="hc-avatar"><?php echo esc_html( strtoupper( mb_substr( $u->display_name, 0, 1 ) ) ); ?></span><span><strong><?php echo esc_html( $u->display_name ); ?></strong><small class="ma-role"><?php echo esc_html( current_user_can( 'manage_options' ) ? 'Administrador' : ( $role ? Magen_Admin_Roles::roles()[ $role ][0] : '' ) ); ?></small><a href="<?php echo esc_url( wp_logout_url( self::url() ) ); ?>">Salir</a></span></div>
 		</div>

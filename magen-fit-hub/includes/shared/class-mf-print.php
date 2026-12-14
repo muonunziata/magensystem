@@ -10,6 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Fit_Print {
 
+	/** Link to the public website in every document footer (pedido de muo, 14-dic). */
+	private static function site() {
+		$url = method_exists( 'Magen_Brand', 'site_url' ) ? Magen_Brand::site_url() : 'https://magenfold.com/';
+		return '<a href="' . esc_url( $url ) . '" style="color:inherit">' . self::e( preg_replace( '/^www\./', '', (string) wp_parse_url( $url, PHP_URL_HOST ) ) ) . '</a>';
+	}
+
 	private static function e( $s ) {
 		return esc_html( (string) $s );
 	}
@@ -210,7 +216,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:9.2pt;brea
 			$sg = $signs[ $k ] ?? null;
 			$o .= '<div class="sg"><b>' . self::e( $s[0] ) . '</b>' . ( $sg ? '<span class="ok">✓ Validado</span><br>' . self::e( $sg['name'] ) . '<br><span class="muted">' . self::e( Magen_Fit_UI::date( $sg['at'] ) ) . '</span>' : '<span class="no">Pendiente de ' . self::e( $s[1] ) . '</span>' ) . '</div>';
 		}
-		$o .= '</div><div class="foot">' . self::e( Magen_Fit_Core::text( 'disclaimer' ) ) . '<br>' . self::e( Magen_Fit_Core::text( 'clinic' ) ) . ' · Generado ' . self::e( Magen_Fit_UI::date( time() ) ) . ' · Motor ' . self::e( $plan['engine'] ) . '</div></div>';
+		$o .= '</div><div class="foot">' . self::e( Magen_Fit_Core::text( 'disclaimer' ) ) . '<br>' . self::e( Magen_Fit_Core::text( 'clinic' ) ) . ' · ' . self::site() . ' · Generado ' . self::e( Magen_Fit_UI::date( time() ) ) . ' · Motor ' . self::e( $plan['engine'] ) . '</div></div>';
 		return $o;
 	}
 
@@ -235,7 +241,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:9.2pt;brea
 			}
 			$o .= '</table>';
 		}
-		$o .= '<div class="foot">Todo dato lo carga y revisa el equipo profesional. ' . self::e( Magen_Fit_Core::text( 'clinic' ) ) . '</div></div>';
+		$o .= '<div class="foot">Todo dato lo carga y revisa el equipo profesional. ' . self::e( Magen_Fit_Core::text( 'clinic' ) ) . ' · ' . self::site() . '</div></div>';
 		return $o;
 	}
 
@@ -283,7 +289,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:9.2pt;brea
 		$o .= '<h2>9. El perfil del paciente: por qué vuelve cada día</h2>' . self::list_items( array( 'Dashboard con su evolución (peso, cintura, composición, analíticas) frente a sus metas.', 'Registro diario en 30 segundos: peso opcional, agua, pasos, comidas del plan, entrenamiento, audio, ánimo y sueño.', 'Puntos (XP), 8 niveles, rachas con un comodín por semana, insignias y un reto distinto cada semana.', 'Audios guiados con su nombre y su porqué, afirmaciones del día y mensaje del equipo.', 'En modo suave (atracones o antecedente de trastorno alimentario) se premian hábitos y no kilos: no hay insignias de peso.' ) );
 		$o .= '<h2>10. Seguridad y validación</h2>' . self::list_items( array( 'Nada llega al paciente sin la firma de los cuatro especialistas.', 'Los fármacos son una referencia para el médico tratante, que decide dosis y control.', 'Alertas automáticas: ideas de hacerse daño, depresión grave, cortisol alterado, fibrosis hepática, apnea.', 'Datos de salud cifrados en tránsito con firma HMAC y acceso por roles con doble factor para el equipo.' ) );
 		$o .= '<h2>Fuentes</h2><p class="small">Endocrine Society: Pediatric Obesity Guideline (2017) y Pharmacological Management of Obesity (2015). AACE/ACE Obesity Guidelines. ADA Standards of Care 2026 (sección obesidad). ASMBS/IFSO: indicaciones de cirugía metabólica (2022). ESPE/ECO: obesidad monogénica. Fichas técnicas FDA/EMA de setmelanotida, metreleptina, semaglutida, tirzepatida, orforglipron y diazóxido colina. Cuestionarios: BES (Gormally 1982), PHQ-9, GAD-7, TFEQ-R18, PSQI, Rosenberg, STOP-BANG, IWQOL-Lite.</p>';
-		$o .= '<div class="foot">' . self::e( Magen_Fit_Core::text( 'disclaimer' ) ) . '</div></div>';
+		$o .= '<div class="foot">' . self::e( Magen_Fit_Core::text( 'disclaimer' ) ) . '<br>' . self::site() . '</div></div>';
 		return $o;
 	}
 

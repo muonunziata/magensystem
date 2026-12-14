@@ -1,5 +1,17 @@
 # Cambios
 
+## Enlace a magenfold.com en todas las páginas (14-dic-2026): Portal 1.7.1, Admin 1.0.3, Mail 1.0.1, Fit 1.4.1, Fit Hub 1.6.1, Hub 1.6.1
+- Pedido de muo: todas las páginas de MAGEN llevan un enlace a **magenfold.com** (icono de globo y el nombre del sitio).
+  - Perfil de MAGEN Fit `/mi-fit/` y sus demos: en la cabecera; en el móvil queda solo el globo.
+  - Paneles `/hub/`, `/fit-hub/` y `/administracion/`: arriba del pie de la barra lateral (se abre en otra pestaña para no perder lo que estás haciendo).
+  - Página interna `/analizadores/`: en la cabecera, junto al usuario.
+  - Pantalla de acceso (contraseña, doble factor, recuperar contraseña): al pie.
+  - Inicio del escritorio: mosaico «Web de Magen Fold» en los sitios que no son magenfold.com (el hub escondido).
+  - Correos: el logo y el nombre llevan a magenfold.com también desde el hub escondido (antes llevaban a la dirección del sitio que enviaba).
+  - Informe FIT, plan y órdenes en PDF: magenfold.com al pie.
+- La dirección se cambia con el filtro `magen_site_url` (por defecto `https://magenfold.com/`).
+- Esta versión junta MAGEN Fit (PR #1) con MAGEN Hub 1.6.0 (Analizadores, PR #2).
+
 ## MAGEN Hub 1.6.0 (14-dic-2026)
 - **Página interna «Analizadores»** en el sitio escondido (`/analizadores/`, se cambia en Ajustes). Tiene tres pestañas:
   - **Analizadores:** el Analizador NGS (Magen Fold) y el de cariotipo (Sinapsa), cada uno con su botón «Abrir el analizador». El NGS se detecta solo; el de cariotipo, si su plugin está activo en el sitio o si se indica su dirección en Ajustes.
