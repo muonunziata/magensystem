@@ -237,3 +237,9 @@ MAGEN Admin y el panel del hub llaman a `panel_icons()`.
 ### Reels MKT Fit generados (14-dic)
 - Los 5 reels en español (35–42 s, 1080×1920, voz Chatterbox, −14 LUFS) salieron de `herramientas/reels-fit/`. No van en el repo: se entregan aparte en `reels-mkt-fit.zip`, que trae la carpeta `magen-hub/mktfit/` y se descomprime en `wp-content/uploads/`.
 - Probado en local: la pestaña Reels muestra los 5, «Descargar» baja el mp4 completo, y «Crear un usuario mktfit» crea la cuenta y la pone en la lista.
+
+### Hub 1.8.1: avisos dentro del bloque MKT Fit (14-dic)
+- Problema: muo creaba un usuario mktfit en producción y no veía ningún aviso ni el usuario en la lista. Causa: `Magen_Hub_MktFit::back()` volvía a `#mktfit`, pero el aviso (`.hc-toast`) se pinta arriba de la consola y `console.js` lo esconde a los 9 s, así que un error (contraseña débil, usuario o correo existente) pasaba sin verse.
+- Arreglo: `back()` añade `magen_box=mktfit`; la consola no pinta ese aviso arriba y `mktfit_block()` lo muestra dentro del bloque (`.hc-msg`, fijo). El campo de contraseña lleva `minlength=10` y la regla en el texto. `console.js` limpia `magen_box` de la dirección. `#mktfit` tiene `scroll-margin-top`.
+- Probado en local con Playwright: contraseña solo con letras → aviso rojo visible en el bloque; contraseña válida → aviso verde y el usuario aparece en la lista. Sin errores de consola.
+- Archivos: `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php`, `includes/class-mh-console.php`, `assets/console.js`, `assets/console.css`.

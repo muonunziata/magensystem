@@ -1,5 +1,9 @@
 # Cambios
 
+## MAGEN Hub 1.8.1 (14-dic-2026): los avisos del bloque MKT Fit se ven
+- muo no podía crear un usuario mktfit: «no sale nada y no aparece». El aviso (por ejemplo, «La contraseña debe combinar letras y números» o «Ese usuario o correo ya existe») salía arriba de la página, pero la página saltaba al bloque MKT Fit y el aviso se escondía solo a los 9 s, así que no se veía.
+- Ahora el aviso sale dentro del bloque MKT Fit, en verde o en rojo, y no desaparece. El campo de contraseña explica la regla (10 caracteres o más, con letras y números) y el navegador avisa si tiene menos de 10.
+
 ## MAGEN Hub 1.8.0 (14-dic-2026): página interna «MKT Fit» y rol mktfit
 - Pedido de muo: una página como la de Analizadores pero exclusiva de MAGEN Fit, con una portada de marketing, los dos demos y por qué es una herramienta para especialistas que marca un antes y un después en el control de la obesidad, pensada para especialistas y para el público general; y un rol **mktfit** para quienes tendrán acceso.
 - Página nueva `/mkt-fit/` en el hub escondido, con 5 pestañas: **Portada** (titular, cifras de la OMS, el antes y el después, los cuatro pilares y los cinco pasos), **Especialistas** (lectura automática, Informe FIT, panel monogénico, análisis por factor, medicina de precisión, firmas, seguimiento y lo que gana el equipo), **Para todos** (no es falta de voluntad, el perfil del paciente y los hábitos), **Demos** (Valentina con estudio genético y Daniel sin él: perfil del paciente y vista del especialista, desconectados) y **Reels** (los 5 reels de Instagram con su texto, botón Descargar y Copiar texto).
