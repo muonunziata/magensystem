@@ -99,6 +99,16 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 3. Para corregir las proteínas de un caso ya enviado, cambia las líneas y pulsa «Actualizar y reenviar» sin elegir PDF.
 4. El cliente ve el botón «Ver resultado» en su perfil. El crédito diminuto bajo el visor se cambia en MAGEN Portal → Ajustes → Página de resultado.
 
+### Página interna «Analizadores» (MAGEN Hub 1.6.0)
+1. Actualiza MAGEN Hub en el sitio escondido (Plugins → Añadir nuevo → Subir plugin → `magen-hub.zip` → Reemplazar). Solo cambia el hub; el portal no se toca.
+2. La página queda en `https://<sitio del hub>/analizadores/`. Para cambiar la dirección: MAGEN Hub → Ajustes → «Página Analizadores».
+3. **casamen.demo** recibe el rol «Analizadores MAGEN» sola en cuanto el plugin se actualiza, si la cuenta ya existe en ese sitio. Si no existe, en el panel `/hub/` → **Analizadores** sale un aviso con el formulario para crearla (le llega un correo para crear su contraseña).
+4. Desde `/hub/` → Analizadores (solo administradores): crear usuarios Analizadores (con contraseña escrita por ti o con correo para que la creen), dar acceso a una cuenta existente, enviar el enlace de contraseña y quitar el acceso. Ahí se ve la última conexión, la última actividad, cuántas veces entró cada persona y la lista de conexiones (también en Auditoría).
+5. Quien tiene solo este rol entra a `/analizadores/` y nada más: el resto del sitio, `/hub/` y el panel lo mandan de vuelta. En el analizador ve un botón «← Analizadores» para volver.
+6. **Analizadores en la página:** el NGS se detecta solo. El de cariotipo (Sinapsa) aparece cuando su plugin está activo en el mismo sitio, o si pones su dirección en Ajustes → «Página del analizador de cariotipo».
+7. **Videos:** descomprime `videos-analizadores.zip` y sube los `.mp4`, `.jpg` y `.vtt` a `wp-content/uploads/magen-hub/videos/` (por FTP o el administrador de archivos del hosting). Sin ellos la pestaña Videos muestra «Video pendiente de subir».
+8. La **demo de MAGEN Fit** va dentro del plugin: es una copia que no se conecta a nada (pacientes ficticias).
+
 ## MAGEN Mail 1.0.0 (correo profesional con DKIM propio)
 Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios externos.
 1. Actualiza MAGEN Portal (1.5.5) y MAGEN Hub (1.4.5), y sube `magen-mail.zip` en Plugins → Añadir nuevo → Subir → Activar. Al activarse crea su clave DKIM.

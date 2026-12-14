@@ -323,3 +323,10 @@ body.hc > .hc-empty { max-width: 520px; margin: 12vh auto; background: #fff; bor
 .hc-prot b{display:block;margin-bottom:2px}
 .hc-prot textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #d5dde8;border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fbfcfe;resize:vertical}
 .hc-prot textarea:focus{outline:2px solid rgba(60,162,151,.35);border-color:#3CA297;background:#fff}
+
+/* Analizadores (1.6.0) */
+.hc-row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.hc-row-actions .hc-inline { max-width: none; }
+.hc-btn-danger { background: #fff !important; color: var(--hc-red) !important; border: 1px solid #f1c4bf !important; }
+.hc-btn-danger:hover { background: #fdf0ee !important; }
+.hc-card form input[type="text"], .hc-card form input[type="email"] { height: 38px; border: 1px solid var(--hc-line); border-radius: 10px; padding: 0 12px; font: inherit; }
