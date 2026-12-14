@@ -268,7 +268,7 @@ class Magen_Hub_Analyzers {
 	}
 
 	/** Activity on the page or an analyzer: last-seen time, and one audit line per user and place every 15 minutes. */
-	private static function touch( $action, $what ) {
+	public static function touch( $action, $what ) {
 		$uid = get_current_user_id();
 		if ( ! $uid || user_can( $uid, 'manage_options' ) ) {
 			return;
@@ -401,6 +401,9 @@ class Magen_Hub_Analyzers {
 			status_header( 403 );
 			Magen_Hub_Analyzers_Page::denied();
 			exit;
+		}
+		if ( isset( $_GET['caso'], $_GET['pag'] ) ) { // phpcs:ignore
+			Magen_Hub_Cases::serve();
 		}
 		self::touch( 'an_page', 'page' );
 		Magen_Hub_Analyzers_Page::render();

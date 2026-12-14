@@ -1,5 +1,12 @@
 # Cambios
 
+## MAGEN Hub 1.7.0 (14-dic-2026): «Antes y después» del analizador NGS
+- Pedido de muo: un sistema para ver el antes y el después de los informes, con una lista de ejemplos que no se puedan descargar, solo ver.
+- Pestaña nueva **Antes y después** en la página interna `/analizadores/`: lista de 28 casos (5 clínicos anonimizados MF-2026-C01…C05 y 23 de prueba del laboratorio ficticio Helixora), con buscador y filtro. Cada caso se abre en pantalla completa: a la izquierda el informe del laboratorio (LAB) y a la derecha el de Magen Fold (MAG), con «Completo / Paciente» y «ES / EN» cuando existen, zoom y flechas para pasar de caso. En el móvil se cambia entre «Antes» y «Después».
+- Solo para ver: las páginas son imágenes que llegan solo al visor de la página (no se abren con un enlace directo), se pintan en un lienzo con marca de agua (nombre de quien mira y fecha), y no hay descarga, impresión, clic derecho ni arrastrar. Los PDF no se suben al sitio.
+- Los casos se cargan desde `/hub/` → Analizadores (zips por partes, o desde la carpeta `wp-content/uploads/magen-hub-casos/` si el hosting limita el tamaño) y se guardan en la carpeta privada del hub. Cada caso abierto queda en la auditoría.
+- Herramienta `herramientas/casos-antes-despues/preparar.py` para rehacer el paquete con informes nuevos.
+
 ## Enlace a magenfold.com en todas las páginas (14-dic-2026): Portal 1.7.1, Admin 1.0.3, Mail 1.0.1, Fit 1.4.1, Fit Hub 1.6.1, Hub 1.6.1
 - Pedido de muo: todas las páginas de MAGEN llevan un enlace a **magenfold.com** (icono de globo y el nombre del sitio).
   - Perfil de MAGEN Fit `/mi-fit/` y sus demos: en la cabecera; en el móvil queda solo el globo.

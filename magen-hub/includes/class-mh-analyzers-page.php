@@ -1,6 +1,6 @@
 <?php
 /**
- * HTML of the «Analizadores» internal page: analyzers, MAGEN Fit demo (static and disconnected) and training videos.
+ * HTML of the «Analizadores» internal page: analyzers, «Antes y después» (view-only cases), MAGEN Fit demo (static and disconnected) and training videos.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -41,6 +41,12 @@ class Magen_Hub_Analyzers_Page {
 			'arrow'  => '<path d="M5 12h14M13 6l6 6-6 6"/>',
 			'close'  => '<path d="M6 6l12 12M18 6 6 18"/>',
 			'lock'   => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+			'compare'=> '<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 8h2M5.5 11h2M16.5 8h2M16.5 11h2M16.5 14h2"/>',
+			'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+			'left'   => '<path d="M15 6l-6 6 6 6"/>',
+			'right'  => '<path d="M9 6l6 6-6 6"/>',
+			'plus'   => '<path d="M12 5v14M5 12h14"/>',
+			'minus'  => '<path d="M5 12h14"/>',
 		);
 		return '<svg class="an-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ( isset( $p[ $n ] ) ? $p[ $n ] : '' ) . '</svg>';
 	}
@@ -71,6 +77,7 @@ class Magen_Hub_Analyzers_Page {
 	<a class="an-brand" href="<?php echo esc_url( Magen_Hub_Analyzers::url() ); ?>"><img src="<?php echo esc_url( MAGEN_HUB_URL . 'assets/brand/magen-fold-mark.webp' ); ?>" alt=""><span><strong>MAGEN</strong> Analizadores</span></a>
 	<nav class="an-tabs" role="tablist">
 		<a href="#analizadores" data-an-tab="analizadores" class="is-on"><?php echo self::icon( 'dna' ); // phpcs:ignore ?><span>Analizadores</span></a>
+		<a href="#antes-despues" data-an-tab="antes-despues"><?php echo self::icon( 'compare' ); // phpcs:ignore ?><span>Antes y después</span></a>
 		<a href="#demo-fit" data-an-tab="demo-fit"><?php echo self::icon( 'fit' ); // phpcs:ignore ?><span>Demo MAGEN Fit</span></a>
 		<a href="#videos" data-an-tab="videos"><?php echo self::icon( 'play' ); // phpcs:ignore ?><span>Videos</span></a>
 	</nav>
@@ -104,6 +111,36 @@ class Magen_Hub_Analyzers_Page {
 		<?php endforeach; ?>
 		</div>
 		<p class="an-note">Los analizadores son herramientas de apoyo. El resultado lo revisa y firma un profesional.</p>
+	</section>
+
+	<?php $cases = Magen_Hub_Cases::all(); ?>
+	<section class="an-panel" id="antes-despues" data-an-panel="antes-despues">
+		<div class="an-intro"><h2>Antes y después del analizador NGS</h2><p>A la izquierda, el informe tal como llega del laboratorio; a la derecha, lo que entrega Magen Fold con ese mismo informe. Los casos son solo para ver en pantalla: no se descargan ni se imprimen.</p></div>
+		<?php if ( $cases ) : ?>
+		<div class="an-cs-tools">
+			<label class="an-cs-search"><?php echo self::icon( 'search' ); // phpcs:ignore ?><input type="search" placeholder="Buscar por enfermedad, gen o código" data-cs-q aria-label="Buscar caso"></label>
+			<div class="an-seg" role="group" aria-label="Tipo de caso">
+				<button type="button" class="is-on" data-cs-group="">Todos <b><?php echo count( $cases ); ?></b></button>
+				<button type="button" data-cs-group="clinico">Clínicos <b><?php echo count( wp_list_filter( $cases, array( 'group' => 'clinico' ) ) ); ?></b></button>
+				<button type="button" data-cs-group="prueba">De prueba <b><?php echo count( wp_list_filter( $cases, array( 'group' => 'prueba' ) ) ); ?></b></button>
+			</div>
+		</div>
+		<ol class="an-cs-list" data-cs-list>
+		<?php foreach ( $cases as $i => $c ) : ?>
+			<li class="an-cs" data-cs-i="<?php echo (int) $i; ?>" data-cs-group-of="<?php echo esc_attr( $c['group'] ); ?>" data-cs-text="<?php echo esc_attr( strtolower( remove_accents( $c['code'] . ' ' . $c['title'] . ' ' . $c['gene'] . ' ' . $c['study'] . ' ' . $c['result'] ) ) ); ?>">
+				<button type="button" data-cs-open="<?php echo (int) $i; ?>">
+					<span class="an-cs-code"><?php echo esc_html( $c['code'] ); ?><em><?php echo 'clinico' === $c['group'] ? 'Caso clínico anonimizado' : 'Caso de prueba'; ?></em></span>
+					<span class="an-cs-main"><strong><?php echo esc_html( $c['title'] ); ?><?php if ( $c['gene'] ) : ?> <i><?php echo esc_html( $c['gene'] ); ?></i><?php endif; ?></strong><small><?php echo esc_html( $c['study'] ); ?></small><span class="an-cs-res"><?php echo esc_html( $c['result'] ); ?></span></span>
+					<span class="an-cs-go"><?php echo self::icon( 'compare' ); // phpcs:ignore ?><span>Ver antes y después</span></span>
+				</button>
+			</li>
+		<?php endforeach; ?>
+		</ol>
+		<p class="an-note" data-cs-empty hidden>Ningún caso coincide con la búsqueda.</p>
+		<script type="application/json" id="an-cs-data"><?php echo wp_json_encode( array( 'cases' => $cases, 'src' => add_query_arg( array( 'caso' => '__C__', 'pag' => '__P__' ), Magen_Hub_Analyzers::url() ), 'mark' => 'MAGEN · ' . $u->display_name . ' · ' . wp_date( 'd/m/Y' ) . ' · solo lectura' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
+		<?php else : ?>
+		<div class="an-card an-cs-none"><span class="an-card-ico"><?php echo self::icon( 'compare' ); // phpcs:ignore ?></span><h2>Todavía no hay casos cargados</h2><p><?php echo esc_html( $staff ? 'Súbelos en MAGEN Hub → Analizadores → Casos «Antes y después» (paquete casos-antes-despues.zip).' : 'Pronto vas a ver aquí los casos.' ); ?></p></div>
+		<?php endif; ?>
 	</section>
 
 	<section class="an-panel" id="demo-fit" data-an-panel="demo-fit">
@@ -154,6 +191,30 @@ class Magen_Hub_Analyzers_Page {
 <div class="an-modal" hidden data-an-modal>
 	<div class="an-modal-bar"><strong data-an-modal-title></strong><span class="an-modal-tag">Demo · desconectada</span><button type="button" data-an-close aria-label="Cerrar"><?php echo self::icon( 'close' ); // phpcs:ignore ?></button></div>
 	<iframe title="Demo MAGEN Fit" data-an-frame sandbox="allow-scripts allow-popups" referrerpolicy="no-referrer"></iframe>
+</div>
+<div class="an-cmp" hidden data-cmp role="dialog" aria-modal="true" aria-label="Antes y después">
+	<div class="an-cmp-bar">
+		<button type="button" class="an-cmp-nav" data-cmp-prev aria-label="Caso anterior"><?php echo self::icon( 'left' ); // phpcs:ignore ?></button>
+		<div class="an-cmp-title"><strong data-cmp-title></strong><small data-cmp-sub></small></div>
+		<button type="button" class="an-cmp-nav" data-cmp-next aria-label="Caso siguiente"><?php echo self::icon( 'right' ); // phpcs:ignore ?></button>
+		<div class="an-cmp-zoom"><button type="button" data-cmp-zoom="-1" aria-label="Alejar"><?php echo self::icon( 'minus' ); // phpcs:ignore ?></button><span data-cmp-zoom-l>100%</span><button type="button" data-cmp-zoom="1" aria-label="Acercar"><?php echo self::icon( 'plus' ); // phpcs:ignore ?></button></div>
+		<span class="an-modal-tag">Solo lectura</span>
+		<button type="button" class="an-cmp-x" data-cmp-close aria-label="Cerrar"><?php echo self::icon( 'close' ); // phpcs:ignore ?></button>
+	</div>
+	<div class="an-seg an-cmp-side" role="group" aria-label="Qué informe ver"><button type="button" class="is-on" data-cmp-side="before">Antes</button><button type="button" data-cmp-side="after">Después</button></div>
+	<div class="an-cmp-body" data-cmp-body>
+		<section class="an-cmp-col is-before" data-cmp-col="before">
+			<header><span class="an-cmp-badge">Antes</span><strong>Informe del laboratorio</strong></header>
+			<div class="an-cmp-pages" data-cmp-pages="before"></div>
+		</section>
+		<section class="an-cmp-col is-after" data-cmp-col="after">
+			<header><span class="an-cmp-badge">Después</span><strong>Magen Fold</strong>
+				<span class="an-seg an-seg-sm" data-cmp-kind><button type="button" data-cmp-v="completo">Completo</button><button type="button" data-cmp-v="paciente">Paciente</button></span>
+				<span class="an-seg an-seg-sm" data-cmp-lang><button type="button" data-cmp-l="es">ES</button><button type="button" data-cmp-l="en">EN</button></span>
+			</header>
+			<div class="an-cmp-pages" data-cmp-pages="after"></div>
+		</section>
+	</div>
 </div>
 <script src="<?php echo esc_url( MAGEN_HUB_URL . 'assets/analyzers.js?v=' . MAGEN_HUB_VERSION ); ?>"></script>
 <?php if ( class_exists( 'Magen_Security' ) ) { Magen_Security::idle_script(); } ?>

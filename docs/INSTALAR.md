@@ -109,6 +109,14 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 7. **Videos:** descomprime `videos-analizadores.zip` y sube los `.mp4`, `.jpg` y `.vtt` a `wp-content/uploads/magen-hub/videos/` (por FTP o el administrador de archivos del hosting). Sin ellos la pestaña Videos muestra «Video pendiente de subir».
 8. La **demo de MAGEN Fit** va dentro del plugin: es una copia que no se conecta a nada (pacientes ficticias).
 
+### «Antes y después» (MAGEN Hub 1.7.0)
+1. Pestaña nueva en `/analizadores/`: lista de casos con el informe del laboratorio (antes) al lado del resultado de Magen Fold (después). Buscador por enfermedad, gen o código, y filtro Clínicos / De prueba.
+2. Los casos NO van dentro del plugin (traen informes reales anonimizados). Se cargan en `/hub/` → **Analizadores** → «Casos «Antes y después»» → **Subir casos** con los zips `casos-antes-despues-parte-N.zip` (se pueden elegir varios; cada uno pesa menos de 8 MB).
+3. Si el hosting no deja subirlos por tamaño: copia los zips con el administrador de archivos a `wp-content/uploads/magen-hub-casos/` y pulsa **Importar de la carpeta** (los zips se borran de ahí al importar).
+4. Los casos quedan en la carpeta privada del hub (`magen-hub-privado/casos-antes-despues/`), fuera de la web. Solo se ven en la página: sin botón de descarga, sin imprimir, sin clic derecho, y con marca de agua con el nombre de quien mira y la fecha. Una captura de pantalla no se puede impedir; la marca de agua dice quién la hizo.
+5. Cada caso abierto queda en Auditoría y en la lista de conexiones («miró un caso antes y después»).
+6. Para rehacer el paquete con informes nuevos: `python3 -I herramientas/casos-antes-despues/preparar.py "<carpeta Informes Secuenciacion ADN>" <salida> --mb 7.5`.
+
 ## MAGEN Mail 1.0.0 (correo profesional con DKIM propio)
 Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios externos.
 1. Actualiza MAGEN Portal (1.5.5) y MAGEN Hub (1.4.5), y sube `magen-mail.zip` en Plugins → Añadir nuevo → Subir → Activar. Al activarse crea su clave DKIM.

@@ -421,6 +421,9 @@ class Magen_Hub_Console {
 			'an_logout'         => 'Analizadores: cerró sesión',
 			'an_page'           => 'Analizadores: entró a la página',
 			'an_open'           => 'Analizadores: abrió un analizador',
+			'an_case'           => 'Analizadores: miró un caso antes y después',
+			'cases_upload'      => 'Antes y después: casos cargados',
+			'cases_clear'       => 'Antes y después: casos borrados',
 			'an_granted'        => 'Analizadores: acceso dado',
 			'an_revoked'        => 'Analizadores: acceso quitado',
 			'an_reset'          => 'Analizadores: enlace de contraseña',
@@ -737,7 +740,7 @@ class Magen_Hub_Console {
 		}
 		$feed = Magen_Hub_DB::audit_rows( array( 'action' => 'an_' ), 60 );
 		$week = count( array_filter( $feed, function ( $a ) use ( $now ) { return 'an_login' === $a['action'] && $now - strtotime( $a['at'] . ' UTC' ) < WEEK_IN_SECONDS; } ) );
-		$out  = '<p class="hc-intro">Personas que solo usan los analizadores. Entran con su usuario y ven únicamente la página <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> (analizadores, demo de MAGEN Fit y videos); el resto del sitio y el panel les quedan cerrados. Aquí ves cuándo se conectaron.</p>';
+		$out  = '<p class="hc-intro">Personas que solo usan los analizadores. Entran con su usuario y ven únicamente la página <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> (analizadores, antes y después, demo de MAGEN Fit y videos); el resto del sitio y el panel les quedan cerrados. Aquí ves cuándo se conectaron.</p>';
 		$out .= '<section class="hc-kpis hc-kpis-3"><div class="hc-kpi hc-green"><span class="hc-kpi-n">' . count( $users ) . '</span><span class="hc-kpi-l">Con acceso</span></div><div class="hc-kpi hc-amber"><span class="hc-kpi-n">' . (int) $day . '</span><span class="hc-kpi-l">Conectados en las últimas 24 h</span></div><div class="hc-kpi"><span class="hc-kpi-n">' . (int) $week . '</span><span class="hc-kpi-l">Inicios de sesión en 7 días</span></div></section>';
 		if ( $admin && ! get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ) {
 			$out .= '<div class="hc-toast is-err" role="status">La cuenta <b>' . esc_html( Magen_Hub_Analyzers::SEED ) . '</b> todavía no existe en este sitio. Créala abajo y tendrá el rol Analizadores (en cuanto exista, lo recibe sola).</div>';
@@ -745,6 +748,17 @@ class Magen_Hub_Console {
 		if ( $admin ) {
 			$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Dar acceso a una cuenta existente</h2></div>' . self::form( 'magen_hub_an_grant', null, '<p class="hc-muted">Usuario o correo. Si es del equipo conserva sus permisos; si no, queda solo con los analizadores.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso</button>' ) . '</div>';
 			$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Crear un usuario Analizadores</h2></div>' . self::form( 'magen_hub_an_create', null, '<p class="hc-muted">Solo tendrá acceso a la página Analizadores. Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ? '' : Magen_Hub_Analyzers::SEED ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" placeholder="contraseña (opcional, mínimo 10 caracteres)" style="width:100%"></p><button class="hc-btn">Crear usuario Analizadores</button>' ) . '</div></section>';
+		}
+		if ( $admin ) {
+			$cases = Magen_Hub_Cases::all();
+			$out  .= '<div class="hc-card"><div class="hc-card-h"><h2>Casos «Antes y después» (' . count( $cases ) . ')</h2></div>'
+				. '<p class="hc-muted">El informe del laboratorio al lado del resultado de Magen Fold, solo para mirar en la página Analizadores: sin descarga ni impresión, con marca de agua de quien lo mira. Sube el paquete <code>casos-antes-despues.zip</code> (puedes elegir varios a la vez); un caso con el mismo código se reemplaza. Límite de subida de este sitio: ' . esc_html( size_format( wp_max_upload_size() ) ) . '.</p>'
+				. ( $cases ? '<p class="hc-muted">Cargados: ' . esc_html( implode( ', ', wp_list_pluck( $cases, 'code' ) ) ) . '</p>' : '' )
+				. str_replace( '<form ', '<form data-hc-max="' . (int) wp_max_upload_size() . '" ', self::form( 'magen_hub_cases_upload', null, '<p><input type="file" name="zips[]" accept=".zip,application/zip" multiple required></p><button class="hc-btn">Subir casos</button>', '', true ) )
+				. '<p class="hc-muted">Si el hosting no deja subir el zip por tamaño, cópialo con el administrador de archivos a <code>' . esc_html( Magen_Hub_Cases::inbox_label() ) . '</code> y pulsa «Importar de la carpeta»' . ( Magen_Hub_Cases::inbox_count() ? ' (hay ' . (int) Magen_Hub_Cases::inbox_count() . ' esperando)' : '' ) . '.</p>'
+				. self::form( 'magen_hub_cases_folder', null, '<button class="hc-btn hc-btn-sm">Importar de la carpeta</button>', '', false, 'hc-inline' )
+				. ( $cases ? self::form( 'magen_hub_cases_clear', null, '<button class="hc-btn hc-btn-sm hc-btn-danger">Borrar todos los casos</button>', '¿Borrar los ' . count( $cases ) . ' casos de «Antes y después»?', false, 'hc-inline' ) : '' )
+				. '</div>';
 		}
 		$tools = Magen_Hub_Analyzers::analyzers();
 		$out  .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Usuarios con acceso (' . count( $users ) . ')</h2></div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Usuario</th><th>Última conexión</th><th>Última actividad</th><th>Conexiones</th>' . ( $admin ? '<th></th>' : '' ) . '</tr></thead><tbody>';
@@ -773,7 +787,7 @@ class Magen_Hub_Console {
 		}
 		foreach ( $feed as $a ) {
 			$u    = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
-			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
+			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_case', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div>';
 	}
