@@ -233,3 +233,7 @@ MAGEN Admin y el panel del hub llaman a `panel_icons()`.
 - «Abrir en el analizador» con el analizador NGS v1.86.1 instalado en el hub: el PDF y el VCF se cargan solos en su análisis rápido.
 - Capturas en escritorio y móvil; sin errores de consola.
 **Archivos:** `magen-portal/`, `magen-hub/`, `herramientas/empaquetar.sh`, `docs/INSTALAR.md`.
+
+### Reels MKT Fit generados (14-dic)
+- Los 5 reels en español (35–42 s, 1080×1920, voz Chatterbox, −14 LUFS) salieron de `herramientas/reels-fit/`. No van en el repo: se entregan aparte en `reels-mkt-fit.zip`, que trae la carpeta `magen-hub/mktfit/` y se descomprime en `wp-content/uploads/`.
+- Probado en local: la pestaña Reels muestra los 5, «Descargar» baja el mp4 completo, y «Crear un usuario mktfit» crea la cuenta y la pone en la lista.
