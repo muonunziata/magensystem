@@ -185,7 +185,7 @@ class Magen_Hub_MktFit {
 	private static function back( $msg, $ok = true ) {
 		$to = isset( $_POST['_mh_back'] ) ? esc_url_raw( wp_unslash( $_POST['_mh_back'] ) ) : ''; // phpcs:ignore
 		$to = $to && Magen_Hub_Console::back_ok( $to ) ? $to : Magen_Hub_Console::url( array( 'v' => 'analizadores' ) );
-		wp_safe_redirect( add_query_arg( array( 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => $ok ? 1 : 0 ), remove_query_arg( array( 'magen_msg', 'magen_ok' ), $to ) ) . '#mktfit' );
+		wp_safe_redirect( add_query_arg( array( 'magen_msg' => rawurlencode( $msg ), 'magen_ok' => $ok ? 1 : 0, 'magen_box' => 'mktfit' ), remove_query_arg( array( 'magen_msg', 'magen_ok', 'magen_box' ), $to ) ) . '#mktfit' );
 		exit;
 	}
 

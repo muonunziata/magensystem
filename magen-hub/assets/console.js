@@ -150,8 +150,13 @@
 			var u = new URL(window.location.href);
 			u.searchParams.delete('magen_msg');
 			u.searchParams.delete('magen_ok');
+			u.searchParams.delete('magen_box');
 			window.history.replaceState(null, '', u.toString());
 		}
+	} else if (document.querySelector('.hc-msg') && window.history && window.history.replaceState) {
+		var m = new URL(window.location.href);
+		['magen_msg', 'magen_ok', 'magen_box'].forEach(function (k) { m.searchParams.delete(k); });
+		window.history.replaceState(null, '', m.toString());
 	}
 
 	// Open the rejection form when arriving with #rechazo.

@@ -131,7 +131,8 @@ class Magen_Hub_Console {
 			array( 'auditoria', 'Auditoría', 'shield', 0 ),
 		);
 		$msg = '';
-		if ( isset( $_GET['magen_msg'] ) ) { // phpcs:ignore
+		// Messages for the MKT Fit block are shown inside it: the page jumps there and a toast up top goes unseen.
+		if ( isset( $_GET['magen_msg'] ) && 'mktfit' !== ( $_GET['magen_box'] ?? '' ) ) { // phpcs:ignore
 			$ok  = isset( $_GET['magen_ok'] ) && '1' === $_GET['magen_ok']; // phpcs:ignore
 			$msg = '<div class="hc-toast ' . ( $ok ? 'is-ok' : 'is-err' ) . '" role="status">' . esc_html( sanitize_text_field( wp_unslash( $_GET['magen_msg'] ) ) ) . '</div>'; // phpcs:ignore
 		}
@@ -755,7 +756,7 @@ class Magen_Hub_Console {
 		}
 		if ( $admin ) {
 			$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Dar acceso a una cuenta existente</h2></div>' . self::form( 'magen_hub_an_grant', null, '<p class="hc-muted">Usuario o correo. Si es del equipo conserva sus permisos; si no, queda solo con los analizadores.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso</button>' ) . '</div>';
-			$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Crear un usuario Analizadores</h2></div>' . self::form( 'magen_hub_an_create', null, '<p class="hc-muted">Solo tendrá acceso a la página Analizadores. Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ? '' : Magen_Hub_Analyzers::SEED ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" placeholder="contraseña (opcional, mínimo 10 caracteres)" style="width:100%"></p><button class="hc-btn">Crear usuario Analizadores</button>' ) . '</div></section>';
+			$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Crear un usuario Analizadores</h2></div>' . self::form( 'magen_hub_an_create', null, '<p class="hc-muted">Solo tendrá acceso a la página Analizadores. Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ? '' : Magen_Hub_Analyzers::SEED ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario Analizadores</button>' ) . '</div></section>';
 		}
 		if ( $admin ) {
 			$cases = Magen_Hub_Cases::all();
@@ -807,9 +808,13 @@ class Magen_Hub_Console {
 		$url   = Magen_Hub_MktFit::url();
 		$out   = '<section class="hc-card" id="mktfit"><div class="hc-card-h"><h2>Rol mktfit · página MKT Fit (' . count( $users ) . ')</h2></div>'
 			. '<p class="hc-muted">Personas de marketing de MAGEN Fit. Entran con su usuario y solo ven la página <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( $url, PHP_URL_PATH ) ) . '</a>: portada, especialistas, público general, los dos demos y los reels para Instagram (que pueden descargar). El resto del sitio y el panel les quedan cerrados.</p>';
+		if ( isset( $_GET['magen_msg'] ) && 'mktfit' === ( $_GET['magen_box'] ?? '' ) ) { // phpcs:ignore
+			$ok   = isset( $_GET['magen_ok'] ) && '1' === $_GET['magen_ok']; // phpcs:ignore
+			$out .= '<div class="hc-msg ' . ( $ok ? 'is-ok' : 'is-err' ) . '" role="status">' . esc_html( sanitize_text_field( wp_unslash( $_GET['magen_msg'] ) ) ) . '</div>'; // phpcs:ignore
+		}
 		if ( $admin ) {
 			$out .= '<div class="hc-grid2"><div>' . self::form( 'magen_hub_mk_grant', null, '<h3>Dar el rol a una cuenta existente</h3><p class="hc-muted">Usuario o correo. Si es del equipo o de Analizadores, conserva lo que tiene.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso a MKT Fit</button>' ) . '</div>'
-				. '<div>' . self::form( 'magen_hub_mk_create', null, '<h3>Crear un usuario mktfit</h3><p class="hc-muted">Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" placeholder="contraseña (opcional, mínimo 10 caracteres)" style="width:100%"></p><button class="hc-btn">Crear usuario mktfit</button>' ) . '</div></div>';
+				. '<div>' . self::form( 'magen_hub_mk_create', null, '<h3>Crear un usuario mktfit</h3><p class="hc-muted">Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario mktfit</button>' ) . '</div></div>';
 		}
 		if ( $admin ) {
 			list( $rdir ) = Magen_Hub_MktFit::reel_dir();
