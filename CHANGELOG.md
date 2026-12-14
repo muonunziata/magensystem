@@ -1,5 +1,9 @@
 # Cambios
 
+## MAGEN Hub 1.8.2 (14-dic-2026): las cuentas mktfit entran aunque el analizador NGS pida organización, y cuenta demo
+- muo no podía entrar con una cuenta mktfit: salía «Tu usuario no está asociado a ninguna organización». Ese bloqueo es del analizador NGS cuando tiene activado «Exigir que cada usuario pertenezca a un cliente». Ahora una cuenta con el rol mktfit entra igual, siempre que el único motivo sea no tener organización. Una cuenta suspendida, o una de una organización suspendida, sigue bloqueada.
+- Cuenta demo pedida por muo: **magenfit.demo@magenfold.com**. Si existe en el sitio (como usuario o como correo), recibe sola el rol mktfit. Si no existe, el formulario «Crear un usuario mktfit» aparece ya llenado con ella y solo falta la contraseña (que no se guarda en el código).
+
 ## MAGEN Hub 1.8.1 (14-dic-2026): los avisos del bloque MKT Fit se ven
 - muo no podía crear un usuario mktfit: «no sale nada y no aparece». El aviso (por ejemplo, «La contraseña debe combinar letras y números» o «Ese usuario o correo ya existe») salía arriba de la página, pero la página saltaba al bloque MKT Fit y el aviso se escondía solo a los 9 s, así que no se veía.
 - Ahora el aviso sale dentro del bloque MKT Fit, en verde o en rojo, y no desaparece. El campo de contraseña explica la regla (10 caracteres o más, con letras y números) y el navegador avisa si tiene menos de 10.

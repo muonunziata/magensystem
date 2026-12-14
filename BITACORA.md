@@ -243,3 +243,10 @@ MAGEN Admin y el panel del hub llaman a `panel_icons()`.
 - Arreglo: `back()` añade `magen_box=mktfit`; la consola no pinta ese aviso arriba y `mktfit_block()` lo muestra dentro del bloque (`.hc-msg`, fijo). El campo de contraseña lleva `minlength=10` y la regla en el texto. `console.js` limpia `magen_box` de la dirección. `#mktfit` tiene `scroll-margin-top`.
 - Probado en local con Playwright: contraseña solo con letras → aviso rojo visible en el bloque; contraseña válida → aviso verde y el usuario aparece en la lista. Sin errores de consola.
 - Archivos: `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php`, `includes/class-mh-console.php`, `assets/console.js`, `assets/console.css`.
+
+### Hub 1.8.2: login de mktfit junto al NGS y cuenta demo (14-dic)
+- Problema: con el analizador NGS activo y «Exigir organización», `ngs_hub_block_login` (filtro `wp_authenticate_user`, prioridad 10) devuelve `ngs_access_denied` a quien no tiene `ngs_tenant_id`, así que las cuentas mktfit no podían entrar.
+- Arreglo: `Magen_Hub_MktFit` guarda el usuario en `wp_authenticate_user` (prioridad 9) y en la 11 deshace solo ese error, si la cuenta tiene el rol mktfit, no está suspendida (`ngs_user_status`) y no tiene organización. Si tiene organización, el motivo del NGS se respeta.
+- Cuenta demo `magenfit.demo@magenfold.com` (constante `SEED`): en `ensure_role()` recibe el rol si existe, por usuario o por correo (opción `magen_hub_mk_seeded`). Si no existe, la consola llena el formulario de crear con ella. La contraseña no va en el código.
+- Probado en local con un mu-plugin que imita el control del NGS: un suscriptor sin organización es rechazado con el mensaje del NGS; la cuenta demo (creada como suscriptor) recibe el rol mktfit sola y entra directo a `/mkt-fit/`.
+- Archivos: `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php`, `includes/class-mh-console.php`.

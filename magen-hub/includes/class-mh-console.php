@@ -806,6 +806,7 @@ class Magen_Hub_Console {
 	private static function mktfit_block( $admin, $now ) {
 		$users = Magen_Hub_MktFit::users();
 		$url   = Magen_Hub_MktFit::url();
+		$seed  = Magen_Hub_MktFit::seed_user() ? '' : Magen_Hub_MktFit::SEED;
 		$out   = '<section class="hc-card" id="mktfit"><div class="hc-card-h"><h2>Rol mktfit · página MKT Fit (' . count( $users ) . ')</h2></div>'
 			. '<p class="hc-muted">Personas de marketing de MAGEN Fit. Entran con su usuario y solo ven la página <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( $url, PHP_URL_PATH ) ) . '</a>: portada, especialistas, público general, los dos demos y los reels para Instagram (que pueden descargar). El resto del sitio y el panel les quedan cerrados.</p>';
 		if ( isset( $_GET['magen_msg'] ) && 'mktfit' === ( $_GET['magen_box'] ?? '' ) ) { // phpcs:ignore
@@ -814,7 +815,7 @@ class Magen_Hub_Console {
 		}
 		if ( $admin ) {
 			$out .= '<div class="hc-grid2"><div>' . self::form( 'magen_hub_mk_grant', null, '<h3>Dar el rol a una cuenta existente</h3><p class="hc-muted">Usuario o correo. Si es del equipo o de Analizadores, conserva lo que tiene.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso a MKT Fit</button>' ) . '</div>'
-				. '<div>' . self::form( 'magen_hub_mk_create', null, '<h3>Crear un usuario mktfit</h3><p class="hc-muted">Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario mktfit</button>' ) . '</div></div>';
+				. '<div>' . self::form( 'magen_hub_mk_create', null, '<h3>Crear un usuario mktfit</h3><p class="hc-muted">Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( $seed ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" value="' . esc_attr( $seed ) . '" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" value="' . esc_attr( $seed ? 'MAGEN Fit Demo' : '' ) . '" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario mktfit</button>' ) . '</div></div>';
 		}
 		if ( $admin ) {
 			list( $rdir ) = Magen_Hub_MktFit::reel_dir();

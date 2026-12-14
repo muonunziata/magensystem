@@ -16,6 +16,7 @@ class Magen_Hub_MktFit {
 
 	const ROLE = 'mktfit';
 	const CAP  = 'magen_mktfit_use';
+	const SEED = 'magenfit.demo@magenfold.com';
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'ensure_role' ), 5 );
@@ -27,6 +28,9 @@ class Magen_Hub_MktFit {
 		add_action( 'wp_login', array( __CLASS__, 'on_login' ), 20, 2 );
 		add_action( 'wp_logout', array( __CLASS__, 'on_logout' ), 5 );
 		add_filter( 'magen_brand_home_tiles', array( __CLASS__, 'home_tile' ) );
+		// The NGS analyzer can demand an organization for every login; MKT Fit people have none.
+		add_filter( 'wp_authenticate_user', array( __CLASS__, 'auth_remember' ), 9, 2 );
+		add_filter( 'wp_authenticate_user', array( __CLASS__, 'auth_lift_ngs' ), 11, 2 );
 		foreach ( array( 'grant', 'create', 'revoke', 'reset', 'reels' ) as $a ) {
 			add_action( 'admin_post_magen_hub_mk_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
@@ -42,6 +46,56 @@ class Magen_Hub_MktFit {
 		if ( $admin && ! $admin->has_cap( self::CAP ) ) {
 			$admin->add_cap( self::CAP );
 		}
+		self::seed();
+	}
+
+	/** Demo account asked for by muo: it gets the role as soon as it exists on this site (by login or email). */
+	public static function seed_user() {
+		$u = get_user_by( 'login', self::SEED );
+		return $u ? $u : get_user_by( 'email', self::SEED );
+	}
+
+	private static function seed() {
+		if ( get_option( 'magen_hub_mk_seeded' ) ) {
+			return;
+		}
+		$u = self::seed_user();
+		if ( ! $u ) {
+			return;
+		}
+		if ( ! in_array( self::ROLE, (array) $u->roles, true ) ) {
+			if ( self::is_staff( $u ) || user_can( $u, Magen_Hub_Analyzers::CAP ) ) {
+				$u->add_role( self::ROLE );
+			} else {
+				$u->set_role( self::ROLE );
+			}
+			self::audit( 'mk_granted', $u->user_login . ' (cuenta demo)' );
+		}
+		update_option( 'magen_hub_mk_seeded', time(), false );
+	}
+
+	/* ---------- login next to the NGS analyzer ---------- */
+
+	private static $auth_user = null;
+
+	public static function auth_remember( $user, $password ) {
+		self::$auth_user = $user instanceof WP_User ? $user : null;
+		return $user;
+	}
+
+	/** Lets mktfit people in when the only objection is that they belong to no NGS organization. */
+	public static function auth_lift_ngs( $user, $password ) {
+		$u = self::$auth_user;
+		if ( ! is_wp_error( $user ) || 'ngs_access_denied' !== $user->get_error_code() || ! $u ) {
+			return $user;
+		}
+		if ( ! in_array( self::ROLE, (array) $u->roles, true ) || 'suspended' === get_user_meta( $u->ID, 'ngs_user_status', true ) ) {
+			return $user;
+		}
+		if ( function_exists( 'ngs_hub_user_tenant_id' ) && ngs_hub_user_tenant_id( $u->ID ) ) {
+			return $user; // has an organization: the NGS reason is about it (suspended, gone), keep it
+		}
+		return $u;
 	}
 
 	private static function is_staff( $u ) {
