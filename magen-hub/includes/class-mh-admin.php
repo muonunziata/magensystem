@@ -213,6 +213,9 @@ class Magen_Hub_Admin {
 		$s['delete_days']  = max( 0, (int) $in['delete_days'] );
 		$slug              = sanitize_title( isset( $in['console_slug'] ) ? (string) $in['console_slug'] : '' );
 		$s['console_slug'] = '' !== $slug ? $slug : 'hub';
+		$an                = sanitize_title( isset( $in['analyzers_slug'] ) ? (string) $in['analyzers_slug'] : '' );
+		$s['analyzers_slug'] = '' !== $an && $an !== $s['console_slug'] ? $an : 'analizadores';
+		$s['cario_url']    = esc_url_raw( trim( (string) ( $in['cario_url'] ?? '' ) ) );
 		$dir               = untrailingslashit( trim( (string) $in['private_dir'] ) );
 		if ( $dir && $dir !== $s['private_dir'] ) {
 			if ( Magen_Hub_Storage::prepare_dir( $dir ) && wp_is_writable( $dir ) ) {
@@ -591,6 +594,8 @@ class Magen_Hub_Admin {
 					<tr><th>Correo(s) para avisos</th><td><input class="regular-text" type="text" name="notify_email" value="<?php echo esc_attr( $s['notify_email'] ); ?>"><p class="description">Separados por comas. Reciben un aviso con cada solicitud y comprobante nuevos.</p></td></tr>
 					<tr><th>Página del analizador NGS</th><td><input class="regular-text" type="url" name="analyzer_url" value="<?php echo esc_attr( $s['analyzer_url'] ); ?>" placeholder="<?php echo esc_attr( Magen_Hub_NGS::detect_analyzer_url() ); ?>">
 						<p class="description"><?php echo Magen_Hub_NGS::is_active() ? '✓ Analizador NGS activo en este sitio.' : '⚠ El plugin del analizador NGS no está activo en este sitio.'; ?> Vacío = se busca sola la página con <code>[ngs_alphafold_analyzer]</code>. El rol «Operador MAGEN» debe estar en los roles permitidos del analizador.</p></td></tr>
+					<tr><th>Página Analizadores</th><td><code><?php echo esc_html( home_url( '/' ) ); ?></code><input type="text" name="analyzers_slug" value="<?php echo esc_attr( Magen_Hub_Analyzers::slug() ); ?>" style="width:12em"> <a href="<?php echo esc_url( Magen_Hub_Analyzers::url() ); ?>" target="_blank">Abrir</a><p class="description">Sitio interno para las personas con el rol «Analizadores MAGEN»: solo ven los analizadores, la demo de MAGEN Fit y los videos. Los accesos se dan en el panel del hub → Analizadores.</p></td></tr>
+					<tr><th>Página del analizador de cariotipo</th><td><input class="regular-text" type="url" name="cario_url" value="<?php echo esc_attr( (string) ( $s['cario_url'] ?? '' ) ); ?>" placeholder="<?php echo esc_attr( shortcode_exists( 'cariotipo_analyzer' ) ? 'se busca sola la página con [cariotipo_analyzer]' : 'el plugin de cariotipo no está activo en este sitio' ); ?>"><p class="description">Vacío = la página de este sitio con <code>[cariotipo_analyzer]</code>.</p></td></tr>
 					<tr><th>Carpeta privada</th><td><input class="large-text" type="text" name="private_dir" value="<?php echo esc_attr( $s['private_dir'] ); ?>"><p class="description"><?php echo Magen_Hub_Storage::is_inside_webroot() ? '⚠ Está dentro de la carpeta pública (bloqueada a la web, pero mejor fuera de public_html).' : '✓ Fuera de la carpeta pública del sitio.'; ?></p></td></tr>
 					<tr><th>Borrado automático</th><td>Borrar los archivos originales <input type="number" min="0" name="delete_days" value="<?php echo (int) $s['delete_days']; ?>" style="width:80px"> días después de enviar el informe (0 = nunca). El informe final y los comprobantes se conservan.</td></tr>
 				</table>

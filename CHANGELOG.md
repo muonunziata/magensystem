@@ -1,5 +1,15 @@
 # Cambios
 
+## MAGEN Hub 1.6.0 (14-dic-2026)
+- **Página interna «Analizadores»** en el sitio escondido (`/analizadores/`, se cambia en Ajustes). Tiene tres pestañas:
+  - **Analizadores:** el Analizador NGS (Magen Fold) y el de cariotipo (Sinapsa), cada uno con su botón «Abrir el analizador». El NGS se detecta solo; el de cariotipo, si su plugin está activo en el sitio o si se indica su dirección en Ajustes.
+  - **Demo MAGEN Fit:** el perfil de la paciente y la vista interna del Fit Hub, para tocar (pestañas, tarjetas, audios guiados, «Guardar mi día»), pero totalmente desconectados: copia estática con pacientes ficticias que no envía ni guarda nada.
+  - **Videos:** 3 videos en español del flujo del analizador NGS (cargar el informe del laboratorio, resultados y proteína en 3D, informe final), con subtítulos. Los archivos van aparte, en `uploads/magen-hub/videos/`.
+- **Rol nuevo «Analizadores MAGEN»** (`magen_analizadores`): solo da acceso a esa página y a los analizadores. Quien lo tiene no puede entrar al panel, a `/hub/` ni a otras páginas del sitio (vuelve a Analizadores) y en el analizador ve un botón «← Analizadores». El analizador NGS lo acepta solo (roles permitidos y consultas del analizador).
+- **casamen.demo es el primer usuario**: recibe el rol sola en cuanto la cuenta existe en el sitio.
+- **Panel del hub → Analizadores** (administradores): crear usuarios Analizadores (con la contraseña que escribas o con un correo para que la creen) o dar acceso a una cuenta existente, enviar el enlace de contraseña y quitar el acceso (cierra sus sesiones). Muestra la última conexión con su IP, la última actividad y el analizador usado, el número de conexiones y la lista de inicios y cierres de sesión, entradas y aperturas de cada analizador. Todo queda también en Auditoría.
+- En Inicio aparece el acceso «Analizadores» para el equipo.
+
 ## MAGEN Portal 1.6.0 + MAGEN Hub 1.5.0 (12-dic-2026)
 - **Página «Ver resultado» para el cliente.** Cuando su caso está listo, el cliente pulsa «Ver resultado» y llega a una página que tiene:
   - un encabezado con el código del caso y el botón **Descargar informe (PDF)**;

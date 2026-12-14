@@ -1,5 +1,20 @@
 # Bitácora
 
+## 14-dic-2026 · Hub 1.6.0 (página interna «Analizadores»)
+**Qué:**
+- `class-mh-analyzers.php` (nuevo): rol `magen_analizadores` + capacidad `magen_analyzers_use`, siembra de `casamen.demo` (opción `magen_hub_an_seeded`), página en `parse_request`, reglas de acceso (`gate_front`, `gate_admin`, `login_redirect`, `show_admin_bar`, redirección desde `/hub/`), registro de conexiones (metas `magen_an_last_login`, `_last_seen`, `_last_tool`, `_last_ip`, `_logins` y filas `an_*` en la auditoría, una por persona y sitio cada 15 min), acciones `magen_hub_an_grant|create|revoke|reset` y filtros para el analizador NGS (`option_ngs_analyzer_allowed_roles`, `ngs_relay_allow_user`).
+- `class-mh-analyzers-page.php` (nuevo): HTML de la página, `assets/analyzers.css` y `analyzers.js` (pestañas y visor de la demo en un iframe con `sandbox="allow-scripts"`).
+- `assets/demo-fit/`: copia estática de la demo de MAGEN Fit hecha con `herramientas/demo-fit/capturar.js` (fetch/XHR anulados, CSP `connect-src 'none'`, formularios y enlaces externos desactivados, sin nonces).
+- Consola: vista `analizadores` y etiquetas `an_*`; Ajustes: `analyzers_slug` y `cario_url`; Inicio: mosaico «Analizadores».
+- `herramientas/videos-analizadores/`: guiones, voz (`motor_voz.py` de MAGEN Fit), grabación con screencast y montaje.
+**Por qué:** muo (14-dic) pidió en el hub una sección para autorizar quién usa los analizadores (NGS y cariotipo), un sitio interno «Analizadores» donde esos usuarios solo vean los analizadores, que el hub muestre cuándo se conectaron y que casamen.demo sea el primero. Después sumó la demo de MAGEN Fit «solo visual interactivo pero totalmente desconectado» y la sección Videos: 3 videos en español del flujo, desde la carga hasta el informe, con el 3D, sin explicar el sistema ni las bases de datos.
+**Probado (~/hubenv, WP 7.1.3 + SQLite, hub + NGS Alpha001 + cariotipo 0.1.4 + Fit 1.4.0/Fit Hub 1.6.0):**
+- casamen.demo (creado con rol ngs_user) pasa sola a `magen_analizadores`; al entrar llega a `/analizadores/`; `/`, `/wp-admin/`, `/hub/`, `/sample-page/` y `/mi-perfil-ngs/` la devuelven ahí.
+- Abre el analizador NGS sin «Sin permisos», carga el PDF, ve el 3D y genera el informe; abre el de cariotipo.
+- El panel muestra 1 con acceso, las conexiones y la actividad por analizador.
+- Demo de Fit dentro del iframe: sin peticiones de red fuera de los archivos de la copia y sin errores de consola; «Guardar mi día» muestra los puntos, las pestañas del hub navegan y «Ajustes» avisa «Demo desconectada».
+**Archivos:** `magen-hub/magen-hub.php`, `includes/class-mh-analyzers.php` y `class-mh-analyzers-page.php` (nuevos), `class-mh-console.php`, `class-mh-admin.php`, `assets/analyzers.css|js` (nuevos), `assets/console.css`, `assets/demo-fit/` (nuevo); `herramientas/demo-fit/`, `herramientas/videos-analizadores/` (nuevos); `docs/INSTALAR.md`, `README.md`.
+
 ## 12-dic-2026 · Portal 1.6.0 + Hub 1.5.0 (resultado con informe y proteína 3D)
 **Qué:**
 - **Hub:**
