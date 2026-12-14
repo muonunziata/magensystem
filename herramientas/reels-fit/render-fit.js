@@ -10,7 +10,8 @@
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
-const [work, clipsDir, nArg, mode, extra] = process.argv.slice(2);
+const [workArg, clipsArg, nArg, mode, extra] = process.argv.slice(2);
+const work = path.resolve(workArg), clipsDir = path.resolve(clipsArg);
 const n = +nArg, FPS = 30, XF = 0.55, OW = 1188, OH = 2112;
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'guiones-fit.json'), 'utf8'));
 const video = data.videos.find(v => v.n === n);
