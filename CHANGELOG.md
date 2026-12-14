@@ -1,5 +1,13 @@
 # Cambios
 
+## MAGEN Hub 1.8.0 (14-dic-2026): página interna «MKT Fit» y rol mktfit
+- Pedido de muo: una página como la de Analizadores pero exclusiva de MAGEN Fit, con una portada de marketing, los dos demos y por qué es una herramienta para especialistas que marca un antes y un después en el control de la obesidad, pensada para especialistas y para el público general; y un rol **mktfit** para quienes tendrán acceso.
+- Página nueva `/mkt-fit/` en el hub escondido, con 5 pestañas: **Portada** (titular, cifras de la OMS, el antes y el después, los cuatro pilares y los cinco pasos), **Especialistas** (lectura automática, Informe FIT, panel monogénico, análisis por factor, medicina de precisión, firmas, seguimiento y lo que gana el equipo), **Para todos** (no es falta de voluntad, el perfil del paciente y los hábitos), **Demos** (Valentina con estudio genético y Daniel sin él: perfil del paciente y vista del especialista, desconectados) y **Reels** (los 5 reels de Instagram con su texto, botón Descargar y Copiar texto).
+- Rol **mktfit** («MKT Fit»): quien solo tiene este rol entra a `/mkt-fit/` y nada más (el resto del sitio, `/hub/`, `/analizadores/` y el escritorio lo devuelven ahí). Si además tiene Analizadores, cada página enlaza a la otra.
+- En `/hub/` → Analizadores (solo administradores): crear usuarios mktfit, dar el rol a una cuenta existente, enlace de contraseña, quitar acceso, última conexión y actividad (entradas y descargas de reels), y **Subir reels**.
+- Ajustes: «Página MKT Fit» para cambiar la dirección.
+- Herramienta `herramientas/reels-fit/` para rehacer los 5 reels (guiones, voz humana, metraje de Pexels y render).
+
 ## MAGEN Hub 1.7.0 (14-dic-2026): «Antes y después» del analizador NGS
 - Pedido de muo: un sistema para ver el antes y el después de los informes, con una lista de ejemplos que no se puedan descargar, solo ver.
 - Pestaña nueva **Antes y después** en la página interna `/analizadores/`: lista de 28 casos (5 clínicos anonimizados MF-2026-C01…C05 y 23 de prueba del laboratorio ficticio Helixora), con buscador y filtro. Cada caso se abre en pantalla completa: a la izquierda el informe del laboratorio (LAB) y a la derecha el de Magen Fold (MAG), con «Completo / Paciente» y «ES / EN» cuando existen, zoom y flechas para pasar de caso. En el móvil se cambia entre «Antes» y «Después».

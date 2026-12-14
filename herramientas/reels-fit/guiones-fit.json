@@ -1,0 +1,564 @@
+{
+ "brand": {
+  "name": "MAGEN FIT",
+  "web": "magenfold.com",
+  "tag": "Control de la obesidad",
+  "cta": "Empieza hoy",
+  "send": "Medicina de precisión, con un equipo a tu lado"
+ },
+ "videos": [
+  {
+   "n": 1,
+   "file": "fit-1-no-es-voluntad",
+   "title": "No es falta de voluntad",
+   "mood": "D",
+   "scenes": [
+    {
+     "eyebrow": "Obesidad",
+     "big": "No es falta de voluntad",
+     "clips": [
+      {
+       "id": 35215455,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Durante años nos dijeron que bastaba con comer menos y moverse más."
+      }
+     ]
+    },
+    {
+     "eyebrow": "La ciencia",
+     "big": "Es una enfermedad compleja",
+     "clips": [
+      {
+       "id": 34862899,
+       "ss": 3,
+       "cx": 0.5,
+       "rate": 1.0
+      },
+      {
+       "id": 5722113,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Hoy sabemos que la obesidad es una enfermedad crónica y compleja."
+      },
+      {
+       "text": "Influyen los genes, las hormonas, el sueño y las emociones."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Medicina de precisión",
+     "big": "Primero, entender",
+     "clips": [
+      {
+       "id": 7579840,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Por eso MAGEN Fit empieza por entender a cada persona, antes de pedirle nada."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Sin culpa",
+     "big": "Con un equipo a tu lado",
+     "clips": [
+      {
+       "id": 8944437,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Sin culpa, y con un equipo de especialistas a tu lado, paso a paso."
+      }
+     ]
+    },
+    {
+     "outro": true,
+     "clips": [
+      {
+       "id": 36615520,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.8
+      }
+     ],
+     "lines": [
+      {
+       "text": "MAGEN Fit. Un antes y un después en el control de la obesidad."
+      },
+      {
+       "text": "Empieza hoy."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "file": "fit-2-cuatro-especialistas",
+   "title": "Cuatro especialistas, un solo plan",
+   "mood": "G",
+   "scenes": [
+    {
+     "eyebrow": "MAGEN Fit",
+     "big": "Cuatro miradas, una persona",
+     "clips": [
+      {
+       "id": 6130565,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Tu cuerpo, tu mente y tu biología no van por separado. Tu tratamiento, tampoco."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Endocrinología y nutrición",
+     "big": "Medicina y alimentación",
+     "clips": [
+      {
+       "id": 7579338,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      },
+      {
+       "id": 6211524,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Un endocrinólogo revisa tus análisis."
+      },
+      {
+       "text": "Y una nutricionista diseña contigo lo que vas a comer."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Psicología",
+     "big": "Tu mente también cuenta",
+     "clips": [
+      {
+       "id": 5330659,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Un psicólogo te acompaña con el hambre emocional, el ánimo y el sueño."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Entrenamiento",
+     "big": "Movimiento seguro",
+     "clips": [
+      {
+       "id": 6454269,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Y un entrenador prepara una rutina segura, que avanza contigo."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Plan mensual",
+     "big": "Aprobado por los cuatro",
+     "clips": [
+      {
+       "id": 5453689,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Cada mes, los cuatro revisan y aprueban tu plan. Nada llega a ti sin su firma."
+      }
+     ]
+    },
+    {
+     "outro": true,
+     "clips": [
+      {
+       "id": 32974362,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.85
+      }
+     ],
+     "lines": [
+      {
+       "text": "MAGEN Fit. Cuatro especialistas, un solo plan."
+      },
+      {
+       "text": "Empieza hoy."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "file": "fit-3-tu-biologia",
+   "title": "Un plan hecho con tu biología",
+   "mood": "A",
+   "scenes": [
+    {
+     "eyebrow": "Tecnología médica",
+     "big": "Tus análisis cuentan una historia",
+     "clips": [
+      {
+       "id": 8381266,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Cada análisis de sangre cuenta una parte de tu historia."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Lectura automática",
+     "big": "Del laboratorio al plan",
+     "clips": [
+      {
+       "id": 32810112,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      },
+      {
+       "id": 9573571,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "MAGEN Fit lee tus estudios y ordena cada valor."
+      },
+      {
+       "text": "Así el equipo decide mejor, y más rápido."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Genética",
+     "big": "Cuando hay una causa, se ve",
+     "clips": [
+      {
+       "id": 34865843,
+       "ss": 2,
+       "cx": 0.5,
+       "rate": 1.0
+      },
+      {
+       "id": 4121818,
+       "ss": 2,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Si hace falta, un panel genético busca causas que antes nadie veía."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Precisión",
+     "big": "Un plan solo para ti",
+     "clips": [
+      {
+       "id": 13929582,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Con todo eso, tu plan deja de ser una dieta genérica. Es tuyo."
+      }
+     ]
+    },
+    {
+     "outro": true,
+     "clips": [
+      {
+       "id": 33657657,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.85
+      }
+     ],
+     "lines": [
+      {
+       "text": "MAGEN Fit. Medicina de precisión para el control de la obesidad."
+      },
+      {
+       "text": "Empieza hoy."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "file": "fit-4-cada-dia-cuenta",
+   "title": "Cada día cuenta",
+   "mood": "D",
+   "scenes": [
+    {
+     "eyebrow": "Estilo de vida",
+     "big": "Pequeños pasos",
+     "clips": [
+      {
+       "id": 32072864,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "El cambio no llega de golpe. Llega cada día."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Hoy",
+     "big": "Agua, pasos, comida real",
+     "clips": [
+      {
+       "id": 9001901,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      },
+      {
+       "id": 4076732,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Un vaso de agua. Una caminata."
+      },
+      {
+       "text": "Una comida hecha en casa."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Descanso",
+     "big": "Dormir también es tratamiento",
+     "clips": [
+      {
+       "id": 6189263,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Dormir bien y respirar con calma también son parte del tratamiento."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Tu perfil",
+     "big": "Cada logro se celebra",
+     "clips": [
+      {
+       "id": 8502431,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      },
+      {
+       "id": 8480008,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "En tu perfil ves tus metas del día, tus rachas y tus logros."
+      },
+      {
+       "text": "Y cada logro, se celebra."
+      }
+     ]
+    },
+    {
+     "outro": true,
+     "clips": [
+      {
+       "id": 9652665,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.8
+      }
+     ],
+     "lines": [
+      {
+       "text": "MAGEN Fit. Tu plan, contigo todos los días."
+      },
+      {
+       "text": "Empieza hoy."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "file": "fit-5-antes-y-despues",
+   "title": "Un antes y un después",
+   "mood": "G",
+   "scenes": [
+    {
+     "eyebrow": "Antes",
+     "big": "La misma dieta para todos",
+     "clips": [
+      {
+       "id": 8844987,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Antes, el tratamiento de la obesidad era casi igual para todos."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Ahora",
+     "big": "Todo se analiza junto",
+     "clips": [
+      {
+       "id": 6130570,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      },
+      {
+       "id": 8490426,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Ahora, la genética, el laboratorio, el cuerpo y la mente se analizan juntos."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Para especialistas",
+     "big": "Más tiempo para decidir",
+     "clips": [
+      {
+       "id": 7579595,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Los especialistas ganan tiempo y precisión."
+      },
+      {
+       "text": "Y el paciente ya no está solo entre consulta y consulta."
+      }
+     ]
+    },
+    {
+     "eyebrow": "Para todos",
+     "big": "Metas reales, medidas cada mes",
+     "clips": [
+      {
+       "id": 12751552,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.9
+      }
+     ],
+     "lines": [
+      {
+       "text": "Metas reales, medidas cada mes, ajustadas a cada persona."
+      }
+     ]
+    },
+    {
+     "outro": true,
+     "clips": [
+      {
+       "id": 32974360,
+       "ss": 1,
+       "cx": 0.5,
+       "rate": 0.85
+      }
+     ],
+     "lines": [
+      {
+       "text": "MAGEN Fit. Un antes y un después."
+      },
+      {
+       "text": "Conócelo en magenfold.com.",
+       "tts": "Conócelo en magenfold punto com."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

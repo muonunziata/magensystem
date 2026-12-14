@@ -83,6 +83,7 @@ class Magen_Hub_Analyzers_Page {
 	</nav>
 	<div class="an-user">
 		<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link( 'an-site' ) : '<a class="magen-site-link an-site" href="https://magenfold.com/" target="_blank" rel="noopener"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
+		<?php if ( class_exists( 'Magen_Hub_MktFit' ) && user_can( $u, Magen_Hub_MktFit::CAP ) ) : ?><a href="<?php echo esc_url( Magen_Hub_MktFit::url() ); ?>">MKT Fit</a><?php endif; ?>
 		<?php if ( $staff && Magen_Hub::can() ) : ?><a href="<?php echo esc_url( Magen_Hub_Console::url( array( 'v' => 'analizadores' ) ) ); ?>">MAGEN Hub</a><?php endif; ?>
 		<span class="an-avatar"><?php echo esc_html( strtoupper( mb_substr( $u->display_name, 0, 1 ) ) ); ?></span>
 		<span class="an-who"><strong><?php echo esc_html( $u->display_name ); ?></strong><a href="<?php echo esc_url( wp_logout_url( Magen_Hub_Analyzers::url() ) ); ?>">Salir</a></span>
