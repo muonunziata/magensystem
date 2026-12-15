@@ -61,7 +61,8 @@ const norm = (u) => u.replace(/&amp;|&#0?38;/g, '&').replace(/#.*$/, '');
 			.replace(/_wpnonce=[0-9a-f]+/g, '_wpnonce=')
 			.split(B).join('#demo-off');
 		const demo = /perfil-paciente-2/.test(file) ? 2 : 1;
-		const stub = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; frame-src 'none'">`
+		const stub = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; frame-src 'self'">`
+			+ `<script>/* Plan completo: the patient profile is embedded as a static page and reports its height. */(function(){if(/[?&]embed=1/.test(location.search)){document.addEventListener('DOMContentLoaded',function(){var b=document.querySelector('.bar');if(b){b.remove();}var s=function(){parent.postMessage({demoH:document.documentElement.scrollHeight+20},'*');};s();if(window.ResizeObserver){new ResizeObserver(s).observe(document.body);}window.addEventListener('load',s);});}window.addEventListener('message',function(e){if(!e.data||!e.data.demoH){return;}document.querySelectorAll('iframe').forEach(function(f){if(f.contentWindow===e.source){f.style.height=e.data.demoH+'px';}});});})();</script>`
 			+ `<script>/* Demo desconectada: nada sale de esta página. */(function(){var C=${JSON.stringify(checkins[demo])};`
 			+ `window.fetch=function(u,o){var b=o&&o.body;var isCk=b&&b.get&&/checkin/.test(b.get('action')||'');return Promise.resolve(new Response(JSON.stringify(isCk?C:{success:false,data:{message:'Demo desconectada: aquí no se guarda ni se envía nada.'}}),{headers:{'Content-Type':'application/json'}}));};`
 			+ `var X=window.XMLHttpRequest;window.XMLHttpRequest=function(){var x=new X();x.send=function(){};return x;};`
@@ -69,6 +70,11 @@ const norm = (u) => u.replace(/&amp;|&#0?38;/g, '&').replace(/#.*$/, '');
 			+ `document.addEventListener('submit',function(e){e.preventDefault();e.stopPropagation();msg();},true);`
 			+ `document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#demo-off"]');if(a){e.preventDefault();msg();}},true);`
 			+ `document.addEventListener('change',function(e){if(e.target&&e.target.type==='file'){e.target.value='';msg();}},true);})();</script>`;
+		// «Plan completo» shows the patient profile: point its frame at the static copy instead of the live site.
+		const comp = file.match(/^hub-p(\d)-completo\.html$/);
+		if (comp) {
+			html = html.replace('<iframe src="#demo-off"', '<iframe src="' + ('1' === comp[1] ? 'perfil-paciente.html' : 'perfil-paciente-2.html') + '?embed=1"');
+		}
 		html = html.replace(/<head([^>]*)>/i, (m) => m + stub);
 		fs.writeFileSync(path.join(OUT, file), html);
 		console.log(file, html.length);

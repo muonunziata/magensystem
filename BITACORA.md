@@ -250,3 +250,8 @@ MAGEN Admin y el panel del hub llaman a `panel_icons()`.
 - Cuenta demo `magenfit.demo@magenfold.com` (constante `SEED`): en `ensure_role()` recibe el rol si existe, por usuario o por correo (opción `magen_hub_mk_seeded`). Si no existe, la consola llena el formulario de crear con ella. La contraseña no va en el código.
 - Probado en local con un mu-plugin que imita el control del NGS: un suscriptor sin organización es rechazado con el mensaje del NGS; la cuenta demo (creada como suscriptor) recibe el rol mktfit sola y entra directo a `/mkt-fit/`.
 - Archivos: `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php`, `includes/class-mh-console.php`.
+
+### Hub 1.8.3: «Plan completo» en las demos desconectadas (15-dic)
+- Problema: en `assets/demo-fit/hub-p{1,2}-completo.html` el iframe apuntaba a `#demo-off` y la CSP de la copia tenía `frame-src 'none'`, así que Chrome mostraba «Este contenido está bloqueado».
+- Arreglo: el iframe carga `perfil-paciente(-2).html?embed=1`, la CSP pasa a `frame-src 'self'`, y un script pequeño en cada página quita la barra al ir embebido y avisa su altura por `postMessage` (la página que lo contiene ajusta el iframe). Hace falta porque las páginas corren en un iframe con sandbox y no pueden leerse entre sí. `herramientas/demo-fit/capturar.js` hace lo mismo al regenerar.
+- Probado en local con Playwright: /mkt-fit/ → Demos → Daniel, vista del especialista → Plan completo muestra el perfil de Daniel (iframe de 1665 px), sin errores de CSP.

@@ -1,5 +1,9 @@
 # Cambios
 
+## MAGEN Hub 1.8.3 (15-dic-2026): «Plan completo» en las dos demos
+- muo: en `/mkt-fit/`, en la vista del especialista de los dos demos, la pestaña «Plan completo» salía con «Este contenido está bloqueado». Ese recuadro mostraba el perfil del paciente desde el sitio real, y la copia desconectada lo tenía apagado.
+- Ahora muestra la copia estática del perfil de cada paciente (Valentina y Daniel), sin la barra de arriba y con su altura completa. Sigue sin conectarse a nada. Lo mismo vale para la demo de `/analizadores/`.
+
 ## MAGEN Hub 1.8.2 (14-dic-2026): las cuentas mktfit entran aunque el analizador NGS pida organización, y cuenta demo
 - muo no podía entrar con una cuenta mktfit: salía «Tu usuario no está asociado a ninguna organización». Ese bloqueo es del analizador NGS cuando tiene activado «Exigir que cada usuario pertenezca a un cliente». Ahora una cuenta con el rol mktfit entra igual, siempre que el único motivo sea no tener organización. Una cuenta suspendida, o una de una organización suspendida, sigue bloqueada.
 - Cuenta demo pedida por muo: **magenfit.demo@magenfold.com**. Si existe en el sitio (como usuario o como correo), recibe sola el rol mktfit. Si no existe, el formulario «Crear un usuario mktfit» aparece ya llenado con ella y solo falta la contraseña (que no se guarda en el código).
