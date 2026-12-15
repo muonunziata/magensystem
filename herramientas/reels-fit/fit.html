@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Magen Fold · family reels</title>
+<style>
+@font-face{font-family:'Montserrat';src:url(fonts/Montserrat.ttf) format('truetype');font-weight:100 900}
+@font-face{font-family:'JBMono';src:url(fonts/JetBrainsMono.ttf) format('truetype');font-weight:100 800}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#03101f;font-family:'Montserrat',sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;overflow:hidden}
+.bg{position:absolute;left:-54px;top:-96px;width:1188px;height:2112px;will-change:transform,opacity}
+.bg img{width:100%;height:100%;display:block;filter:contrast(1.06) saturate(1.06) brightness(1.02)}
+.warm{position:absolute;inset:0;background:radial-gradient(ellipse at 15% 10%,rgba(255,176,96,.22),transparent 55%),radial-gradient(ellipse at 90% 95%,rgba(42,124,196,.22),transparent 60%);mix-blend-mode:soft-light}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 55%,rgba(2,10,22,.55) 100%)}
+.topfade{position:absolute;left:0;right:0;top:0;height:640px;background:linear-gradient(180deg,rgba(2,10,22,.78) 0%,rgba(2,10,22,.42) 50%,rgba(2,10,22,0) 100%)}
+.botfade{position:absolute;left:0;right:0;bottom:0;height:820px;background:linear-gradient(0deg,rgba(2,10,22,.88) 0%,rgba(2,10,22,.6) 42%,rgba(2,10,22,0) 100%)}
+.leak{position:absolute;inset:0;background:radial-gradient(ellipse at 80% 20%,rgba(255,214,160,.85),rgba(255,160,90,.35) 35%,transparent 70%);mix-blend-mode:screen;opacity:0}
+.segs{position:absolute;left:60px;right:60px;top:74px;display:flex;gap:10px}
+.segs i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden;position:relative}
+.segs i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#9fd0ff,#90e0d0)}
+.brand{position:absolute;left:0;right:0;top:118px;display:flex;justify-content:center;align-items:center;gap:16px}
+.brand img{height:58px;filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))}
+.brand .bm{font-weight:800;font-size:28px;letter-spacing:.16em;color:#fff;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.brand .bm em{font-style:normal;color:#90e0d0;letter-spacing:.3em;margin-left:.25em}
+.brand .bt{margin-top:7px;font-size:13px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:#cfeee6;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.head{position:absolute;left:70px;right:70px;top:270px;text-align:center}
+.eyeb{display:inline-flex;align-items:center;gap:14px;font-family:'JBMono';font-size:22px;letter-spacing:.24em;color:#a8f0de;text-transform:uppercase;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.eyeb:before,.eyeb:after{content:'';width:40px;height:2px;background:linear-gradient(90deg,transparent,#a8f0de)}
+.eyeb:after{transform:scaleX(-1)}
+.big{margin-top:20px;font-weight:700;font-size:78px;line-height:1.08;letter-spacing:-.015em;color:#fff;text-wrap:balance}
+.big .w{display:inline-block;white-space:pre;text-shadow:0 4px 30px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4)}
+.cap{text-wrap:balance;position:absolute;left:80px;right:80px;top:1330px;text-align:center;font-weight:800;font-size:56px;line-height:1.2;letter-spacing:-.005em;color:#fff}
+.cap .w{display:inline-block;white-space:pre;text-shadow:0 0 3px #000,0 0 3px #000,0 4px 0 rgba(0,0,0,.55),0 0 30px rgba(0,0,0,.9)}
+.cap .w.on{color:#ffe2b8}
+.cap .w.fut{color:rgba(255,255,255,.55)}
+.outro{position:absolute;inset:0;display:none}
+.outro .shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(3,16,31,.35),rgba(3,16,31,.82) 70%)}
+.outro .logo{position:absolute;left:50%;top:400px;width:700px;margin-left:-350px;text-align:center;filter:drop-shadow(0 10px 40px rgba(0,0,0,.5))}
+.outro .logo img{width:250px}
+.outro .logo .fm{margin-top:22px;font-weight:800;font-size:110px;line-height:1;letter-spacing:.08em;color:#fff}
+.outro .logo .fm em{font-style:normal;color:#90e0d0;margin-left:.22em}
+.outro .logo .fs{margin-top:16px;font-size:26px;font-weight:600;letter-spacing:.34em;text-transform:uppercase;color:#cfeee6}
+.cta{position:absolute;left:0;right:0;top:1300px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:18px;padding:30px 60px;border-radius:999px;background:linear-gradient(90deg,#2a7cc4,#2f9a74);font-weight:800;font-size:50px;letter-spacing:.02em;color:#fff;box-shadow:0 0 0 2px rgba(144,224,208,.55),0 18px 60px rgba(0,0,0,.45);text-transform:uppercase}
+.web{font-family:'JBMono';font-size:40px;color:#fff;letter-spacing:.04em;margin-top:16px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.send{font-size:30px;font-weight:600;color:#d6e6f2;letter-spacing:.06em;margin-top:44px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.fade{position:absolute;inset:0;background:#03101f;opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg" id="bgA"><img id="imgA"></div>
+  <div class="bg" id="bgB"><img id="imgB"></div>
+  <div class="warm"></div><div class="vig"></div>
+  <div class="outro" id="outro"><div class="shade"></div><div class="logo"><img src="magen-fold-escudo.png" alt=""><div class="fm">MAGEN<em>FIT</em></div><div class="fs">by Magen Fold</div></div></div>
+  <div class="topfade" id="topfade"></div><div class="botfade"></div>
+  <div class="leak" id="leak"></div>
+  <div class="segs" id="segs"></div>
+  <div class="brand" id="brand"><img src="magen-fold-escudo.png"><div><div class="bm">MAGEN<em>FIT</em></div><div class="bt" id="tag"></div></div></div>
+  <div id="heads"></div>
+  <div class="cap" id="cap"></div>
+  <div class="cta" id="cta"></div>
+  <div class="fade" id="fade"></div>
+</div>
+<script>
+'use strict';
+const FPS = 30, XF = 0.55;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const eout = x => 1 - Math.pow(1 - x, 3);
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+let V, TL, SEGS, CH, heads = [];
+const $ = id => document.getElementById(id);
+
+function cueWords(c) {
+  const words = c.text.split(/\s+/).filter(Boolean);
+  const wts = words.map(w => w.replace(/[^\p{L}\p{N}]/gu, '').length + 1.5);
+  const tot = wts.reduce((a, b) => a + b, 0); let acc = 0;
+  return words.map((w, i) => { const s = c.start + c.dur * acc / tot; acc += wts[i]; return { w, s, e: c.start + c.dur * acc / tot }; });
+}
+function paginate(ws, max = 32) {
+  const tot = ws.reduce((a, x) => a + x.w.length + 1, 0), k = Math.ceil(tot / max), target = tot / k;
+  const pages = []; let cur = [], len = 0;
+  ws.forEach(x => {
+    const L = x.w.length + 1, last = cur.length ? cur[cur.length - 1].w : '';
+    if (cur.length && pages.length < k - 1 && (len + L > max || len + L / 2 > target || (/[.:;!?,]$/.test(last) && len > target * .6))) { pages.push(cur); cur = []; len = 0; }
+    cur.push(x); len += L;
+  });
+  if (cur.length) pages.push(cur);
+  return pages;
+}
+
+// segs: [{start,end,scene,frames:[urls...]}] built by render-fit.js
+window.famSetup = (data, video, tl, segs) => {
+  V = video; TL = tl; SEGS = segs;
+  $('tag').textContent = data.brand.tag;
+  $('segs').innerHTML = tl.scenes.filter(s => !s.outro).map(() => '<i><b></b></i>').join('');
+  heads = tl.scenes.map((sc, i) => {
+    const d = V.scenes[i], h = document.createElement('div'); h.className = 'head'; h.style.display = 'none';
+    if (d.big) h.innerHTML = `<div class="eyeb">${d.eyebrow || ''}</div><div class="big">${d.big.split(' ').map(w => `<span class="w">${w} </span>`).join('')}</div>`;
+    $('heads').appendChild(h); return h;
+  });
+  CH = []; tl.cues.forEach(c => paginate(cueWords(c)).forEach(p => CH.push({ ws: p, s: p[0].s - .05, e: p[p.length - 1].e + .15 })));
+  CH.forEach((p, i) => { const nx = CH[i + 1]; p.e = nx ? Math.min(nx.s, p.e + .7) : p.e + .7; });
+  $('cta').innerHTML = `<div class="pill">${data.brand.cta}&nbsp;→</div><div class="send">${data.brand.send}</div><div class="web">${data.brand.web}</div>`;
+  return true;
+};
+
+async function show(layer, img, seg, t, j) {
+  const lt = t - seg.start + XF, n = seg.frames.length;
+  const fi = clamp(Math.round(lt * FPS), 0, n - 1);
+  const url = seg.frames[fi];
+  if (img.dataset.u !== url) { img.src = url; img.dataset.u = url; await img.decode(); }
+  // slow Ken Burns: alternate push-in / pull-out with a little drift
+  const p = ease(clamp(lt / (seg.end - seg.start + XF)));
+  const zin = j % 2 === 0;
+  const s = zin ? 0.915 + 0.085 * p : 1.0 - 0.085 * p;
+  const dx = (j % 3 - 1) * 18 * (p - .5);
+  layer.style.transform = `translate(${dx}px,0) scale(${s})`;
+  layer.style.filter = seg.outro ? `blur(${10 * ramp(t, seg.start, seg.start + 1.2)}px)` : 'none';
+}
+
+window.famRenderAt = async (t) => {
+  let j = SEGS.findIndex(s => t >= s.start && t < s.end); if (j < 0) j = SEGS.length - 1;
+  const seg = SEGS[j], nx = SEGS[j + 1];
+  const inX = nx && t >= nx.start - XF;
+  await show($('bgA'), $('imgA'), seg, t, j);
+  $('bgA').style.opacity = 1;
+  if (inX) { await show($('bgB'), $('imgB'), nx, t, j + 1); $('bgB').style.opacity = ease(ramp(t, nx.start - XF, nx.start)); $('bgB').style.display = 'block'; }
+  else $('bgB').style.display = 'none';
+
+  let i = TL.scenes.findIndex(sc => t >= sc.start && t < sc.end); if (i < 0) i = TL.scenes.length - 1;
+  const sc = TL.scenes[i], lt = t - sc.start, dur = sc.end - sc.start, outro = sc.outro;
+  // headline
+  heads.forEach((h, k) => h.style.display = (k === i && !outro) ? 'block' : 'none');
+  if (!outro) {
+    const h = heads[i];
+    [...h.querySelectorAll('.w')].forEach((w, k) => {
+      const p = eout(ramp(lt, .15 + k * .07, .85 + k * .07)), q = ramp(lt, dur - .5, dur - .05);
+      w.style.opacity = p * (1 - q);
+      w.style.transform = `translateY(${(1 - p) * 34}px)`;
+      w.style.filter = `blur(${(1 - p) * 8 + q * 6}px)`;
+    });
+    const eb = h.querySelector('.eyeb'); if (eb) eb.style.opacity = eout(ramp(lt, 0, .6)) * (1 - ramp(lt, dur - .5, dur - .05));
+  }
+  // brand + progress
+  const ob = outro ? 1 - ramp(lt, 0, .6) : 1;
+  $('brand').style.opacity = ob; $('segs').style.opacity = ob;
+  [...$('segs').children].forEach((s, k) => { s.firstChild.style.width = (k < i ? 100 : k > i ? 0 : clamp(lt / dur) * 100) + '%'; });
+  // outro layer
+  const o = $('outro');
+  if (outro) {
+    o.style.display = 'block'; const a = eout(ramp(lt, .2, 1.4)); o.style.opacity = a;
+    o.querySelector('.logo').style.transform = `translateY(${(1 - a) * 30}px) scale(${.94 + .06 * a})`;
+  } else o.style.display = 'none';
+  // captions
+  const ch = CH.find(c => t >= c.s && t < c.e), cap = $('cap');
+  cap.style.top = outro ? '1040px' : '1330px'; cap.style.fontSize = outro ? '48px' : '56px';
+  if (ch) {
+    cap.innerHTML = ch.ws.map(x => `<span class="w ${t >= x.e ? 'past' : t >= x.s ? 'on' : 'fut'}">${x.w} </span>`).join('');
+    const p = eout(ramp(t, ch.s, ch.s + .22)); cap.style.opacity = p; cap.style.transform = `translateY(${(1 - p) * 14}px)`;
+  } else cap.style.opacity = 0;
+  // CTA
+  const cta = $('cta');
+  if (outro) {
+    const cue = TL.cues[TL.cues.length - 1];
+    const ap = eout(ramp(t, cue.start, cue.start + .6));
+    cta.style.display = 'block'; cta.style.opacity = ap; cta.style.transform = `translateY(${(1 - ap) * 36}px)`;
+    const pulse = 1 + .03 * Math.sin(Math.max(0, t - cue.start - cue.dur) * 4) * ramp(t, cue.start + cue.dur, cue.start + cue.dur + .3);
+    cta.querySelector('.pill').style.transform = `scale(${(.88 + .12 * ap) * pulse})`;
+  } else cta.style.display = 'none';
+  // warm light leak at each scene change, fade in/out of black at the ends
+  $('leak').style.opacity = i > 0 ? Math.sin(Math.PI * clamp((lt + .35) / 1.1)) * .55 : 0;
+  $('fade').style.opacity = Math.max(1 - ramp(t, 0, .35), ramp(t, TL.duration - .7, TL.duration));
+  return j;
+};
+</script>
+</body>
+</html>

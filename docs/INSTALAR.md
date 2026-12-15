@@ -99,6 +99,12 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 3. Para corregir las proteínas de un caso ya enviado, cambia las líneas y pulsa «Actualizar y reenviar» sin elegir PDF.
 4. El cliente ve el botón «Ver resultado» en su perfil. El crédito diminuto bajo el visor se cambia en MAGEN Portal → Ajustes → Página de resultado.
 
+### Página interna «MKT Fit» (MAGEN Hub 1.8.0)
+1. Actualiza MAGEN Hub en el sitio del hub escondido. La página queda en `https://<sitio del hub>/mkt-fit/` (se cambia en MAGEN Hub → Ajustes → «Página MKT Fit»).
+2. En `/hub/` → **Analizadores** → «Rol mktfit · página MKT Fit»: crea los usuarios de marketing (con contraseña o con correo para que la creen) o da el rol a una cuenta que ya exista. Quien solo tiene este rol ve `/mkt-fit/` y nada más.
+3. **Reels:** en el mismo lugar, «Subir reels», elige los `.mp4` y los `.jpg` de `reels-mkt-fit/` (o cópialos a `wp-content/uploads/magen-hub/mktfit/`). Sin ellos la pestaña Reels muestra «Reel pendiente de subir».
+4. Los demos usan la copia desconectada que ya trae el plugin (`assets/demo-fit/`): no hay que instalar nada más.
+
 ### Página interna «Analizadores» (MAGEN Hub 1.6.0)
 1. Actualiza MAGEN Hub en el sitio escondido (Plugins → Añadir nuevo → Subir plugin → `magen-hub.zip` → Reemplazar). Solo cambia el hub; el portal no se toca.
 2. La página queda en `https://<sitio del hub>/analizadores/`. Para cambiar la dirección: MAGEN Hub → Ajustes → «Página Analizadores».

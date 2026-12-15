@@ -1,5 +1,25 @@
 # Cambios
 
+## MAGEN Hub 1.8.3 (15-dic-2026): «Plan completo» en las dos demos
+- muo: en `/mkt-fit/`, en la vista del especialista de los dos demos, la pestaña «Plan completo» salía con «Este contenido está bloqueado». Ese recuadro mostraba el perfil del paciente desde el sitio real, y la copia desconectada lo tenía apagado.
+- Ahora muestra la copia estática del perfil de cada paciente (Valentina y Daniel), sin la barra de arriba y con su altura completa. Sigue sin conectarse a nada. Lo mismo vale para la demo de `/analizadores/`.
+
+## MAGEN Hub 1.8.2 (14-dic-2026): las cuentas mktfit entran aunque el analizador NGS pida organización, y cuenta demo
+- muo no podía entrar con una cuenta mktfit: salía «Tu usuario no está asociado a ninguna organización». Ese bloqueo es del analizador NGS cuando tiene activado «Exigir que cada usuario pertenezca a un cliente». Ahora una cuenta con el rol mktfit entra igual, siempre que el único motivo sea no tener organización. Una cuenta suspendida, o una de una organización suspendida, sigue bloqueada.
+- Cuenta demo pedida por muo: **magenfit.demo@magenfold.com**. Si existe en el sitio (como usuario o como correo), recibe sola el rol mktfit. Si no existe, el formulario «Crear un usuario mktfit» aparece ya llenado con ella y solo falta la contraseña (que no se guarda en el código).
+
+## MAGEN Hub 1.8.1 (14-dic-2026): los avisos del bloque MKT Fit se ven
+- muo no podía crear un usuario mktfit: «no sale nada y no aparece». El aviso (por ejemplo, «La contraseña debe combinar letras y números» o «Ese usuario o correo ya existe») salía arriba de la página, pero la página saltaba al bloque MKT Fit y el aviso se escondía solo a los 9 s, así que no se veía.
+- Ahora el aviso sale dentro del bloque MKT Fit, en verde o en rojo, y no desaparece. El campo de contraseña explica la regla (10 caracteres o más, con letras y números) y el navegador avisa si tiene menos de 10.
+
+## MAGEN Hub 1.8.0 (14-dic-2026): página interna «MKT Fit» y rol mktfit
+- Pedido de muo: una página como la de Analizadores pero exclusiva de MAGEN Fit, con una portada de marketing, los dos demos y por qué es una herramienta para especialistas que marca un antes y un después en el control de la obesidad, pensada para especialistas y para el público general; y un rol **mktfit** para quienes tendrán acceso.
+- Página nueva `/mkt-fit/` en el hub escondido, con 5 pestañas: **Portada** (titular, cifras de la OMS, el antes y el después, los cuatro pilares y los cinco pasos), **Especialistas** (lectura automática, Informe FIT, panel monogénico, análisis por factor, medicina de precisión, firmas, seguimiento y lo que gana el equipo), **Para todos** (no es falta de voluntad, el perfil del paciente y los hábitos), **Demos** (Valentina con estudio genético y Daniel sin él: perfil del paciente y vista del especialista, desconectados) y **Reels** (los 5 reels de Instagram con su texto, botón Descargar y Copiar texto).
+- Rol **mktfit** («MKT Fit»): quien solo tiene este rol entra a `/mkt-fit/` y nada más (el resto del sitio, `/hub/`, `/analizadores/` y el escritorio lo devuelven ahí). Si además tiene Analizadores, cada página enlaza a la otra.
+- En `/hub/` → Analizadores (solo administradores): crear usuarios mktfit, dar el rol a una cuenta existente, enlace de contraseña, quitar acceso, última conexión y actividad (entradas y descargas de reels), y **Subir reels**.
+- Ajustes: «Página MKT Fit» para cambiar la dirección.
+- Herramienta `herramientas/reels-fit/` para rehacer los 5 reels (guiones, voz humana, metraje de Pexels y render).
+
 ## MAGEN Hub 1.7.0 (14-dic-2026): «Antes y después» del analizador NGS
 - Pedido de muo: un sistema para ver el antes y el después de los informes, con una lista de ejemplos que no se puedan descargar, solo ver.
 - Pestaña nueva **Antes y después** en la página interna `/analizadores/`: lista de 28 casos (5 clínicos anonimizados MF-2026-C01…C05 y 23 de prueba del laboratorio ficticio Helixora), con buscador y filtro. Cada caso se abre en pantalla completa: a la izquierda el informe del laboratorio (LAB) y a la derecha el de Magen Fold (MAG), con «Completo / Paciente» y «ES / EN» cuando existen, zoom y flechas para pasar de caso. En el móvil se cambia entre «Antes» y «Después».
