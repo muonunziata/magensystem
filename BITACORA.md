@@ -1,5 +1,9 @@
 # Bitácora
 
+## 17-dic-2026 · Índice y respaldo
+**Qué:** Se añade `INDICE.md` (carpetas, versión vigente, instaladores y ramas pendientes) como parte de la organización de la cuenta de GitHub. Antes se hizo un respaldo completo de este repositorio (todas las ramas, `git bundle` verificado) en Google Drive, carpeta «Respaldo GitHub». Sin cambios en el código.
+**Por qué:** muo pidió organizar el GitHub con un índice y una bitácora por proyecto.
+
 ## 12-dic-2026 · Portal 1.6.0 + Hub 1.5.0 (resultado con informe y proteína 3D)
 **Qué:**
 - **Hub:**
