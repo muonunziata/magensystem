@@ -42,6 +42,9 @@ TITLES = {
     22: 'Acidemia propiónica', 23: 'Agammaglobulinemia',
 }
 
+# MAG file suffixes written by the analyzer export → key of the version in caso.json.
+VARIANTS = {'informe completo ES': 'completo-es', 'full report EN': 'completo-en', 'paciente ES': 'paciente-es', 'patient EN': 'paciente-en'}
+
 
 def text(pdf):
     return subprocess.run(['pdftotext', '-layout', pdf, '-'], capture_output=True, text=True).stdout
@@ -101,7 +104,10 @@ def main():
         os.makedirs(d, exist_ok=True)
         meta = {'id': cid, 'code': code, 'group': 'clinico', 'order': int(n), 'title': title, 'gene': gene, 'study': study, 'result': result, 'sample': ''}
         meta['lab'] = render(os.path.join(src, f), d, 'lab')
-        meta['mag'] = {'completo-es': render(os.path.join(src, mag[0]), d, 'completo-es')} if mag else {}
+        meta['mag'] = {}
+        for g in sorted(mag):  # «N.2) MAG - … - informe completo ES.pdf» (one per variant) or a single «N.2) MAG - ….pdf»
+            key = next((k for v, k in VARIANTS.items() if g.endswith(' - %s.pdf' % v)), 'completo-es')
+            meta['mag'][key] = render(os.path.join(src, g), d, key)
         cases.append(meta)
 
     # 2) Test cases (fictitious lab Helixora): «LAB - NN tema.pdf» and «MAG - NN tema - <variante>.pdf».
@@ -109,7 +115,6 @@ def main():
     if base:
         labdir = next(os.path.join(base, x) for x in os.listdir(base) if x.startswith('1 LAB'))
         magdir = next(os.path.join(base, x) for x in os.listdir(base) if x.startswith('2 MAG'))
-        variants = {'informe completo ES': 'completo-es', 'full report EN': 'completo-en', 'paciente ES': 'paciente-es', 'patient EN': 'paciente-en'}
         for f in sorted(os.listdir(labdir)):
             m = re.match(r'^LAB - (\d+) (.+)\.pdf$', f)
             if not m:
@@ -120,7 +125,7 @@ def main():
             os.makedirs(d, exist_ok=True)
             meta['lab'] = render(os.path.join(labdir, f), d, 'lab')
             meta['mag'] = {}
-            for v, key in variants.items():
+            for v, key in VARIANTS.items():
                 p = os.path.join(magdir, 'MAG - %s %s - %s.pdf' % (m.group(1), topic, v))
                 if os.path.exists(p):
                     meta['mag'][key] = render(p, d, key)
