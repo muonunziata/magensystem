@@ -448,7 +448,10 @@ class Magen_Portal_API {
 		$payload          = self::request_payload( $r, 'created' );
 		$payload['approved']   = 1;
 		$payload['admin_mode'] = 1;
-		self::enqueue( '/magen-hub/v1/requests', $payload );
+		// Programs with their own hub (MAGEN Fit) take the paid case through magen_portal_payment_approved.
+		if ( apply_filters( 'magen_portal_forward_to_hub', true, $r ) ) {
+			self::enqueue( '/magen-hub/v1/requests', $payload );
+		}
 		Magen_Portal_Mail::status_changed( $r );
 		do_action( 'magen_portal_payment_approved', $r );
 		return true;
@@ -504,6 +507,10 @@ class Magen_Portal_API {
 	}
 
 	public static function push_request( $r, $type ) {
+		if ( ! apply_filters( 'magen_portal_forward_to_hub', true, $r ) ) {
+			do_action( 'magen_portal_request_kept', $r, $type );
+			return;
+		}
 		$attach = array();
 		if ( ! empty( $r['payment']['receipt']['path'] ) ) {
 			$attach['receipt_b64'] = $r['payment']['receipt']['path'];

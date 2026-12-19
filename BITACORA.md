@@ -1,5 +1,123 @@
 # Bitácora
 
+## 19-dic-2026 · Las ramas de trabajo entran en `main`
+**Qué:** Se unen en `main` las ramas `claude/project-thread-n1wzgt` (Hub 1.8.3, que ya contenía 1jud3o, 72o6m6 y 6q8vmp), `claude/project-thread-n06zwk` (casos clínicos con varias versiones del MAG) y `claude/indice-bitacora-20261217` (índice). `main` queda con Portal 1.7.1, Admin 1.0.3, Mail 1.0.1, Hub 1.8.3, Fit 1.4.1 y Fit Hub 1.6.1. En `instalar/` el zip del hub pasa de 1.7.0 a 1.8.3. `INDICE.md` actualizado.
+**Por qué:** muo (19-dic) vio que los plugins de Magen faltaban en la carpeta «Instaladores y plugins» de Drive: el respaldo automático lee `main`, que seguía con las versiones del 12-dic. Aceptó unir las ramas.
+**Probado:** la unión no tuvo conflictos de código (solo en esta bitácora); cada `Version:` de los 6 plugins coincide con su zip en `instalar/`; `php -l` sin errores en los archivos PHP.
+
+## 17-dic-2026 · Índice y respaldo
+**Qué:** Se añade `INDICE.md` (carpetas, versión vigente, instaladores y ramas pendientes) como parte de la organización de la cuenta de GitHub. Antes se hizo un respaldo completo de este repositorio (todas las ramas, `git bundle` verificado) en Google Drive, carpeta «Respaldo GitHub». Sin cambios en el código.
+**Por qué:** muo pidió organizar el GitHub con un índice y una bitácora por proyecto.
+
+## 14-dic-2026 · Hub 1.8.0 (página interna «MKT Fit» y rol mktfit)
+**Qué:** `includes/class-mh-mktfit.php` (nuevo): rol `mktfit` («MKT Fit») + capacidad `magen_mktfit_use`, página en `parse_request` (prioridad 0, `/mkt-fit/`, ajuste `mktfit_slug`), reglas de acceso (`gate_front`, `gate_admin`, `login_redirect`, `show_admin_bar`, redirección desde `/hub/` y `/analizadores/`) para quien solo tiene el rol (sin capacidades de equipo ni de Analizadores), conexiones (metas `magen_mk_*`, filas `mk_*` en la auditoría), acciones `magen_hub_mk_grant|create|revoke|reset|reels` y descarga de reels con registro (`?descargar=`). `class-mh-mktfit-page.php` (nuevo): HTML de las pestañas Portada, Especialistas, Para todos, Demos y Reels; los demos abren la copia desconectada `assets/demo-fit/` en un iframe con sandbox. `assets/mktfit.css|js` (nuevos). Consola: bloque «Rol mktfit» dentro de Analizadores, subida de reels y etiquetas `mk_*`. Ajustes: «Página MKT Fit». `class-mh-analyzers-page.php`: enlace a MKT Fit para quien tenga los dos roles. `herramientas/reels-fit/` (nuevo): 5 reels en español con la voz humana de MAGEN Fit.
+**Por qué:** muo (14-dic) pidió una página como la de Analizadores, exclusiva de MAGEN Fit, con portada de marketing, los dos demos y por qué es una herramienta para especialistas que marca un antes y un después en el control de la obesidad, para especialistas y público general; 5 videos tipo los de Instagram de Magen Fold, muy humanos; y después «en el hub de magen en analizadores crea un rol que se llame mktfit que son quienes tendrán acceso a esta página».
+**Probado (~/hubenv, WP 7.1.3 + SQLite, Hub 1.8.0 + Fit Hub 1.6.1):** un usuario mktfit entra y llega a `/mkt-fit/`; `/wp-admin/`, `/hub/`, `/analizadores/` y `/` lo devuelven ahí. Las 5 pestañas y los 4 demos (perfil y vista del especialista de Valentina y Daniel) sin errores de consola en 1440 px, iPad y iPhone 13. El administrador da el rol a otra cuenta desde `/hub/` → Analizadores y ve conexiones y actividad.
+**Archivos:** `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php` y `class-mh-mktfit-page.php` (nuevos), `class-mh-console.php`, `class-mh-admin.php`, `class-mh-analyzers-page.php`, `assets/mktfit.css|js` (nuevos), `herramientas/reels-fit/` (nuevo), `docs/INSTALAR.md`, `README.md`, `CHANGELOG.md`.
+
+## 14-dic-2026 · Hub 1.7.0 («Antes y después»)
+**Qué:** `includes/class-mh-cases.php` (nuevo): casos en `<carpeta privada>/casos-antes-despues/<id>/` (caso.json + una WebP por página), `serve()` entrega cada página solo con la cabecera `X-Magen-Case` y después del control de acceso de la página (`Magen_Hub_Analyzers::maybe_render`, parámetros `caso` y `pag`), subida de zips (`magen_hub_cases_upload`, solo WebP reales y caso.json), importación desde `uploads/magen-hub-casos/` (`magen_hub_cases_folder`, borra los zips) y borrado (`magen_hub_cases_clear`). `class-mh-analyzers-page.php`: pestaña, lista y visor; `analyzers.js`: búsqueda, filtro, visor con lienzo, marca de agua, carga perezosa, teclas y bloqueos (menú, arrastrar, copiar, Ctrl+S/P, imprimir), y `hashchange` para las pestañas; `analyzers.css`; `class-mh-console.php`: tarjeta de carga y etiquetas de auditoría; `console.js`: aviso si los archivos superan el límite de subida. `Magen_Hub_Analyzers::touch()` pasa a pública (registra `an_case`). `herramientas/casos-antes-despues/preparar.py`: PDF → WebP de 1240 px, caso.json con título, gen, estudio y resultado leídos del LAB, zips por partes.
+**Por qué:** muo (14-dic) envió los informes LAB (antes del analizador) y MAG (resultado) y pidió «un sistema donde se pueda ver el antes y el después… una lista con estos ejemplos que no sean descargables, solo que se visualicen». Va en el hub escondido porque es material interno de NGS.
+**Probado (WP 7.2 + SQLite, hub 1.7.0):** el aviso de tamaño salta con 19 MB y límite de 10 MB; parte 1 subida por el formulario (10 casos) y partes 2 y 3 importadas desde la carpeta (18 casos, zips borrados). casamen.demo ve los 28 casos; «alport» deja 4; C02 lado a lado; paso de caso con flechas; Prueba 02 en Paciente/EN. La URL de una página sin la cabecera da 404, con la cabecera 200 image/webp, y sin sesión redirige al acceso. Ninguna etiqueta `<img>` en el visor. Sin errores de consola en 1440, 820 y 390 px.
+**Archivos:** `magen-hub/magen-hub.php`, `includes/class-mh-cases.php` (nuevo), `class-mh-analyzers.php`, `class-mh-analyzers-page.php`, `class-mh-console.php`, `assets/analyzers.css|js`, `assets/console.js`, `herramientas/casos-antes-despues/` (nuevo), `docs/INSTALAR.md`, `README.md`.
+
+## 14-dic-2026 · Enlace a magenfold.com en todas las páginas
+**Qué:** `class-magen-brand.php` (igual en portal, hub y fit-hub): `SITE`, `site_url()` (filtro `magen_site_url`), `site_label()`, `site_link()`; enlace al pie del acceso, mosaico en Inicio cuando el sitio no es magenfold.com, logo y nombre del correo hacia magenfold.com. Enlace en la barra lateral de `class-mh-console.php`, `class-mfh-console.php` y `class-ma-panel.php`, en la cabecera de `class-mh-analyzers-page.php` y de `class-mf-patient.php` (con `fit.css`/`analyzers.css` para el móvil: solo el globo), pie de los PDF en `shared/class-mf-print.php`, y logo del correo en `class-mm-core.php`. Cada llamada usa `method_exists` por si carga antes una copia vieja de Magen_Brand. Rama une PR #1 (Fit) y la rama del Hub 1.6.0.
+**Por qué:** muo (14-dic): «quiero que todas las páginas tengan un link a magenfold.com, por ejemplo MAGEN Fit no lo tiene».
+**Probado (WP 7.1.3 + SQLite, los 6 plugins en el mismo sitio):** `/mi-fit/?demo=1`, `/mi-fit/`, `/hub/`, `/fit-hub/`, `/administracion/`, `/analizadores/` e Inicio en 1440 px y 390 px: el enlace se ve en todas y va a https://magenfold.com/, sin errores en la consola. Acceso con el enlace al pie. El correo de MAGEN Mail lleva magenfold.com.
+**Archivos:** los de arriba, más las versiones de los 6 plugins.
+
+## 14-dic-2026 · Hub 1.6.0 (página interna «Analizadores»)
+**Qué:**
+- `class-mh-analyzers.php` (nuevo): rol `magen_analizadores` + capacidad `magen_analyzers_use`, siembra de `casamen.demo` (opción `magen_hub_an_seeded`), página en `parse_request`, reglas de acceso (`gate_front`, `gate_admin`, `login_redirect`, `show_admin_bar`, redirección desde `/hub/`), registro de conexiones (metas `magen_an_last_login`, `_last_seen`, `_last_tool`, `_last_ip`, `_logins` y filas `an_*` en la auditoría, una por persona y sitio cada 15 min), acciones `magen_hub_an_grant|create|revoke|reset` y filtros para el analizador NGS (`option_ngs_analyzer_allowed_roles`, `ngs_relay_allow_user`).
+- `class-mh-analyzers-page.php` (nuevo): HTML de la página, `assets/analyzers.css` y `analyzers.js` (pestañas y visor de la demo en un iframe con `sandbox="allow-scripts"`).
+- `assets/demo-fit/`: copia estática de la demo de MAGEN Fit hecha con `herramientas/demo-fit/capturar.js` (fetch/XHR anulados, CSP `connect-src 'none'`, formularios y enlaces externos desactivados, sin nonces).
+- Consola: vista `analizadores` y etiquetas `an_*`; Ajustes: `analyzers_slug` y `cario_url`; Inicio: mosaico «Analizadores».
+- `herramientas/videos-analizadores/`: guiones, voz (`motor_voz.py` de MAGEN Fit), grabación con screencast y montaje.
+**Por qué:** muo (14-dic) pidió en el hub una sección para autorizar quién usa los analizadores (NGS y cariotipo), un sitio interno «Analizadores» donde esos usuarios solo vean los analizadores, que el hub muestre cuándo se conectaron y que casamen.demo sea el primero. Después sumó la demo de MAGEN Fit «solo visual interactivo pero totalmente desconectado» y la sección Videos: 3 videos en español del flujo, desde la carga hasta el informe, con el 3D, sin explicar el sistema ni las bases de datos.
+**Probado (~/hubenv, WP 7.1.3 + SQLite, hub + NGS Alpha001 + cariotipo 0.1.4 + Fit 1.4.0/Fit Hub 1.6.0):**
+- casamen.demo (creado con rol ngs_user) pasa sola a `magen_analizadores`; al entrar llega a `/analizadores/`; `/`, `/wp-admin/`, `/hub/`, `/sample-page/` y `/mi-perfil-ngs/` la devuelven ahí.
+- Abre el analizador NGS sin «Sin permisos», carga el PDF, ve el 3D y genera el informe; abre el de cariotipo.
+- El panel muestra 1 con acceso, las conexiones y la actividad por analizador.
+- Demo de Fit dentro del iframe: sin peticiones de red fuera de los archivos de la copia y sin errores de consola; «Guardar mi día» muestra los puntos, las pestañas del hub navegan y «Ajustes» avisa «Demo desconectada».
+**Archivos:** `magen-hub/magen-hub.php`, `includes/class-mh-analyzers.php` y `class-mh-analyzers-page.php` (nuevos), `class-mh-console.php`, `class-mh-admin.php`, `assets/analyzers.css|js` (nuevos), `assets/console.css`, `assets/demo-fit/` (nuevo); `herramientas/demo-fit/`, `herramientas/videos-analizadores/` (nuevos); `docs/INSTALAR.md`, `README.md`.
+
+## 13-dic-2026 · Voz humana en audios y videos de las demos
+**Qué:** `herramientas/audios-fit/motor_voz.py` (Chatterbox Multilingual con referencia sintética de Kokoro, verificación con faster-whisper y hasta 4 intentos por frase, volumen igual por frase, modo `VOZ=kokoro`); `voz.py` de audios y de videos usan ese motor; `videos-fit/render.js` mezcla con la misma cadena cálida que los audios y `render.html` usa el `Sound()` envolvente con `duration`.
+**Por qué:** muo (13-dic): «sí» a regenerar los videos con el sonido nuevo, y la voz «lo más humana posible».
+**Probado:** 181 frases generadas y transcritas con Whisper; una frase mal pronunciada («Inhala calma») se generó de nuevo. Transcripción completa de un audio y de un video, iguales al guion. Volumen de la voz parejo (±1 dB) con el fondo 8 a 10 dB por debajo. Perfil demo 1 y 2: MP3 y MP4 nuevos suenan, sin errores de consola.
+
+## 13-dic-2026 · MAGEN Fit 1.4.0 (videos en Hoy, sonido envolvente y voz cálida)
+**Qué:** `fit.js`: tarjeta de videos en Hoy (`videoCards( hl )` con «Video de hoy»), `voice()` puntúa las voces naturales, lectura frase por frase, reproductor de MP3 con subtítulos por línea de tiempo (`D.audios_mp3`); `hypno.js`: `Sound()` nuevo con sala (`room()`, convolución), acorde con paneo que se mueve, mar en estéreo, campanitas y cuencos en estéreo (opción `duration` para render sin conexión); `class-mf-patient.php`: `mp3s()`; `herramientas/audios-fit/` (guiones, voz Kokoro frase a frase, mezcla con Playwright + ffmpeg y volumen lineal de dos pasadas).
+**Por qué:** muo (13-dic): «no veo los videos en el perfil demo» y «mejora los audios con sonidos envolventes y la voz más humana y cálida».
+**Probado:** ver la entrega de este día en el hilo: demos 1 y 2 en 1440 px y 390 px, videos desde Hoy, audios MP3 con subtítulos, voz en vivo sin MP3 y sin errores de consola; 10 MP3 medidos (voz ≈10 dB sobre el fondo).
+
+## 13-dic-2026 · MAGEN Fit 1.3.0 + Fit Hub 1.6.0 (audios hipnóticos y 5 videos)
+**Qué:** `magen-fit/assets/hypno.js` (5 visuales en canvas y `Sound()` con Web Audio: drone, binaural, mar y cuencos; sirve en vivo y sin conexión); `Magen_Fit_Mind::videos()` en los compartidos (5 guiones por paciente según motivo, BES/TFEQ, PSQI/STOP-BANG/apnea, autoestima); reproductor de audio con imagen y paisaje sonoro, reproductor de video a pantalla completa en `fit.js`, tarjetas en Mi plan → Mente; `videos_of()` y `mp4s()` en `class-mf-patient.php`; lista en la pestaña Psicológico del hub; `herramientas/videos-fit/` (guiones, voz Kokoro, render con Playwright + ffmpeg).
+**Por qué:** muo (13-dic): mejorar los audios con sonidos hipnóticos y 5 videos con efectos visuales hipnóticos basados en el análisis, aplicados a las dos demos.
+**Probado:** demos 1 y 2 en 1280 px y 390 px: los 5 videos abren, arrancan, muestran subtítulos y cierran; audio con imagen; sin errores de consola. 10 MP4 renderizados (≈2 min cada uno) y revisados por cuadros y volumen.
+
+## 13-dic-2026 · MAGEN Fit 1.2.0 + Fit Hub 1.5.0 (genética opcional, demo 2, perfil nuevo)
+**Qué:** hub: `no_genetics()`, `readiness()` con 3 o 4 estudios, acción `nogen` (tarjeta en Estudios; guarda lo anterior en la opción `mfh_gen_prev_<id>`), `create_demo( $n )` con `demo_files()`, `seed_demo()` crea las dos demos (opción `magen_fit_hub_demo_seeded` = '2'), Documentos y Ajustes con las dos demos; `assets/demo/*-2.pdf/.jpg`. Compartidos: `Magen_Fit_Demo_Data` con `code( $n )` y `profile2()`; el motor escribe «Plan sin estudio genético» y cambia el pescado si el paciente no lo come. Reader: signo ilegible → aviso «Revisa el signo». Perfil: `fit.js` reescrito (Hoy, Mi plan, Progreso, Logros; reproductor abajo), estilos nuevos en `fit.css`, `?demo=2` en `class-mf-patient.php`. Generador `informes-modelo-fit/generar.js` con la demo 2.
+**Por qué:** muo (13-dic): opción de analizar sin examen genético, otra demo sin genética y un perfil del usuario más amigable, gráfico, simple y directo.
+**Probado:** lectura de los 3 PDF de MF-FIT-0002 con pdftotext y en el navegador (21 + 19 + 15 valores iguales a la demo); botón sin genética ida y vuelta (4 de 4 → 3 de 3 → 4 de 4); demo 2 en el hub (Estudios, Laboratorio, Plan completo) sin errores; perfil abierto demo 1 y 2 en 1440 px y 390 px: guardar el día, cambiar de pestaña, menú por día y audio sin errores de consola; PDF del plan 200.
+
+## 13-dic-2026 · MAGEN Fit Hub 1.4.0 (lectura automática de estudios)
+**Qué:** `assets/vendor/pdfjs/` (PDF.js 4.10.38, Apache 2.0, renombrado a .js); `assets/reader.js` (extrae el texto por líneas, une los fragmentos con interletraje y descarta el texto girado de las marcas de agua; ventana de revisión); `includes/class-mfh-reader.php` (reglas por campo del Informe FIT, conversión de unidades, presión, pasos, etapa de cambio, variante HGVS, cigosidad, clasificación, MLPA y riesgo poligénico; repara símbolos que algunas fuentes llevan a la zona de uso privado); `ajax_read` y `do_autofill` en la consola; al subir un PDF se abre la lectura sola.
+**Por qué:** muo (13-dic): que al cargar los exámenes el sistema haga el resto.
+**Probado:** con los 4 informes modelo de MF-FIT-0001, subidos a un paciente vacío por el navegador: 23 + 9 + 19 + 15 valores, todos iguales a los de la demo (incluida la variante NM_005912.3:c.105C>A p.(Tyr35Ter)); texto de prueba con «glicemia», mmol/L, µmol/L, nmol/L y plaquetas en /mm³.
+
+## 13-dic-2026 · MAGEN Fit Hub 1.3.1 (órdenes para enviar)
+**Qué:** `Magen_Fit_Hub_Orders::lab_send()` y `genetic_send()`; documentos `orden_lab_envio` y `orden_gen_envio` en Documentos (en blanco y de la demo) y en la pestaña Estudios.
+**Por qué:** muo (13-dic): «ambas órdenes sin el para qué se usa, la que se enviará a los laboratorios, solo el requerimiento».
+**Probado:** las 4 (en blanco y de MF-FIT-0001) responden 200 y salen en 1 página A4.
+
+## 13-dic-2026 · MAGEN Fit Hub 1.3.0 (órdenes de laboratorio y genética)
+**Qué:** `includes/class-mfh-orders.php` (nuevo, solo del hub): `lab()` y `genetic()`; `print_doc` atiende `orden_lab` y `orden_gen` con o sin paciente; tarjetas en Documentos (en blanco y de la demo) y bloque «Órdenes para el paciente» en la pestaña Estudios.
+**Por qué:** muo (13-dic): «en el hub, en documentos, coloca la orden para el laboratorio genético y el no genético».
+**Probado:** las 4 órdenes (en blanco y de MF-FIT-0001) responden 200, salen en 2 páginas A4 cada una, sin avisos de PHP ni errores de consola.
+
+## 13-dic-2026 · MAGEN Fit Hub 1.2.2 (demo al actualizar)
+**Qué:** `Magen_Fit_Hub::seed_demo()` en `init` (prioridad 30) y en la activación, una sola vez (opción `magen_fit_hub_demo_seeded`); crea la demo si falta MF-FIT-0001.
+**Por qué:** muo instaló el Fit Hub y la lista de pacientes salía vacía: al reemplazar un plugin activo no corre el gancho de activación.
+**Probado:** sin la demo y sin la opción, la primera carga del sitio la crea con sus 4 estudios y el plan publicado; las cargas siguientes no la duplican; pestañas sin errores.
+
+## 13-dic-2026 · MAGEN Fit Hub 1.2.1 (junto al hub NGS en el sitio escondido)
+**Qué:** `magen-fit-hub.php`: método `security()`; si existe `Magen_Hub`, se llama en `plugins_loaded` con prioridad 20 para que MAGEN Hub configure primero la seguridad (registro, nombre en correos) y el Fit Hub solo sume sus capacidades de equipo.
+**Por qué:** muo (13-dic): «el fit hub va en el escondido».
+**Probado:** sitio con MAGEN Hub 1.5.0 + Fit Hub: `/hub/` y `/fit-hub/` piden acceso; `/wp/v2/users` cerrado; las rutas `magen-hub` y `magen-fit-hub` responden «firma ausente» (abiertas para el portal); ping firmado en los dos sentidos entre magenfold (MAGEN Fit) y el hub escondido: correcto; pestañas del paciente sin errores.
+
+## 13-dic-2026 · MAGEN Fit Hub 1.2.0 (pestañas por factor y plan completo)
+**Qué:** `class-mfh-console.php`: `tab_laboratorio`, `tab_fisico`, `tab_psicologico` (análisis + plan en dos columnas con `two()`, `factor_head()`, `notes_box()`, `findings_of()`) y `tab_completo` (iframe del plan del paciente, que se ajusta a su alto y quita la barra de imprimir). La pestaña «Plan» pasa a «Aprobación». Estilos `mfh-two`, `mfh-labt`, `mfh-range`, `mfh-idx`, `mfh-kv`, `mfh-week`, `mfh-mweek` y demás en `fit-hub.css`.
+**Por qué:** muo (13-dic): «en el hub se vea cada uno de los 3 factores, lab, físico y psicológico, con el análisis y el plan, y una pestaña Plan completo con lo que se colocará en el perfil del usuario».
+**Probado:** las 4 pestañas en la demo (con plan), en un paciente con plan publicado y en uno nuevo sin datos (avisa y enlaza a generar), escritorio 1440 y móvil 390, sin errores de consola ni avisos de PHP.
+
+## 13-dic-2026 · MAGEN Fit 1.1.0 + Fit Hub 1.1.0 (demo abierta, estudios y flujo guiado)
+**Qué:**
+- `class-mf-patient.php`: `render_demo()` y `demo_rec()` construyen la demo en memoria desde Demo_Data. `ajax_demo_checkin` (también sin sesión) calcula XP, insignias y nivel sin escribir nada. Ajuste `demo_public`. En fit.js, el modo `D.demo`.
+- Hub: columna `files` (BD v2); `tab_estudios`, `do_upload` (comprueba el contenido real: PDF, JPG, PNG o WebP; 15 MB) y `serve_file` con auditoría; carpeta privada `uploads/magen-fit-hub-<clave>` con .htaccess y web.config; `readiness()` y `stepper()`. Los PDF y vistas previas de la demo van en `assets/demo/`. `create_demo` adjunta los 4 estudios y usa el uid de `demo.fit` si está en el mismo sitio. Al activar, si no hay pacientes, crea la demo.
+**Por qué:** muo (13-dic): «la cuenta demo totalmente abierta para que vea cómo se ve», «que esa cuenta demo se vea reflejada en el hub con todos los exámenes y el resultado», y el flujo: cargar los estudios uno por uno en el analizador, que este genere el plan mensual y que el plan aparezca en el perfil después de que los especialistas lo aprueben.
+**Probado:**
+- La demo abierta sin sesión: guardar el día da +10 XP y no escribe nada; el PDF de la demo responde 200.
+- Hub: los 4 estudios de la demo se ven, abren el PDF (200, application/pdf) y sin sesión redirigen al acceso. La subida de un PDF funciona. El paciente nuevo muestra el paso 1 y el botón de generar bloqueado.
+
+## 13-dic-2026 · MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 + Portal 1.7.0
+**Qué:**
+- `magen-fit/`: tienda en user meta y tablas `magen_fit_checkins` y `magen_fit_outbox`; API `/magen-fit/v1/event|ping`; puente con el portal (`class-mf-bridge.php`); perfil `/mi-fit/` (`class-mf-patient.php`, `assets/fit.js`, `assets/fit.css`); CTA; ajustes y demo `demo.fit`.
+- `includes/shared/` (copia idéntica en los dos plugins, empaquetar.sh lo comprueba): Core (firma HMAC y outbox; entrega en proceso si el hub está en el mismo sitio), Schema (Informe FIT), Engine (Mifflin-St Jeor, HOMA-IR, TyG, FIB-4, CKD-EPI 2021, síndrome metabólico, Enright, Karvonen; fármacos según genética y contraindicaciones), Mind, Game, UI, Print y Demo_Data.
+- `magen-fit-hub/`: tablas de pacientes, planes, registros, auditoría y outbox; API `/magen-fit-hub/v1/ping|enroll|checkin`; consola `/fit-hub/` con el estilo de MAGEN Admin; roles por especialidad con permisos de firma.
+- Portal 1.7.0: `class-mp-front.php` (`payment_fields` público, `take_payment`, filtro del enlace) y `class-mp-api.php` (filtro `magen_portal_forward_to_hub` y acción `magen_portal_request_kept`).
+- `herramientas/informes-modelo-fit/generar.js`: 4 informes modelo ficticios de MF-FIT-0001.
+
+**Por qué:** muo (13-dic) pidió una versión **MAGEN Fit** 100 % para obesidad: un informe que diga qué pruebas se necesitan y por qué, un plan mensual (medicina de precisión, dieta, rutina física y psicológica con PNL e hipnosis) validado por un equipo, un perfil del paciente gráfico y motivador con gamificación, un plugin aparte con un hub independiente con la misma metodología, el botón «MAGEN FIT» en la portada y un usuario demo. «Garantizar resultados» quedó como metas con seguimiento; los fármacos son referencia para el médico.
+
+**Probado (~/fitenv: sitio 1 :8090 con portal + Fit, sitio 2 :8091 con Fit Hub):**
+- Ping firmado en las dos direcciones.
+- Inscripción real desde `/mi-fit/` con comprobante: la solicitud llega al hub de Fit (no al NGS).
+- En el hub: Informe FIT por formulario → plan → nota de nutrición (quita la firma) → 4 firmas → publicar. El perfil recibe el plan y la solicitud del portal pasa a «listo».
+- El mismo flujo con el hub en el mismo sitio, sin configurar nada. El sitio sigue público.
+- Capturas del perfil y del hub en escritorio y móvil, sin errores de consola. PDF con Chromium.
+
 ## 12-dic-2026 · Portal 1.6.0 + Hub 1.5.0 (resultado con informe y proteína 3D)
 **Qué:**
 - **Hub:**
@@ -79,11 +197,13 @@ MAGEN Admin y el panel del hub llaman a `panel_icons()`.
 **Por qué:** muo (12-dic): «dame en el hub más opciones para eliminar usuarios».
 **Probado:** ~/mgenv. Se suspendió un cliente (el portal lo bloquea con el aviso) y se reactivó (vuelve a entrar). Se anonimizaron clientes en el hub y en el portal: archivos borrados, usuario anon-N y aceptación legal conservada con la IP recortada. Se borraron dos clientes a la vez, con archivos y sin ellos (las carpetas quedan y aparecen en la auditoría). Sin la palabra de confirmación, el servidor rechaza la orden. e2e completo sin errores.
 **Archivos:** `magen-hub/magen-hub.php`, `includes/class-mh-clients.php`, `class-mh-console.php`, `class-mh-db.php`, `assets/console.*`, `magen-portal/magen-portal.php`, `includes/class-mp-accounts.php`, `class-mp-api.php`, `class-mp-front.php`, `includes/i18n/*`, `herramientas/i18n_portal.py`.
+
 ## 12-dic-2026 · Portal 1.3.0 (idiomas) + Hub 1.2.0 (panel en /hub/)
 **Qué:** Portal: `Magen_Portal_I18n` (es maestro en el código; diccionarios `includes/i18n/{en,fr,he}.php` generados con `herramientas/i18n_portal.py`; traduce el HTML ya armado por nodos de texto y atributos, y con `t()` los textos con sprintf). Idioma: `mp_lang` → `_wakoo_lang` de la página → locale. `lang_page()` elige la página del portal/legales del mismo idioma. Documentos legales traducidos (`legal-{en,fr,he}.php`) y editables por idioma (opción `magen_portal_legal_tr`). Correos en el idioma del cliente (meta `magen_lang`, que también viaja al hub). Hub: `Magen_Hub_Console` (`class-mh-console.php` + `assets/console.css/js`) responde en la ruta del ajuste `console_slug` sin reglas de reescritura; sin sesión manda a wp-login y vuelve; las acciones usan los mismos manejadores admin-post con `_mh_back`. Columna `lang` en clientes (DB 2). Entrada «Abrir el panel» en el menú y en la barra de administración.
 **Por qué:** muo (12-dic): «el portal del cliente está solo en español, lo quiero en todos los idiomas del portal de Magen» y «quiero un hub en un link con dashboard más profesional y todo muy bien organizado; el login de acceso a ese hub es de admin de WP».
 **Probado:** e2e completo en español y en inglés (registro, arrastrar archivos, rechazo, reenvío, aprobación, informe descargado por el portal). Capturas en hebreo (RTL) y francés. Panel: sin sesión → login → vuelve a /hub/; suscriptor → «sin acceso»; todas las vistas a 1440 px y en iPhone 13 con menú lateral; rechazar, aprobar, enviar informe y reintentar desde el panel vuelven al panel con su aviso. Sin errores de consola.
 **Archivos:** `magen-portal/*` (i18n, front, mail, legal, storage, api, assets), `magen-hub/magen-hub.php`, `includes/class-mh-console.php`, `class-mh-admin.php`, `class-mh-db.php`, `assets/console.*`.
+
 ## 12-dic-2026 · Portal 1.2.0 + Hub 1.1.0 (informe que no llegaba, arrastrar archivos, sin bloque «Estudio»)
 **Qué:** el hub sirve el informe en `GET /magen-hub/v1/report/{uid}` (firmado) y `push_status()` manda solo `report_pull`, nombre, huella y tamaño; el portal (`pull_report()`) lo descarga en streaming a la carpeta privada, comprueba `%PDF` y la huella, y si algo falla responde 502 para que el hub reintente. Las filas viejas con `_attach.report_b64` se convierten al enviarlas. `portal.js`: `preventDefault` en dragover/drop y asignación de los archivos con DataTransfer; el comprobante también es zona de arrastre. Formulario sin el bloque «Estudio». `auth()` reutiliza el resultado para la misma petición.
 **Por qué:** muo (12-dic): el informe enviado desde el hub no llegaba al perfil del cliente (se quedaba en «En análisis»), no podía arrastrar el informe a la zona de carga y pidió quitar la elección del estudio.
@@ -122,3 +242,25 @@ MAGEN Admin y el panel del hub llaman a `panel_icons()`.
 - «Abrir en el analizador» con el analizador NGS v1.86.1 instalado en el hub: el PDF y el VCF se cargan solos en su análisis rápido.
 - Capturas en escritorio y móvil; sin errores de consola.
 **Archivos:** `magen-portal/`, `magen-hub/`, `herramientas/empaquetar.sh`, `docs/INSTALAR.md`.
+
+### Reels MKT Fit generados (14-dic)
+- Los 5 reels en español (35–42 s, 1080×1920, voz Chatterbox, −14 LUFS) salieron de `herramientas/reels-fit/`. No van en el repo: se entregan aparte en `reels-mkt-fit.zip`, que trae la carpeta `magen-hub/mktfit/` y se descomprime en `wp-content/uploads/`.
+- Probado en local: la pestaña Reels muestra los 5, «Descargar» baja el mp4 completo, y «Crear un usuario mktfit» crea la cuenta y la pone en la lista.
+
+### Hub 1.8.1: avisos dentro del bloque MKT Fit (14-dic)
+- Problema: muo creaba un usuario mktfit en producción y no veía ningún aviso ni el usuario en la lista. Causa: `Magen_Hub_MktFit::back()` volvía a `#mktfit`, pero el aviso (`.hc-toast`) se pinta arriba de la consola y `console.js` lo esconde a los 9 s, así que un error (contraseña débil, usuario o correo existente) pasaba sin verse.
+- Arreglo: `back()` añade `magen_box=mktfit`; la consola no pinta ese aviso arriba y `mktfit_block()` lo muestra dentro del bloque (`.hc-msg`, fijo). El campo de contraseña lleva `minlength=10` y la regla en el texto. `console.js` limpia `magen_box` de la dirección. `#mktfit` tiene `scroll-margin-top`.
+- Probado en local con Playwright: contraseña solo con letras → aviso rojo visible en el bloque; contraseña válida → aviso verde y el usuario aparece en la lista. Sin errores de consola.
+- Archivos: `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php`, `includes/class-mh-console.php`, `assets/console.js`, `assets/console.css`.
+
+### Hub 1.8.2: login de mktfit junto al NGS y cuenta demo (14-dic)
+- Problema: con el analizador NGS activo y «Exigir organización», `ngs_hub_block_login` (filtro `wp_authenticate_user`, prioridad 10) devuelve `ngs_access_denied` a quien no tiene `ngs_tenant_id`, así que las cuentas mktfit no podían entrar.
+- Arreglo: `Magen_Hub_MktFit` guarda el usuario en `wp_authenticate_user` (prioridad 9) y en la 11 deshace solo ese error, si la cuenta tiene el rol mktfit, no está suspendida (`ngs_user_status`) y no tiene organización. Si tiene organización, el motivo del NGS se respeta.
+- Cuenta demo `magenfit.demo@magenfold.com` (constante `SEED`): en `ensure_role()` recibe el rol si existe, por usuario o por correo (opción `magen_hub_mk_seeded`). Si no existe, la consola llena el formulario de crear con ella. La contraseña no va en el código.
+- Probado en local con un mu-plugin que imita el control del NGS: un suscriptor sin organización es rechazado con el mensaje del NGS; la cuenta demo (creada como suscriptor) recibe el rol mktfit sola y entra directo a `/mkt-fit/`.
+- Archivos: `magen-hub/magen-hub.php`, `includes/class-mh-mktfit.php`, `includes/class-mh-console.php`.
+
+### Hub 1.8.3: «Plan completo» en las demos desconectadas (15-dic)
+- Problema: en `assets/demo-fit/hub-p{1,2}-completo.html` el iframe apuntaba a `#demo-off` y la CSP de la copia tenía `frame-src 'none'`, así que Chrome mostraba «Este contenido está bloqueado».
+- Arreglo: el iframe carga `perfil-paciente(-2).html?embed=1`, la CSP pasa a `frame-src 'self'`, y un script pequeño en cada página quita la barra al ir embebido y avisa su altura por `postMessage` (la página que lo contiene ajusta el iframe). Hace falta porque las páginas corren en un iframe con sandbox y no pueden leerse entre sí. `herramientas/demo-fit/capturar.js` hace lo mismo al regenerar.
+- Probado en local con Playwright: /mkt-fit/ → Demos → Daniel, vista del especialista → Plan completo muestra el perfil de Daniel (iframe de 1665 px), sin errores de CSP.

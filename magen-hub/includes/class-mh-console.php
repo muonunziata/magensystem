@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Hub_Console {
 
-	const VIEWS = array( 'resumen', 'solicitudes', 'pagos', 'analisis', 'solicitud', 'clientes', 'cliente', 'envios', 'auditoria' );
+	const VIEWS = array( 'resumen', 'solicitudes', 'pagos', 'analisis', 'solicitud', 'clientes', 'cliente', 'envios', 'auditoria', 'analizadores' );
 
 	public static function init() {
 		add_action( 'parse_request', array( __CLASS__, 'maybe_render' ), 1 );
@@ -92,6 +92,7 @@ class Magen_Hub_Console {
 			'cliente'     => 'Cliente',
 			'envios'      => 'Cola de envíos al portal',
 			'auditoria'   => 'Auditoría',
+			'analizadores' => 'Analizadores y MKT Fit: accesos y conexiones',
 		);
 		$body = call_user_func( array( __CLASS__, 'view_' . $v ) );
 		self::page( $titles[ $v ], $body, $v );
@@ -126,10 +127,12 @@ class Magen_Hub_Console {
 			array( 'solicitudes', 'Todas las solicitudes', 'list', 0 ),
 			array( 'clientes', 'Clientes', 'users', 0 ),
 			array( 'envios', 'Cola de envíos', 'send', $failed['pending'] + $failed['failed'] ),
+			array( 'analizadores', 'Analizadores', 'dna', 0 ),
 			array( 'auditoria', 'Auditoría', 'shield', 0 ),
 		);
 		$msg = '';
-		if ( isset( $_GET['magen_msg'] ) ) { // phpcs:ignore
+		// Messages for the MKT Fit block are shown inside it: the page jumps there and a toast up top goes unseen.
+		if ( isset( $_GET['magen_msg'] ) && 'mktfit' !== ( $_GET['magen_box'] ?? '' ) ) { // phpcs:ignore
 			$ok  = isset( $_GET['magen_ok'] ) && '1' === $_GET['magen_ok']; // phpcs:ignore
 			$msg = '<div class="hc-toast ' . ( $ok ? 'is-ok' : 'is-err' ) . '" role="status">' . esc_html( sanitize_text_field( wp_unslash( $_GET['magen_msg'] ) ) ) . '</div>'; // phpcs:ignore
 		}
@@ -156,6 +159,7 @@ class Magen_Hub_Console {
 			<?php endforeach; ?>
 		</nav>
 		<div class="hc-side-foot">
+			<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link() : '<a class="magen-site-link" href="https://magenfold.com/" target="_blank" rel="noopener"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
 			<?php if ( $ana ) : ?><a href="<?php echo esc_url( $ana ); ?>" target="_blank" rel="noopener"><?php echo self::icon( 'flask' ); // phpcs:ignore ?><span>Analizador NGS</span></a><?php endif; ?>
 			<?php if ( current_user_can( 'manage_options' ) ) : ?><a href="<?php echo esc_url( admin_url( 'admin.php?page=magen-hub-settings' ) ); ?>"><?php echo self::icon( 'cog' ); // phpcs:ignore ?><span>Ajustes</span></a><?php endif; ?>
 			<div class="hc-user"><span class="hc-avatar"><?php echo esc_html( strtoupper( mb_substr( $u->display_name, 0, 1 ) ) ); ?></span><span><strong><?php echo esc_html( $u->display_name ); ?></strong><a href="<?php echo esc_url( wp_logout_url( self::url() ) ); ?>">Salir</a></span></div>
@@ -414,6 +418,24 @@ class Magen_Hub_Console {
 			'client_restored'   => 'Cliente reactivado',
 			'client_anonymized' => 'Cliente anonimizado',
 			'client_deleted'    => 'Cliente eliminado',
+			'an_login'          => 'Analizadores: inició sesión',
+			'an_logout'         => 'Analizadores: cerró sesión',
+			'an_page'           => 'Analizadores: entró a la página',
+			'an_open'           => 'Analizadores: abrió un analizador',
+			'an_case'           => 'Analizadores: miró un caso antes y después',
+			'cases_upload'      => 'Antes y después: casos cargados',
+			'cases_clear'       => 'Antes y después: casos borrados',
+			'an_granted'        => 'Analizadores: acceso dado',
+			'an_revoked'        => 'Analizadores: acceso quitado',
+			'an_reset'          => 'Analizadores: enlace de contraseña',
+			'mk_login'          => 'MKT Fit: inició sesión',
+			'mk_logout'         => 'MKT Fit: cerró sesión',
+			'mk_page'           => 'MKT Fit: entró a la página',
+			'mk_download'       => 'MKT Fit: descargó un reel',
+			'mk_granted'        => 'MKT Fit: acceso dado',
+			'mk_revoked'        => 'MKT Fit: acceso quitado',
+			'mk_reset'          => 'MKT Fit: enlace de contraseña',
+			'mk_reels'          => 'MKT Fit: reels subidos',
 		);
 		return isset( $m[ $a ] ) ? $m[ $a ] : str_replace( '_', ' ', $a );
 	}
@@ -714,6 +736,127 @@ class Magen_Hub_Console {
 			$out  .= '<tr><td>' . (int) $o['id'] . '</td><td>' . esc_html( $what ) . '</td><td><span class="hc-pill ' . ( 'sent' === $o['status'] ? 'ok' : ( 'failed' === $o['status'] ? 'bad' : '' ) ) . '">' . esc_html( array( 'sent' => 'entregado', 'pending' => 'pendiente', 'failed' => 'fallido' )[ $o['status'] ] ?? $o['status'] ) . '</span></td><td>' . (int) $o['attempts'] . '</td><td>' . esc_html( 'pending' === $o['status'] && (int) $o['next_try'] ? wp_date( 'd/m H:i', (int) $o['next_try'] ) : '—' ) . '</td><td class="hc-err">' . esc_html( $o['last_error'] ) . '</td><td>' . esc_html( self::dt( $o['created'], 'd/m H:i' ) ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div>';
+	}
+
+	private static function view_analizadores() {
+		$admin = current_user_can( 'manage_options' );
+		$users = Magen_Hub_Analyzers::users();
+		$now   = time();
+		$day   = 0;
+		foreach ( $users as $x ) {
+			$last = max( (int) get_user_meta( $x->ID, 'magen_an_last_login', true ), (int) get_user_meta( $x->ID, 'magen_an_last_seen', true ) );
+			$day += $last && $now - $last < DAY_IN_SECONDS ? 1 : 0;
+		}
+		$feed = Magen_Hub_DB::audit_rows( array( 'action' => 'an_' ), 60 );
+		$week = count( array_filter( $feed, function ( $a ) use ( $now ) { return 'an_login' === $a['action'] && $now - strtotime( $a['at'] . ' UTC' ) < WEEK_IN_SECONDS; } ) );
+		$out  = '<p class="hc-intro">Personas que solo usan los analizadores. Entran con su usuario y ven únicamente la página <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> (analizadores, antes y después, demo de MAGEN Fit y videos); el resto del sitio y el panel les quedan cerrados. Aquí ves cuándo se conectaron.</p>';
+		$out .= '<section class="hc-kpis hc-kpis-3"><div class="hc-kpi hc-green"><span class="hc-kpi-n">' . count( $users ) . '</span><span class="hc-kpi-l">Con acceso</span></div><div class="hc-kpi hc-amber"><span class="hc-kpi-n">' . (int) $day . '</span><span class="hc-kpi-l">Conectados en las últimas 24 h</span></div><div class="hc-kpi"><span class="hc-kpi-n">' . (int) $week . '</span><span class="hc-kpi-l">Inicios de sesión en 7 días</span></div></section>';
+		if ( $admin && ! get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ) {
+			$out .= '<div class="hc-toast is-err" role="status">La cuenta <b>' . esc_html( Magen_Hub_Analyzers::SEED ) . '</b> todavía no existe en este sitio. Créala abajo y tendrá el rol Analizadores (en cuanto exista, lo recibe sola).</div>';
+		}
+		if ( $admin ) {
+			$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Dar acceso a una cuenta existente</h2></div>' . self::form( 'magen_hub_an_grant', null, '<p class="hc-muted">Usuario o correo. Si es del equipo conserva sus permisos; si no, queda solo con los analizadores.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso</button>' ) . '</div>';
+			$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Crear un usuario Analizadores</h2></div>' . self::form( 'magen_hub_an_create', null, '<p class="hc-muted">Solo tendrá acceso a la página Analizadores. Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ? '' : Magen_Hub_Analyzers::SEED ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario Analizadores</button>' ) . '</div></section>';
+		}
+		if ( $admin ) {
+			$cases = Magen_Hub_Cases::all();
+			$out  .= '<div class="hc-card"><div class="hc-card-h"><h2>Casos «Antes y después» (' . count( $cases ) . ')</h2></div>'
+				. '<p class="hc-muted">El informe del laboratorio al lado del resultado de Magen Fold, solo para mirar en la página Analizadores: sin descarga ni impresión, con marca de agua de quien lo mira. Sube el paquete <code>casos-antes-despues.zip</code> (puedes elegir varios a la vez); un caso con el mismo código se reemplaza. Límite de subida de este sitio: ' . esc_html( size_format( wp_max_upload_size() ) ) . '.</p>'
+				. ( $cases ? '<p class="hc-muted">Cargados: ' . esc_html( implode( ', ', wp_list_pluck( $cases, 'code' ) ) ) . '</p>' : '' )
+				. str_replace( '<form ', '<form data-hc-max="' . (int) wp_max_upload_size() . '" ', self::form( 'magen_hub_cases_upload', null, '<p><input type="file" name="zips[]" accept=".zip,application/zip" multiple required></p><button class="hc-btn">Subir casos</button>', '', true ) )
+				. '<p class="hc-muted">Si el hosting no deja subir el zip por tamaño, cópialo con el administrador de archivos a <code>' . esc_html( Magen_Hub_Cases::inbox_label() ) . '</code> y pulsa «Importar de la carpeta»' . ( Magen_Hub_Cases::inbox_count() ? ' (hay ' . (int) Magen_Hub_Cases::inbox_count() . ' esperando)' : '' ) . '.</p>'
+				. self::form( 'magen_hub_cases_folder', null, '<button class="hc-btn hc-btn-sm">Importar de la carpeta</button>', '', false, 'hc-inline' )
+				. ( $cases ? self::form( 'magen_hub_cases_clear', null, '<button class="hc-btn hc-btn-sm hc-btn-danger">Borrar todos los casos</button>', '¿Borrar los ' . count( $cases ) . ' casos de «Antes y después»?', false, 'hc-inline' ) : '' )
+				. '</div>';
+		}
+		$tools = Magen_Hub_Analyzers::analyzers();
+		$out  .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Usuarios con acceso (' . count( $users ) . ')</h2></div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Usuario</th><th>Última conexión</th><th>Última actividad</th><th>Conexiones</th>' . ( $admin ? '<th></th>' : '' ) . '</tr></thead><tbody>';
+		if ( ! $users ) {
+			$out .= '<tr><td colspan="5" class="hc-muted">Nadie tiene todavía el rol Analizadores.</td></tr>';
+		}
+		foreach ( $users as $x ) {
+			$login = (int) get_user_meta( $x->ID, 'magen_an_last_login', true );
+			$seen  = (int) get_user_meta( $x->ID, 'magen_an_last_seen', true );
+			$tool  = (string) get_user_meta( $x->ID, 'magen_an_last_tool', true );
+			$ip    = (string) get_user_meta( $x->ID, 'magen_an_last_ip', true );
+			$out  .= '<tr><td><strong>' . esc_html( $x->display_name ) . '</strong><small>' . esc_html( $x->user_login . ' · ' . $x->user_email ) . '</small></td>'
+				. '<td>' . ( $login ? esc_html( wp_date( 'd/m/Y H:i', $login ) ) . '<small>hace ' . esc_html( human_time_diff( $login, $now ) ) . ( $ip ? ' · IP ' . esc_html( $ip ) : '' ) . '</small>' : '<span class="hc-muted">Nunca</span>' ) . '</td>'
+				. '<td>' . ( $seen ? esc_html( wp_date( 'd/m/Y H:i', $seen ) ) . '<small>' . esc_html( isset( $tools[ $tool ] ) ? $tools[ $tool ]['name'] : 'Página Analizadores' ) . '</small>' : '—' ) . '</td>'
+				. '<td>' . (int) get_user_meta( $x->ID, 'magen_an_logins', true ) . '</td>';
+			if ( $admin ) {
+				$out .= '<td class="hc-row-actions">' . self::form( 'magen_hub_an_reset', null, '<input type="hidden" name="user_id" value="' . (int) $x->ID . '"><button class="hc-btn hc-btn-sm">Enlace de contraseña</button>', '', false, 'hc-inline' )
+					. self::form( 'magen_hub_an_revoke', null, '<input type="hidden" name="user_id" value="' . (int) $x->ID . '"><button class="hc-btn hc-btn-sm hc-btn-danger">Quitar acceso</button>', '¿Quitar el acceso a los analizadores a ' . $x->user_login . '?', false, 'hc-inline' ) . '</td>';
+			}
+			$out .= '</tr>';
+		}
+		$out .= '</tbody></table></div></div>';
+		$out .= self::mktfit_block( $admin, $now );
+		$out .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Conexiones y actividad</h2></div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Qué</th><th>IP</th></tr></thead><tbody>';
+		if ( ! $feed ) {
+			$out .= '<tr><td colspan="4" class="hc-muted">Todavía no hay conexiones.</td></tr>';
+		}
+		foreach ( $feed as $a ) {
+			$u    = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
+			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_case', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
+		}
+		return $out . '</tbody></table></div></div>';
+	}
+
+	/** Role «mktfit» (pedido de muo, 14-dic): who can enter the MAGEN Fit marketing page, and when they connected. */
+	private static function mktfit_block( $admin, $now ) {
+		$users = Magen_Hub_MktFit::users();
+		$url   = Magen_Hub_MktFit::url();
+		$seed  = Magen_Hub_MktFit::seed_user() ? '' : Magen_Hub_MktFit::SEED;
+		$out   = '<section class="hc-card" id="mktfit"><div class="hc-card-h"><h2>Rol mktfit · página MKT Fit (' . count( $users ) . ')</h2></div>'
+			. '<p class="hc-muted">Personas de marketing de MAGEN Fit. Entran con su usuario y solo ven la página <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( $url, PHP_URL_PATH ) ) . '</a>: portada, especialistas, público general, los dos demos y los reels para Instagram (que pueden descargar). El resto del sitio y el panel les quedan cerrados.</p>';
+		if ( isset( $_GET['magen_msg'] ) && 'mktfit' === ( $_GET['magen_box'] ?? '' ) ) { // phpcs:ignore
+			$ok   = isset( $_GET['magen_ok'] ) && '1' === $_GET['magen_ok']; // phpcs:ignore
+			$out .= '<div class="hc-msg ' . ( $ok ? 'is-ok' : 'is-err' ) . '" role="status">' . esc_html( sanitize_text_field( wp_unslash( $_GET['magen_msg'] ) ) ) . '</div>'; // phpcs:ignore
+		}
+		if ( $admin ) {
+			$out .= '<div class="hc-grid2"><div>' . self::form( 'magen_hub_mk_grant', null, '<h3>Dar el rol a una cuenta existente</h3><p class="hc-muted">Usuario o correo. Si es del equipo o de Analizadores, conserva lo que tiene.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso a MKT Fit</button>' ) . '</div>'
+				. '<div>' . self::form( 'magen_hub_mk_create', null, '<h3>Crear un usuario mktfit</h3><p class="hc-muted">Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( $seed ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" value="' . esc_attr( $seed ) . '" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" value="' . esc_attr( $seed ? 'MAGEN Fit Demo' : '' ) . '" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario mktfit</button>' ) . '</div></div>';
+		}
+		if ( $admin ) {
+			list( $rdir ) = Magen_Hub_MktFit::reel_dir();
+			$have         = array();
+			foreach ( Magen_Hub_MktFit_Page::reels() as $r ) {
+				if ( is_file( $rdir . $r['file'] . '.mp4' ) ) {
+					$have[] = $r['file'];
+				}
+			}
+			$out .= '<h3 style="margin-top:18px">Reels de Instagram (' . count( $have ) . ' de ' . count( Magen_Hub_MktFit_Page::reels() ) . ' subidos)</h3><p class="hc-muted">Elige los <code>.mp4</code> y sus portadas <code>.jpg</code> del paquete de reels (puedes elegir varios a la vez; uno con el mismo nombre se reemplaza). Límite de subida de este sitio: ' . esc_html( size_format( wp_max_upload_size() ) ) . ' por envío. Si no deja, cópialos a <code>wp-content/uploads/magen-hub/mktfit/</code>.</p>'
+				. str_replace( '<form ', '<form data-hc-max="' . (int) wp_max_upload_size() . '" ', self::form( 'magen_hub_mk_reels', null, '<p><input type="file" name="reels[]" accept=".mp4,.jpg,video/mp4,image/jpeg" multiple required></p><button class="hc-btn">Subir reels</button>', '', true ) );
+		}
+		$out .= '<div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Usuario</th><th>Última conexión</th><th>Última actividad</th><th>Conexiones</th>' . ( $admin ? '<th></th>' : '' ) . '</tr></thead><tbody>';
+		if ( ! $users ) {
+			$out .= '<tr><td colspan="5" class="hc-muted">Nadie tiene todavía el rol mktfit.</td></tr>';
+		}
+		foreach ( $users as $x ) {
+			$login = (int) get_user_meta( $x->ID, 'magen_mk_last_login', true );
+			$seen  = (int) get_user_meta( $x->ID, 'magen_mk_last_seen', true );
+			$ip    = (string) get_user_meta( $x->ID, 'magen_mk_last_ip', true );
+			$out  .= '<tr><td><strong>' . esc_html( $x->display_name ) . '</strong><small>' . esc_html( $x->user_login . ' · ' . $x->user_email ) . '</small></td>'
+				. '<td>' . ( $login ? esc_html( wp_date( 'd/m/Y H:i', $login ) ) . '<small>hace ' . esc_html( human_time_diff( $login, $now ) ) . ( $ip ? ' · IP ' . esc_html( $ip ) : '' ) . '</small>' : '<span class="hc-muted">Nunca</span>' ) . '</td>'
+				. '<td>' . ( $seen ? esc_html( wp_date( 'd/m/Y H:i', $seen ) ) . '<small>Página MKT Fit</small>' : '—' ) . '</td>'
+				. '<td>' . (int) get_user_meta( $x->ID, 'magen_mk_logins', true ) . '</td>';
+			if ( $admin ) {
+				$out .= '<td class="hc-row-actions">' . self::form( 'magen_hub_mk_reset', null, '<input type="hidden" name="user_id" value="' . (int) $x->ID . '"><button class="hc-btn hc-btn-sm">Enlace de contraseña</button>', '', false, 'hc-inline' )
+					. self::form( 'magen_hub_mk_revoke', null, '<input type="hidden" name="user_id" value="' . (int) $x->ID . '"><button class="hc-btn hc-btn-sm hc-btn-danger">Quitar acceso</button>', '¿Quitar el acceso a MKT Fit a ' . $x->user_login . '?', false, 'hc-inline' ) . '</td>';
+			}
+			$out .= '</tr>';
+		}
+		$out .= '</tbody></table></div>';
+		$feed = Magen_Hub_DB::audit_rows( array( 'action' => 'mk_' ), 30 );
+		if ( $feed ) {
+			$out .= '<h3 style="margin-top:18px">Actividad reciente</h3><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Qué</th><th>IP</th></tr></thead><tbody>';
+			foreach ( $feed as $a ) {
+				$u    = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
+				$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'mk_download', 'mk_granted', 'mk_revoked', 'mk_reset', 'mk_reels' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
+			}
+			$out .= '</tbody></table></div>';
+		}
+		return $out . '</section>';
 	}
 
 	private static function view_auditoria() {

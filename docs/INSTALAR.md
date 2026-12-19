@@ -99,6 +99,30 @@ Necesitas dos WordPress con HTTPS: el **público** (clientes) y el **del analiza
 3. Para corregir las proteínas de un caso ya enviado, cambia las líneas y pulsa «Actualizar y reenviar» sin elegir PDF.
 4. El cliente ve el botón «Ver resultado» en su perfil. El crédito diminuto bajo el visor se cambia en MAGEN Portal → Ajustes → Página de resultado.
 
+### Página interna «MKT Fit» (MAGEN Hub 1.8.0)
+1. Actualiza MAGEN Hub en el sitio del hub escondido. La página queda en `https://<sitio del hub>/mkt-fit/` (se cambia en MAGEN Hub → Ajustes → «Página MKT Fit»).
+2. En `/hub/` → **Analizadores** → «Rol mktfit · página MKT Fit»: crea los usuarios de marketing (con contraseña o con correo para que la creen) o da el rol a una cuenta que ya exista. Quien solo tiene este rol ve `/mkt-fit/` y nada más.
+3. **Reels:** en el mismo lugar, «Subir reels», elige los `.mp4` y los `.jpg` de `reels-mkt-fit/` (o cópialos a `wp-content/uploads/magen-hub/mktfit/`). Sin ellos la pestaña Reels muestra «Reel pendiente de subir».
+4. Los demos usan la copia desconectada que ya trae el plugin (`assets/demo-fit/`): no hay que instalar nada más.
+
+### Página interna «Analizadores» (MAGEN Hub 1.6.0)
+1. Actualiza MAGEN Hub en el sitio escondido (Plugins → Añadir nuevo → Subir plugin → `magen-hub.zip` → Reemplazar). Solo cambia el hub; el portal no se toca.
+2. La página queda en `https://<sitio del hub>/analizadores/`. Para cambiar la dirección: MAGEN Hub → Ajustes → «Página Analizadores».
+3. **casamen.demo** recibe el rol «Analizadores MAGEN» sola en cuanto el plugin se actualiza, si la cuenta ya existe en ese sitio. Si no existe, en el panel `/hub/` → **Analizadores** sale un aviso con el formulario para crearla (le llega un correo para crear su contraseña).
+4. Desde `/hub/` → Analizadores (solo administradores): crear usuarios Analizadores (con contraseña escrita por ti o con correo para que la creen), dar acceso a una cuenta existente, enviar el enlace de contraseña y quitar el acceso. Ahí se ve la última conexión, la última actividad, cuántas veces entró cada persona y la lista de conexiones (también en Auditoría).
+5. Quien tiene solo este rol entra a `/analizadores/` y nada más: el resto del sitio, `/hub/` y el panel lo mandan de vuelta. En el analizador ve un botón «← Analizadores» para volver.
+6. **Analizadores en la página:** el NGS se detecta solo. El de cariotipo (Sinapsa) aparece cuando su plugin está activo en el mismo sitio, o si pones su dirección en Ajustes → «Página del analizador de cariotipo».
+7. **Videos:** descomprime `videos-analizadores.zip` y sube los `.mp4`, `.jpg` y `.vtt` a `wp-content/uploads/magen-hub/videos/` (por FTP o el administrador de archivos del hosting). Sin ellos la pestaña Videos muestra «Video pendiente de subir».
+8. La **demo de MAGEN Fit** va dentro del plugin: es una copia que no se conecta a nada (pacientes ficticias).
+
+### «Antes y después» (MAGEN Hub 1.7.0)
+1. Pestaña nueva en `/analizadores/`: lista de casos con el informe del laboratorio (antes) al lado del resultado de Magen Fold (después). Buscador por enfermedad, gen o código, y filtro Clínicos / De prueba.
+2. Los casos NO van dentro del plugin (traen informes reales anonimizados). Se cargan en `/hub/` → **Analizadores** → «Casos «Antes y después»» → **Subir casos** con los zips `casos-antes-despues-parte-N.zip` (se pueden elegir varios; cada uno pesa menos de 8 MB).
+3. Si el hosting no deja subirlos por tamaño: copia los zips con el administrador de archivos a `wp-content/uploads/magen-hub-casos/` y pulsa **Importar de la carpeta** (los zips se borran de ahí al importar).
+4. Los casos quedan en la carpeta privada del hub (`magen-hub-privado/casos-antes-despues/`), fuera de la web. Solo se ven en la página: sin botón de descarga, sin imprimir, sin clic derecho, y con marca de agua con el nombre de quien mira y la fecha. Una captura de pantalla no se puede impedir; la marca de agua dice quién la hizo.
+5. Cada caso abierto queda en Auditoría y en la lista de conexiones («miró un caso antes y después»).
+6. Para rehacer el paquete con informes nuevos: `python3 -I herramientas/casos-antes-despues/preparar.py "<carpeta Informes Secuenciacion ADN>" <salida> --mb 7.5`.
+
 ## MAGEN Mail 1.0.0 (correo profesional con DKIM propio)
 Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios externos.
 1. Actualiza MAGEN Portal (1.5.5) y MAGEN Hub (1.4.5), y sube `magen-mail.zip` en Plugins → Añadir nuevo → Subir → Activar. Al activarse crea su clave DKIM.
@@ -108,3 +132,26 @@ Se instala en **los dos sitios** (magenfold.com y el del hub). No usa servicios 
 5. SPF: en la misma pantalla verás si hay que añadir la IP del servidor del hub (`ip4:…`) al registro SPF que ya tienes. No crees un segundo SPF: edita el que hay. DMARC: el tuyo (quarantine) está bien; con DKIM publicado los correos de MAGEN Mail pasan.
 6. Envía una prueba (a tu Gmail y a mail-tester.com). En Gmail, «Mostrar original» debe decir **SPF: PASS, DKIM: PASS, DMARC: PASS**, y ya no aparece «vía secureserver.net».
 7. **MAGEN Mail → Registro de envíos** muestra cada correo enviado y, si alguno falla, el error.
+
+## MAGEN Fit 1.0.0 + MAGEN Fit Hub 1.0.0 (control de la obesidad) · requiere MAGEN Portal 1.7.0
+MAGEN Fit es un programa aparte del análisis NGS: el paciente se inscribe y paga en el portal, MAGEN Admin aprueba el pago, el caso entra en el **MAGEN Fit Hub** (independiente del hub NGS, con la misma metodología: API firmada, estados y reintentos) y el plan mensual validado aparece en su perfil `/mi-fit/`.
+
+### Opción A: todo en magenfold.com (junto al portal y a MAGEN Admin)
+1. Actualiza **MAGEN Portal** con `magen-portal.zip` (1.7.0) → Reemplazar el actual.
+2. Plugins → Subir `magen-fit.zip` → Activar. Luego sube `magen-fit-hub.zip` → Activar.
+3. No hay que copiar direcciones ni claves: en el mismo sitio se conectan solos. El panel del equipo queda en `/fit-hub/` y el perfil del paciente en `/mi-fit/`.
+4. Ajustes → Enlaces permanentes → Guardar (una vez), para que respondan las direcciones nuevas.
+
+### Opción B (la elegida por muo): el Fit Hub en el sitio escondido, junto al hub NGS
+1. En magenfold.com: portal 1.7.0 + `magen-fit.zip`.
+2. En el otro sitio: `magen-fit-hub.zip`. En `/fit-hub/?v=ajustes` pon la dirección de magenfold.com y copia la **clave compartida** (se genera sola al activar).
+3. En magenfold.com: Ajustes → MAGEN Fit → dirección del hub y la misma clave → **Probar conexión**.
+
+### Después de instalar
+- **Equipo:** crea los usuarios con su rol: Coordinación, Endocrinología, Nutrición, Psicología y PNL, Entrenamiento. Cada especialista firma solo su parte; el plan se publica con las cuatro firmas.
+- **Precio:** Ajustes → MAGEN Fit → precio y moneda. Los métodos de pago son los del portal.
+- **Botón «MAGEN FIT» en la portada:** sale solo en la página de inicio, después de la primera sección. También puedes ponerlo donde quieras con el shortcode `[magen_fit_cta]` (y apagar el automático en Ajustes → MAGEN Fit).
+- **Paciente demo:** en `/fit-hub/?v=ajustes` → «Crear paciente demo» (equipo) y en Ajustes → MAGEN Fit → «Crear paciente demo» (perfil con usuario `demo.fit`). Sus datos son ficticios.
+- **Demo abierta:** `/mi-fit/?demo=1` enseña el perfil de la paciente ficticia a cualquiera, sin cuenta (no guarda nada). La paciente demo también está en el hub con sus 4 estudios y su plan.
+- **Flujo del equipo:** en la ficha del paciente, Estudios (subir uno por uno) → Informe FIT (pasar los datos) → Plan mensual (lo genera el analizador) → cada especialista aprueba su parte → Publicar en su perfil.
+- **Documentos:** `/fit-hub/?v=documentos` abre la metodología, el Informe FIT en blanco y los PDF del plan para imprimir.

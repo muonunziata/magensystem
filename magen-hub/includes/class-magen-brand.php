@@ -17,6 +17,7 @@ if ( ! class_exists( 'Magen_Brand' ) ) :
 class Magen_Brand {
 
 	const NAME = 'Magen Fold';
+	const SITE = 'https://magenfold.com/'; // Public website: every MAGEN page links to it (pedido de muo, 14-dic).
 
 	private static $url    = '';
 	private static $hidden = false;
@@ -94,6 +95,23 @@ class Magen_Brand {
 
 	public static function home() {
 		return home_url( '/' );
+	}
+
+	/** Public website of Magen Fold (filter magen_site_url to point elsewhere). */
+	public static function site_url() {
+		return (string) apply_filters( 'magen_site_url', self::SITE );
+	}
+
+	/** «magenfold.com», as people read it. */
+	public static function site_label() {
+		$host = (string) wp_parse_url( self::site_url(), PHP_URL_HOST );
+		return preg_replace( '/^www\./', '', $host );
+	}
+
+	/** Link to the public website with a globe icon. $new_tab for staff panels, so open work is not lost. */
+	public static function site_link( $class = '', $new_tab = true ) {
+		$svg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>';
+		return '<a class="' . esc_attr( trim( 'magen-site-link ' . $class ) ) . '" href="' . esc_url( self::site_url() ) . '"' . ( $new_tab ? ' target="_blank" rel="noopener"' : '' ) . ' title="' . esc_attr( 'Ir a la web de Magen Fold' ) . '">' . $svg . '<span>' . esc_html( self::site_label() ) . '</span></a>';
 	}
 
 	public static function login_title( $login_title, $title ) {
@@ -216,6 +234,9 @@ class Magen_Brand {
 			$t[] = array( admin_url( 'users.php' ), 'admin-users', 'Usuarios y roles', 'Cuentas del equipo.', false );
 		}
 		$t[] = array( home_url( '/' ), 'admin-site-alt3', 'Ver el sitio', wp_parse_url( home_url(), PHP_URL_HOST ), false );
+		if ( wp_parse_url( home_url(), PHP_URL_HOST ) !== wp_parse_url( self::site_url(), PHP_URL_HOST ) ) {
+			$t[] = array( self::site_url(), 'admin-site', 'Web de Magen Fold', self::site_label(), false );
+		}
 		return apply_filters( 'magen_brand_home_tiles', $t );
 	}
 
@@ -350,8 +371,8 @@ class Magen_Brand {
 		if ( class_exists( 'Magen_Mail' ) ) {
 			return Magen_Mail::email_html( $inner, $note );
 		}
-		$home = home_url( '/' );
-		$host = preg_replace( '/^www\\./', '', (string) wp_parse_url( $home, PHP_URL_HOST ) );
+		$home = self::site_url(); // Logo and name lead to the public website, also from the hidden hub.
+		$host = self::site_label();
 		$foot = class_exists( 'Magen_Portal_I18n' ) ? Magen_Portal_I18n::t( 'Este correo es automático. Por privacidad no incluye resultados ni archivos.' ) : 'Este correo es automático. Por privacidad no incluye resultados ni archivos.';
 		$inner = str_replace( 'background:#0b3a75;color:#fff;padding:10px 18px;border-radius:8px;', 'background:#2A6698;background-image:linear-gradient(90deg,#2A6698,#3CA297);color:#ffffff;padding:13px 26px;border-radius:10px;font-weight:bold;', $inner );
 		return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#eef3f8" data-magen-mail="1">'
@@ -525,7 +546,7 @@ class Magen_Brand {
 	}
 
 	public static function login_footer() {
-		echo '<p class="magen-login-foot">' . esc_html( self::NAME ) . ' · ' . esc_html( wp_date( 'Y' ) ) . '</p>';
+		echo '<p class="magen-login-foot"><a href="' . esc_url( self::site_url() ) . '">' . esc_html( self::site_label() ) . '</a> · ' . esc_html( self::NAME ) . ' · ' . esc_html( wp_date( 'Y' ) ) . '</p>';
 	}
 
 	public static function login_css() {
@@ -555,7 +576,7 @@ body.login .button.button-primary:focus{box-shadow:0 0 0 3px #fff,0 0 0 5px #3CA
 .login #nav a,.login #backtoblog a,.login .privacy-policy-page-link a{color:rgba(255,255,255,.78);text-decoration:none}
 .login #nav a:hover,.login #backtoblog a:hover{color:#7fe0d4}
 .login .privacy-policy-page-link{margin:18px 0 0}
-.magen-login-foot{text-align:center;color:rgba(255,255,255,.45);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:26px 0 0}
+.magen-login-foot{text-align:center;color:rgba(255,255,255,.45);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:26px 0 0}.magen-login-foot a{color:#7fe0d4;text-decoration:none;text-transform:none;letter-spacing:.02em;font-weight:600}.magen-login-foot a:hover{text-decoration:underline}
 #language-switcher,.language-switcher{display:none}
 .login .magen-codes{border:1px dashed #b7c6d8}
 #magen-qr svg{border-radius:12px;box-shadow:0 0 0 8px #f3f6fa}

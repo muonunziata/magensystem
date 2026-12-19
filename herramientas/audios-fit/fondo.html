@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<script src="hypno.js"></script>
+<script>
+// Renders the enveloping soundscape of one guided audio offline (driven by mezcla.js), with bells at the timeline.
+var OUT = null, SR = 48000;
+async function render(meta, scape) {
+	var ctx = new OfflineAudioContext(2, Math.ceil(meta.total * SR), SR);
+	var s = MagenHypno.Sound(ctx, { base: scape.base, hz: scape.hz, level: 0.6, duration: meta.total });
+	meta.bells.forEach(function (b) { s.bell(b); });
+	var g = s.gain.gain; g.setValueAtTime(0.6, meta.total - 9); g.linearRampToValueAtTime(0, meta.total);
+	OUT = await ctx.startRendering();
+	return OUT.length;
+}
+// One slice as 16-bit interleaved stereo PCM, base64 (the whole file is too big for one message).
+function slice(from, n) {
+	var L = OUT.getChannelData(0), R = OUT.getChannelData(1), to = Math.min(OUT.length, from + n), b = new Int16Array((to - from) * 2);
+	for (var i = from, o = 0; i < to; i++, o += 2) { b[o] = Math.max(-1, Math.min(1, L[i])) * 32767; b[o + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
+	var u = new Uint8Array(b.buffer), bin = '', step = 0x8000;
+	for (var k = 0; k < u.length; k += step) { bin += String.fromCharCode.apply(null, u.subarray(k, k + step)); }
+	return btoa(bin);
+}
+</script></body></html>

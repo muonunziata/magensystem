@@ -162,7 +162,8 @@ class Magen_Mail {
 	/* ------------------------------------------------------------------ layout */
 
 	public static function email_html( $inner, $note = '' ) {
-		$home  = home_url( '/' );
+		// Logo and name always lead to the public website, also from the hidden hub (pedido de muo, 14-dic).
+		$home  = method_exists( 'Magen_Brand', 'site_url' ) ? Magen_Brand::site_url() : 'https://magenfold.com/';
 		$host  = preg_replace( '/^www\./', '', (string) wp_parse_url( $home, PHP_URL_HOST ) );
 		$foot  = 'Este correo es automático. Por privacidad no incluye resultados ni archivos.';
 		$foot  = class_exists( 'Magen_Portal_I18n' ) ? Magen_Portal_I18n::t( $foot ) : $foot;

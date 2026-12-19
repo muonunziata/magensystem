@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Hub
  * Description: Centro de operaciones de MAGEN (va en el sitio del analizador NGS): recibe las solicitudes del portal de clientes por una API firmada, verifica pagos, entrega los archivos al analizador y envía el informe final al perfil del cliente.
- * Version: 1.5.0
+ * Version: 1.8.3
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_HUB_VERSION', '1.5.0' );
+define( 'MAGEN_HUB_VERSION', '1.8.3' );
 define( 'MAGEN_HUB_FILE', __FILE__ );
 define( 'MAGEN_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_HUB_URL', plugin_dir_url( __FILE__ ) );
@@ -30,6 +30,11 @@ require_once MAGEN_HUB_DIR . 'includes/class-mh-admin.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-ngs.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-console.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-clients.php';
+require_once MAGEN_HUB_DIR . 'includes/class-mh-analyzers.php';
+require_once MAGEN_HUB_DIR . 'includes/class-mh-analyzers-page.php';
+require_once MAGEN_HUB_DIR . 'includes/class-mh-cases.php';
+require_once MAGEN_HUB_DIR . 'includes/class-mh-mktfit.php';
+require_once MAGEN_HUB_DIR . 'includes/class-mh-mktfit-page.php';
 
 register_activation_hook( __FILE__, array( 'Magen_Hub', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'Magen_Hub', 'deactivate' ) );
@@ -50,6 +55,9 @@ class Magen_Hub {
 		Magen_Hub_NGS::init();
 		Magen_Hub_Console::init();
 		Magen_Hub_Clients::init();
+		Magen_Hub_Analyzers::init();
+		Magen_Hub_Cases::init();
+		Magen_Hub_MktFit::init();
 		Magen_Security::init( array(
 			'staff_caps' => array( 'manage_options', self::CAP, 'edit_posts' ),
 			'log'        => function ( $action, $detail ) { Magen_Hub_DB::audit( $action, 0, $detail ); },
@@ -123,6 +131,9 @@ class Magen_Hub {
 			'analyzer_url'  => '',
 			'delete_days'   => 30,
 			'console_slug'  => 'hub',
+			'analyzers_slug' => 'analizadores',
+			'mktfit_slug'    => 'mkt-fit',
+			'cario_url'     => '',
 			'methods'       => array(
 				array( 'key' => 'pago_movil', 'label' => 'Pago Móvil', 'details' => "Banco: \nTeléfono: \nCédula/RIF: \nNombre: ", 'active' => 1 ),
 				array( 'key' => 'transferencia', 'label' => 'Transferencia bancaria', 'details' => "Banco: \nCuenta: \nTitular: \nCédula/RIF: ", 'active' => 1 ),

@@ -1,0 +1,56 @@
+{
+ "ngs-1-cargar-informe": {
+  "titulo": "1. Cargar el informe del laboratorio",
+  "escenas": [
+   ["titulo", "Analizador NGS de Magen Fold. Video uno: cómo cargar el informe del laboratorio."],
+   ["pagina", "Entras con tu usuario y contraseña, y llegas a la página Analizadores, donde están las herramientas a las que tienes acceso."],
+   ["abrir", "Para empezar, pulsa «Abrir el analizador» en el Analizador NGS."],
+   ["informe-lab", "Este es el informe que envía el laboratorio: un panel de cáncer de mama con cinco variantes. Para cada una trae el gen, el cambio en el ADN y en la proteína, el VAF y la clasificación."],
+   ["zonas", "La pantalla del analizador tiene tres partes. A la izquierda, la carga del informe. En el centro, el visor de la proteína en 3D. Y a la derecha, el análisis de cada variante."],
+   ["soltar", "Para cargar el informe, arrastra el PDF a la zona de Análisis rápido, o haz clic en ella y elígelo en tu computadora. También acepta archivos de texto y VCF."],
+   ["tarjetas", "En unos segundos, el analizador lee el informe y crea una tarjeta por cada variante."],
+   ["tarjeta", "Cada tarjeta muestra el gen, el cambio en la proteína, el VAF y la clasificación que indicó el laboratorio."],
+   ["comparar", "Antes de seguir, compara las tarjetas con el informe original. Tienen que estar todas las variantes, con los mismos datos."],
+   ["manual", "Si falta alguna, agrégala a mano: escribe el gen, el cambio en la proteína, el cambio en el ADN y el VAF, elige la clasificación y pulsa «Agregar variante»."],
+   ["mlpa", "Si el laboratorio informa deleciones o duplicaciones de exones, se cargan justo debajo, en su propio apartado."],
+   ["cierre", "Con las variantes cargadas y revisadas, ya puedes ver los resultados. Lo vemos en el video dos."]
+  ]
+ },
+ "ngs-2-resultados-3d": {
+  "titulo": "2. Resultados y proteína en 3D",
+  "escenas": [
+   ["titulo", "Video dos: cómo leer los resultados y la proteína en 3D."],
+   ["elegir", "Pulsa una tarjeta para abrir esa variante. Empezamos con PIK3CA."],
+   ["visor", "En el centro aparece la proteína en 3D. El aminoácido que cambió en este paciente queda marcado, y el visor se acerca a él."],
+   ["girar", "Puedes girarla arrastrando con el ratón, y acercarte o alejarte con la rueda."],
+   ["colores", "Los colores indican qué tan confiable es el modelo en cada zona: azul oscuro es muy confiable, y naranja, poco confiable."],
+   ["botones", "Con «Reset» vuelves a la vista inicial, y con este botón abres el visor a pantalla completa."],
+   ["tratamiento", "A la derecha está el análisis de la variante. Arriba, los tratamientos relacionados, ordenados por nivel de evidencia."],
+   ["metadatos", "Más abajo, los datos de la variante y la confianza de la estructura en esa zona."],
+   ["dominios", "Y la región de la proteína donde cae el cambio. Cuando afecta a una zona clave, como el sitio activo, el impacto suele ser mayor."],
+   ["tabla", "Abajo, en el centro, una tabla resume todas las variantes: su clasificación, la confianza de la estructura, el dominio y la relevancia."],
+   ["vaf", "Fíjate también en el VAF, el porcentaje de lecturas que tienen la variante. Por ejemplo, BRCA2 aparece con casi el cincuenta por ciento: cuando el valor ronda la mitad, conviene confirmar si la variante es heredada."],
+   ["otra", "Para cambiar de variante, pulsa otra tarjeta. Aquí, TP53, con su propio cambio marcado en la proteína."],
+   ["sin3d", "Algunas proteínas no tienen un modelo 3D disponible. En ese caso la tarjeta lo avisa, y el análisis y el informe se hacen igual."],
+   ["cierre", "Cuando hayas revisado todas las variantes, pasa al informe. Lo vemos en el video tres."]
+  ]
+ },
+ "ngs-3-informe-final": {
+  "titulo": "3. El informe final",
+  "escenas": [
+   ["titulo", "Video tres: cómo generar el informe final, y qué lleva."],
+   ["generar", "Con las variantes revisadas, pulsa «Generar informe». El informe se abre en una pestaña nueva."],
+   ["version", "Arriba eliges la versión: el informe completo, para el equipo médico, o el informe para el paciente. Y el idioma: español o inglés."],
+   ["resumen", "El informe empieza con el resumen de los hallazgos: cuántas variantes hay y cuáles tienen significado clínico."],
+   ["tabla", "Luego viene cada variante, con la enfermedad o condición relacionada y su significado."],
+   ["cuadro", "En «Cuadro de mando» están los datos del caso de un vistazo."],
+   ["terapias", "En «Terapias», los tratamientos relacionados con cada variante, con su nivel de evidencia."],
+   ["vistas", "En «Vistas 3D», la imagen de cada proteína con el cambio marcado."],
+   ["residuo", "En «Análisis de residuo», el detalle de cada cambio: dónde cae en la proteína y qué puede provocar."],
+   ["firmas", "Y al final, las firmas: aquí el profesional que revisa el caso valida el informe."],
+   ["paciente", "La versión para el paciente cuenta lo mismo con palabras sencillas: qué se encontró, qué significa y cuáles son los próximos pasos."],
+   ["pdf", "Con «Imprimir o guardar como PDF» obtienes el archivo para entregar, y con «Guardar HTML», una copia que se abre sin conexión."],
+   ["cierre", "Recuerda: el analizador es una herramienta de apoyo, y el informe siempre lo revisa y lo firma un profesional. Para volver, pulsa «Analizadores»."]
+  ]
+ }
+}

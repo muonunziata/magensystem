@@ -1,0 +1,36 @@
+/* MAGEN Fit call to action (home of Magen Fold). */
+.mfit-cta { padding: clamp(28px, 5vw, 64px) clamp(14px, 4vw, 40px); background: #f2f6fa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.mfit-cta * { box-sizing: border-box; }
+.mfc-in { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 30px; align-items: center; border-radius: 28px; padding: clamp(26px, 4vw, 52px); color: #fff; position: relative; overflow: hidden;
+	background: radial-gradient(110% 130% at 100% 0%, rgba(60,162,151,.6) 0%, rgba(60,162,151,0) 50%), linear-gradient(130deg, #0b2545 0%, #13315c 55%, #2a6698 100%); box-shadow: 0 24px 60px rgba(11,37,69,.28); }
+.mfc-kicker { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7fe0c9; background: rgba(127,224,201,.12); border: 1px solid rgba(127,224,201,.35); padding: 5px 12px; border-radius: 999px; }
+.mfit-cta h2 { margin: 14px 0 10px; font-size: clamp(36px, 6vw, 64px); line-height: 1; letter-spacing: .04em; font-weight: 900; color: #fff; }
+.mfit-cta h2 em { font-style: normal; background: linear-gradient(90deg, #7fe0c9, #3ca297); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mfc-copy p { font-size: clamp(15px, 1.6vw, 18px); line-height: 1.55; color: #dbe7f3; max-width: 620px; margin: 0 0 20px; }
+.mfc-pills { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 560px; }
+.mfc-pills li { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 10px 12px; font-size: 13px; color: #c9d6e6; }
+.mfc-pills b { display: block; color: #fff; font-size: 15px; }
+.mfc-i { width: 26px; height: 26px; color: #7fe0c9; flex: none; }
+.mfc-btn { display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(135deg, #3ca297, #2f8f85); color: #fff !important; text-decoration: none !important; font-weight: 800; font-size: 17px; padding: 15px 28px; border-radius: 14px; box-shadow: 0 12px 26px rgba(60,162,151,.4); transition: transform .15s, box-shadow .15s; }
+.mfc-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(60,162,151,.5); }
+.mfc-copy small { display: block; margin-top: 14px; color: #9fb6cf; font-size: 13px; }
+.mfc-art { position: relative; aspect-ratio: 1; max-width: 360px; width: 100%; justify-self: center; }
+.mfc-art span { position: absolute; border-radius: 50%; border: 2px solid rgba(127,224,201,.45); animation: mfcB 8s ease-in-out infinite; }
+.mfc-r1 { inset: 0; }
+.mfc-r2 { inset: 14%; border-color: rgba(255,255,255,.3) !important; animation-delay: -2.6s !important; }
+.mfc-r3 { inset: 30%; background: radial-gradient(circle, rgba(127,224,201,.55), rgba(60,162,151,.15)); border: 0 !important; animation-delay: -5s !important; }
+@keyframes mfcB { 0%, 100% { transform: scale(.92); opacity: .8; } 50% { transform: scale(1.03); opacity: 1; } }
+.mfc-card { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); width: 72%; background: #fff; color: #0b2545; border-radius: 16px; padding: 12px 14px; box-shadow: 0 14px 30px rgba(0,0,0,.25); }
+.mfc-card b { font-size: 14px; }
+.mfc-card i { display: block; height: 8px; border-radius: 999px; background: #e6f4f1; margin: 8px 0; overflow: hidden; }
+.mfc-card s { display: block; height: 100%; background: linear-gradient(90deg, #3ca297, #7fe0c9); border-radius: inherit; text-decoration: none; }
+.mfc-card em { font-style: normal; font-size: 12px; color: #66768a; }
+@media (max-width: 820px) {
+	.mfc-in { grid-template-columns: 1fr; }
+	.mfc-art { display: none; }
+	.mfc-pills { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) { .mfc-pills { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .mfc-art span { animation: none; } }
+.mfc-demo { display: inline-block; margin-left: 16px; color: #7fe0c9 !important; font-weight: 700; text-decoration: underline !important; text-underline-offset: 4px; }
+@media (max-width: 600px) { .mfc-demo { display: block; margin: 14px 0 0; } }

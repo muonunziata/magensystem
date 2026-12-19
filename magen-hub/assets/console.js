@@ -39,6 +39,17 @@
 	// Confirm before sensitive actions, and stop double submits.
 	document.addEventListener('submit', function (e) {
 		var f = e.target;
+		// Uploads bigger than the server limit arrive empty: say so before sending.
+		var max = +f.getAttribute('data-hc-max') || 0;
+		if (max) {
+			var total = 0;
+			f.querySelectorAll('input[type=file]').forEach(function (i) { Array.prototype.forEach.call(i.files || [], function (x) { total += x.size; }); });
+			if (total > max) {
+				e.preventDefault();
+				window.alert('Los archivos pesan ' + Math.round(total / 1048576) + ' MB y este sitio acepta ' + Math.round(max / 1048576) + ' MB por envío. Sube las partes de una en una o usa la carpeta del servidor.');
+				return;
+			}
+		}
 		var msg = f.getAttribute('data-hc-confirm');
 		if (f.classList.contains('hc-accounts')) {
 			var sel = f.querySelector('[data-hc-op]');
@@ -139,8 +150,13 @@
 			var u = new URL(window.location.href);
 			u.searchParams.delete('magen_msg');
 			u.searchParams.delete('magen_ok');
+			u.searchParams.delete('magen_box');
 			window.history.replaceState(null, '', u.toString());
 		}
+	} else if (document.querySelector('.hc-msg') && window.history && window.history.replaceState) {
+		var m = new URL(window.location.href);
+		['magen_msg', 'magen_ok', 'magen_box'].forEach(function (k) { m.searchParams.delete(k); });
+		window.history.replaceState(null, '', m.toString());
 	}
 
 	// Open the rejection form when arriving with #rechazo.
