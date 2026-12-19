@@ -1,5 +1,14 @@
 # Bitácora
 
+## 19-dic-2026 · Las ramas de trabajo entran en `main`
+**Qué:** Se unen en `main` las ramas `claude/project-thread-n1wzgt` (Hub 1.8.3, que ya contenía 1jud3o, 72o6m6 y 6q8vmp), `claude/project-thread-n06zwk` (casos clínicos con varias versiones del MAG) y `claude/indice-bitacora-20261217` (índice). `main` queda con Portal 1.7.1, Admin 1.0.3, Mail 1.0.1, Hub 1.8.3, Fit 1.4.1 y Fit Hub 1.6.1. En `instalar/` el zip del hub pasa de 1.7.0 a 1.8.3. `INDICE.md` actualizado.
+**Por qué:** muo (19-dic) vio que los plugins de Magen faltaban en la carpeta «Instaladores y plugins» de Drive: el respaldo automático lee `main`, que seguía con las versiones del 12-dic. Aceptó unir las ramas.
+**Probado:** la unión no tuvo conflictos de código (solo en esta bitácora); cada `Version:` de los 6 plugins coincide con su zip en `instalar/`; `php -l` sin errores en los archivos PHP.
+
+## 17-dic-2026 · Índice y respaldo
+**Qué:** Se añade `INDICE.md` (carpetas, versión vigente, instaladores y ramas pendientes) como parte de la organización de la cuenta de GitHub. Antes se hizo un respaldo completo de este repositorio (todas las ramas, `git bundle` verificado) en Google Drive, carpeta «Respaldo GitHub». Sin cambios en el código.
+**Por qué:** muo pidió organizar el GitHub con un índice y una bitácora por proyecto.
+
 ## 14-dic-2026 · Hub 1.8.0 (página interna «MKT Fit» y rol mktfit)
 **Qué:** `includes/class-mh-mktfit.php` (nuevo): rol `mktfit` («MKT Fit») + capacidad `magen_mktfit_use`, página en `parse_request` (prioridad 0, `/mkt-fit/`, ajuste `mktfit_slug`), reglas de acceso (`gate_front`, `gate_admin`, `login_redirect`, `show_admin_bar`, redirección desde `/hub/` y `/analizadores/`) para quien solo tiene el rol (sin capacidades de equipo ni de Analizadores), conexiones (metas `magen_mk_*`, filas `mk_*` en la auditoría), acciones `magen_hub_mk_grant|create|revoke|reset|reels` y descarga de reels con registro (`?descargar=`). `class-mh-mktfit-page.php` (nuevo): HTML de las pestañas Portada, Especialistas, Para todos, Demos y Reels; los demos abren la copia desconectada `assets/demo-fit/` en un iframe con sandbox. `assets/mktfit.css|js` (nuevos). Consola: bloque «Rol mktfit» dentro de Analizadores, subida de reels y etiquetas `mk_*`. Ajustes: «Página MKT Fit». `class-mh-analyzers-page.php`: enlace a MKT Fit para quien tenga los dos roles. `herramientas/reels-fit/` (nuevo): 5 reels en español con la voz humana de MAGEN Fit.
 **Por qué:** muo (14-dic) pidió una página como la de Analizadores, exclusiva de MAGEN Fit, con portada de marketing, los dos demos y por qué es una herramienta para especialistas que marca un antes y un después en el control de la obesidad, para especialistas y público general; 5 videos tipo los de Instagram de Magen Fold, muy humanos; y después «en el hub de magen en analizadores crea un rol que se llame mktfit que son quienes tendrán acceso a esta página».
