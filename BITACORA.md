@@ -1,5 +1,10 @@
 # Bitácora
 
+## 21-dic-2026 · Portal 1.8.0 + Hub 1.9.0: uso legal de AlphaFold DB
+**Qué:** Portal: crédito completo y legible bajo el visor 3D (`class-mp-front.php`, `portal.css`, `structure_credit` por defecto «AlphaFold DB (EMBL-EBI / Google DeepMind)», el «· CC BY 4.0» de ajustes viejos se quita para no repetirlo), nota de uso no clínico y traducciones en/fr/he. Hub: `Magen_Hub_Protein::pick_entry()` (solo AF-<acc>-F1, providerId GDM, no complejo, pdbUrl de alphafold.ebi.ac.uk), caché en `<carpeta privada>/af-cache/<ACC>-vN.pdb` + `<ACC>.json` (metadatos 90 días), user-agent identificable; `public_list` añade entry y version.
+**Por qué:** muo pidió «haz todo eso para que sea legal su uso» tras ver que la licencia de AlphaFold DB permite el uso comercial con atribución. Ninguna técnica para ocultar el uso.
+**Probado:** `pick_entry` contra la respuesta real de la API para P04637 (9 entradas, elige AF-P04637-F1 aunque vaya al final; rechaza otro proveedor y otra dirección); `php -l` en todo con `empaquetar.sh`; captura del crédito con portal.css en Chromium.
+
 ## 19-dic-2026 · Las ramas de trabajo entran en `main`
 **Qué:** Se unen en `main` las ramas `claude/project-thread-n1wzgt` (Hub 1.8.3, que ya contenía 1jud3o, 72o6m6 y 6q8vmp), `claude/project-thread-n06zwk` (casos clínicos con varias versiones del MAG) y `claude/indice-bitacora-20261217` (índice). `main` queda con Portal 1.7.1, Admin 1.0.3, Mail 1.0.1, Hub 1.8.3, Fit 1.4.1 y Fit Hub 1.6.1. En `instalar/` el zip del hub pasa de 1.7.0 a 1.8.3. `INDICE.md` actualizado.
 **Por qué:** muo (19-dic) vio que los plugins de Magen faltaban en la carpeta «Instaladores y plugins» de Drive: el respaldo automático lee `main`, que seguía con las versiones del 12-dic. Aceptó unir las ramas.

@@ -310,4 +310,9 @@ return array(
 	'Tu informe' => 'הדוח שלך',
 	'Informe' => 'דוח',
 	'La estructura 3D solo se puede ver en la página de resultado.' => 'ניתן לצפות במבנה התלת־ממדי רק בדף התוצאה.',
+	'Estructura predicha:' => 'מבנה חזוי:',
+	'Licencia' => 'רישיון',
+	'MAGEN marcó la variante y aplicó los colores.' => 'MAGEN סימנה את הווריאנט והחילה את הצבעים.',
+	'Citas:' => 'מקורות:',
+	'Modelo predicho de la proteína completa, teórico y no validado para uso clínico. La interpretación clínica está en tu informe firmado.' => 'מודל חזוי ותיאורטי של החלבון המלא, שלא אומת לשימוש קליני. הפרשנות הקלינית נמצאת בדוח החתום שלך.',
 );

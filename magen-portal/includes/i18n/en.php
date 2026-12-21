@@ -310,4 +310,9 @@ return array(
 	'Tu informe' => 'Your report',
 	'Informe' => 'Report',
 	'La estructura 3D solo se puede ver en la página de resultado.' => 'The 3D structure can only be viewed on the result page.',
+	'Estructura predicha:' => 'Predicted structure:',
+	'Licencia' => 'License',
+	'MAGEN marcó la variante y aplicó los colores.' => 'MAGEN marked the variant and applied the colours.',
+	'Citas:' => 'References:',
+	'Modelo predicho de la proteína completa, teórico y no validado para uso clínico. La interpretación clínica está en tu informe firmado.' => 'Predicted model of the full protein, theoretical and not validated for clinical use. The clinical interpretation is in your signed report.',
 );
