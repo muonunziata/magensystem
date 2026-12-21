@@ -375,7 +375,7 @@ class Magen_Cloud_Admin {
 		$apps   = Magen_Cloud_Mirror::apps();
 		echo '<div class="wrap"><h1>Análisis</h1>';
 		self::notice();
-		echo '<p>Cada vez que alguien abre un analizador desde su cuenta en <a href="' . esc_url( Magen_Cloud::app_url() ) . '" target="_blank">' . esc_html( Magen_Cloud::app_url() ) . '</a> se usa un análisis del saldo de su laboratorio (la sesión dura ' . (int) Magen_Cloud_Mirror::hours() . ' h; recargar la página no gasta otro).</p>';
+		echo '<p>Cuando alguien abre un analizador desde su cuenta en <a href="' . esc_url( Magen_Cloud::app_url() ) . '" target="_blank">' . esc_html( Magen_Cloud::app_url() ) . '</a> puede trabajar ' . (int) Magen_Cloud_Mirror::hours() . ' h sin volver a entrar. Se usa un análisis del saldo de su laboratorio cada vez que carga un documento (archivo elegido o arrastrado, o el texto del informe pegado) y cuando mete datos a mano en un caso sin documento; abrir el analizador no gasta.</p>';
 		echo '<p><b>Recarga automática:</b> cada período pagado deja el saldo en los «Análisis» del plan. <b>Recarga manual:</b> el saldo solo cambia cuando lo recargas aquí. Lo que sumas a mano se añade al saldo en los dos modos (usa un número negativo para corregir).</p>';
 		echo '<form method="get" style="margin:10px 0"><input type="hidden" name="page" value="magen-cloud-analyses"><label>Mes <input type="month" name="mes" value="' . esc_attr( $period ) . '"></label> <button class="button">Ver</button></form>';
 		if ( ! Magen_Cloud_Mirror::ready() ) {
@@ -449,7 +449,7 @@ class Magen_Cloud_Admin {
 		self::form_open( 'mirror' );
 		echo '<table class="form-table"><tr><th>Dirección del hub escondido</th><td>' . ( null !== $hub ? '<code>MAGEN_CLOUD_MIRROR_HUB_URL</code> definida en wp-config.php' : '<input class="regular-text" name="hub_url" value="' . esc_attr( $raw['hub_url'] ?? '' ) . '" placeholder="https://…/"> <small><code>MAGEN_CLOUD_MIRROR_HUB_URL</code></small>' ) . '<p class="description">Solo la ve este servidor.</p></td></tr>';
 		echo '<tr><th>Clave compartida (32+ caracteres)</th><td>' . ( null !== $sec ? '<code>MAGEN_CLOUD_MIRROR_SECRET</code> definida en wp-config.php' : '<input type="password" autocomplete="off" class="regular-text" name="secret" placeholder="' . esc_attr( Magen_Cloud_Secrets::mask( Magen_Cloud_Secrets::get( 'mirror', 'secret' ) ) ) . '"> <small><code>MAGEN_CLOUD_MIRROR_SECRET</code></small>' ) . '<p class="description">Una sugerencia nueva: <code>' . esc_html( wp_generate_password( 48, false, false ) ) . '</code></p></td></tr>';
-		echo '<tr><th>Horas que dura cada sesión del analizador</th><td><input name="mirror_hours" type="number" min="1" max="24" value="' . (int) Magen_Cloud_Mirror::hours() . '"> <small>Abrir un analizador usa un análisis; durante estas horas recargar la página no gasta otro.</small></td></tr></table><p><button class="button button-primary">Guardar espejo</button></p></form></div>';
+		echo '<tr><th>Horas que dura cada sesión del analizador</th><td><input name="mirror_hours" type="number" min="1" max="24" value="' . (int) Magen_Cloud_Mirror::hours() . '"> <small>Abrir el analizador no gasta; cada documento cargado (o el primer dato manual de un caso sin documento) usa un análisis.</small></td></tr></table><p><button class="button button-primary">Guardar espejo</button></p></form></div>';
 	}
 
 	public static function page_audit() {

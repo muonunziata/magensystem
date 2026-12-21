@@ -2,8 +2,9 @@
 /**
  * Analysis credits («análisis») of each laboratory for the analyzers opened from magenfold.com/app/.
  *
- * - Every laboratory has a balance (tenant meta «credits»). Opening an analyzer from the profile uses one analysis;
- *   the session that opens lasts a few hours (setting «mirror_hours») and reloading it costs nothing more.
+ * - Every laboratory has a balance (tenant meta «credits»). An analysis is used when an input reaches the analyzer
+ *   (muo, 21-dic: «al cargar un documento o colocar información manual ya descuente un análisis»): each document
+ *   loaded, and the first manual entry of a case that has no document. Opening the analyzer costs nothing.
  * - Recharge «auto»: each paid period (renewal, new plan, plan change) puts the balance back to the plan's
  *   «Análisis al mes». Recharge «manual»: the balance only changes when the MAGEN team adds analyses by hand.
  *   Analyses added by hand always add to the balance, in both modes.
@@ -96,7 +97,7 @@ class Magen_Cloud_Credits {
 	/**
 	 * Uses one analysis. Returns the new balance (-1 = unlimited) or WP_Error when there is none left.
 	 */
-	public static function consume( $t, $user_id, $app ) {
+	public static function consume( $t, $user_id, $app, $kind = 'doc' ) {
 		$bal = self::balance( $t );
 		if ( 0 === $bal ) {
 			return new WP_Error( 'magen_credits', 'Tu laboratorio no tiene análisis disponibles. ' . ( 'auto' === self::mode( $t ) ? 'Se recargan con el próximo período pagado, o pide una recarga al equipo MAGEN.' : 'Pide una recarga al equipo MAGEN.' ) );
@@ -112,7 +113,7 @@ class Magen_Cloud_Credits {
 		Magen_Cloud_DB::usage_add( $tid, 'an' );
 		Magen_Cloud_DB::usage_add( $tid, 'an_' . sanitize_key( $app ) );
 		Magen_Cloud_DB::usage_add( $tid, 'an_u' . (int) $user_id );
-		Magen_Cloud_DB::audit( 'analysis_open', $tid, $app . ' · quedan ' . ( $bal < 0 ? '∞' : $bal ) );
+		Magen_Cloud_DB::audit( 'analysis_' . sanitize_key( $kind ), $tid, $app . ' · quedan ' . ( $bal < 0 ? '∞' : $bal ) );
 		return $bal;
 	}
 

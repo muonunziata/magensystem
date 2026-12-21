@@ -8,7 +8,7 @@
  * so every person keeps their own work apart. Only the analyzer of the permit can be opened; any other page of the
  * hub sends back to it. The page is drawn without the theme (no menus, no links to this site).
  *
- * The hub also counts the sessions it receives (per month, laboratory, analyzer and person): MAGEN Hub → «Uso desde
+ * The hub also counts the analyses charged on magenfold.com (per month, laboratory, analyzer and person): MAGEN Hub → «Uso desde
  * magenfold.com». The balance and the recharges live on magenfold.com (MAGEN Cloud → Análisis).
  *
  * Secret: MAGEN Hub → Ajustes → «Espejo», or the constant MAGEN_HUB_MIRROR_SECRET in wp-config.php.
@@ -183,8 +183,12 @@ class Magen_Hub_Mirror {
 	public static function route() {
 		$app = self::$permit['a'];
 		$url = self::analyzer_url( $app );
-		if ( isset( $_GET['magen_mirror_app'] ) ) { // phpcs:ignore
+		if ( isset( $_GET['magen_mirror_count'] ) ) { // phpcs:ignore -- one analysis used on magenfold.com (signed permit).
 			self::count( self::$permit );
+			status_header( 204 );
+			exit;
+		}
+		if ( isset( $_GET['magen_mirror_app'] ) ) { // phpcs:ignore
 			if ( ! $url ) {
 				wp_die( 'Este analizador no está disponible en este momento.', 'MAGEN', array( 'response' => 503 ) );
 			}
@@ -207,9 +211,9 @@ class Magen_Hub_Mirror {
 
 	/* ---------- counters ---------- */
 
-	/** One session = one analysis. Counted once per session id of magenfold.com. */
+	/** One analysis (a document or a manual case) charged on magenfold.com. Counted once per charge id. */
 	private static function count( $d ) {
-		$sid = preg_replace( '/[^a-f0-9]/', '', (string) ( $d['s'] ?? '' ) );
+		$sid = preg_replace( '/[^a-f0-9]/', '', (string) ( $d['c'] ?? '' ) );
 		$key = 'magen_hm_s_' . $sid;
 		if ( '' === $sid || get_transient( $key ) ) {
 			return;
@@ -269,7 +273,7 @@ class Magen_Hub_Mirror {
 		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore
 			echo '<div class="notice notice-success"><p>Guardado.</p></div>';
 		}
-		echo '<p>Análisis que los clientes abrieron desde su cuenta en magenfold.com (cada sesión cuenta uno). El saldo de cada laboratorio y la recarga automática o manual se manejan en magenfold.com → MAGEN Cloud → Análisis.</p>';
+		echo '<p>Análisis que los clientes abrieron desde su cuenta en magenfold.com (cada documento cargado o caso con datos manuales cuenta uno). El saldo de cada laboratorio y la recarga automática o manual se manejan en magenfold.com → MAGEN Cloud → Análisis.</p>';
 		echo '<form method="get"><input type="hidden" name="page" value="magen-hub-mirror"><select name="mes" onchange="this.form.submit()">';
 		foreach ( array_unique( array_merge( array( gmdate( 'Y-m' ) ), array_keys( $all ) ) ) as $p ) {
 			echo '<option ' . selected( $p, $period, false ) . '>' . esc_html( $p ) . '</option>';

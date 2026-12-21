@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Cloud 1.1.1 + MAGEN Hub 1.10.1 (21-dic-2026): el análisis se descuenta al cargar el input
+- Pedido de muo: «que sea por carga de input: al cargar un documento o colocar información manual ya descuente un análisis».
+- **Cloud:** abrir el analizador ya no gasta. Un script en la página del espejo pide un análisis al cargar un documento (archivo, arrastre o texto pegado) y con el primer dato manual de un caso sin documento; sin saldo detiene la carga y avisa. La píldora se actualiza al momento.
+- **Hub:** cuenta cada análisis que le avisa magenfold.com (antes contaba sesiones).
+
 ## MAGEN Cloud 1.1.0 + MAGEN Hub 1.10.0 (21-dic-2026): analizar desde el perfil, con el hub escondido
 - Pedido de muo: con el SaaS, cada persona entra con su usuario y abre el analizador desde su perfil en magenfold.com, sin que se vea dónde está; contadores de análisis y recarga automática o manual desde el panel administrativo.
 - **MAGEN Cloud 1.1.0:** «Analiza ahora» en la app (`/app/`) con el saldo y los análisis del mes; los analizadores se usan en `magenfold.com/app/m/…` a través de un espejo en el servidor (el navegador nunca ve la dirección del hub). Saldo de análisis por laboratorio con recarga automática (cada período pagado) o manual, recargas a mano con motivo, contadores por mes, analizador y persona en MAGEN Cloud → Análisis. Columna «Análisis» en Planes (Prueba 3, Laboratorio 40, Clínica 150, Empresa 600). Ajustes → «Espejo de los analizadores».

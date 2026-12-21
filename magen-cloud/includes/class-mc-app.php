@@ -466,7 +466,7 @@ class Magen_Cloud_App {
 				</form>
 			<?php endforeach; ?>
 			</div>
-			<p class="mc-note">Cada vez que abres un analizador se usa un análisis; la sesión dura <?php echo (int) Magen_Cloud_Mirror::hours(); ?> h y recargar la página no gasta otro. <?php echo 'auto' === Magen_Cloud_Credits::mode( $t ) ? 'El saldo se recarga solo con cada período pagado.' : 'El saldo lo recarga el equipo MAGEN.'; ?></p>
+			<p class="mc-note">Abrir el analizador no gasta: se usa un análisis cada vez que cargas un documento, o al meter datos a mano en un caso sin documento. <?php echo 'auto' === Magen_Cloud_Credits::mode( $t ) ? 'El saldo se recarga solo con cada período pagado.' : 'El saldo lo recarga el equipo MAGEN.'; ?></p>
 		</div>
 		<div class="mc-grid">
 			<div class="mc-card"><h3>Casos este mes</h3><b class="mc-big"><?php echo (int) $used; ?><small> / <?php echo $lim > 0 ? (int) $lim : '∞'; ?></small></b><?php echo self::bar( $used, $lim ); // phpcs:ignore ?></div>

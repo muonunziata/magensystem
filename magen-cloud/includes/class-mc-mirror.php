@@ -5,7 +5,7 @@
  *
  *   browser ⇄ magenfold.com/app/m/… (this class, server side) ⇄ hidden hub (MAGEN Hub «Espejo»)
  *
- * - «Abrir» uses one analysis (Magen_Cloud_Credits) and opens a session: a random id kept in a cookie limited to
+ * - «Abrir» opens a session (free; it needs analyses left): a random id kept in a cookie limited to
  *   /app/m/ and in a transient on this server, tied to the person and the laboratory, valid for «mirror_hours».
  * - Each request of that session is forwarded to the hub with the header X-Magen-Mirror: a permit signed with
  *   HMAC-SHA256 (shared secret) that expires in two minutes and names the laboratory, the person and the analyzer.
@@ -14,6 +14,10 @@
  * - Text answers (HTML, CSS, JS, JSON) are rewritten so the hub's address becomes magenfold.com/app/m; redirects too.
  * - Only what the analyzers need passes: their pages, files under wp-content / wp-includes, admin-ajax.php and the
  *   REST API. Sign-in, wp-admin and the rest of the hub are refused here and again on the hub.
+ * - Analyses are charged on input (muo, 21-dic): a small script added to the analyzer page asks
+ *   /app/m/__magen/charge for one analysis when a document is loaded (file chosen, dropped or report text pasted)
+ *   or, in a case without a document, at the first manual entry. With no analyses left the input is stopped.
+ *   Each charge is also reported to the hub, which keeps its own counters.
  *
  * Settings: MAGEN Cloud → Ajustes → «Espejo de los analizadores» or constants in wp-config.php:
  *   MAGEN_CLOUD_MIRROR_HUB_URL   (e.g. https://hub-escondido.example/)
@@ -36,8 +40,15 @@ class Magen_Cloud_Mirror {
 	/** Analyzers that can be opened, and the plan product that includes each one. */
 	public static function apps() {
 		return apply_filters( 'magen_cloud_mirror_apps', array(
-			'ngs'       => array( 'name' => 'Analizador NGS', 'text' => 'Variantes, MLPA/CNV, estructura 3D y el informe final.', 'products' => array( 'ngs', 'mlpa' ) ),
-			'cariotipo' => array( 'name' => 'Analizador de cariotipo', 'text' => 'De las fotos de la metafase al cariotipo ordenado y la fórmula ISCN.', 'products' => array( 'cariotipo' ) ),
+			'ngs'       => array(
+				'name' => 'Analizador NGS', 'text' => 'Variantes, MLPA/CNV, estructura 3D y el informe final.', 'products' => array( 'ngs', 'mlpa' ),
+				// Inputs that use an analysis: document (file field, drop zone, pasted report) and manual entry.
+				'charge' => array( 'file' => '#quickFileInput', 'drop' => '#quickDropzone', 'paste' => '#quickPasteArea', 'manual' => '#btnAddVariant,#btnAddCnv', 'manual_text' => '#txtLabAlts,#txtLabPgx' ),
+			),
+			'cariotipo' => array(
+				'name' => 'Analizador de cariotipo', 'text' => 'De las fotos de la metafase al cariotipo ordenado y la fórmula ISCN.', 'products' => array( 'cariotipo' ),
+				'charge' => array( 'file' => '.cario-drop input[type=file],input.cario-file', 'drop' => '.cario-drop', 'paste' => '', 'manual' => '', 'manual_text' => '' ),
+			),
 		) );
 	}
 
@@ -113,13 +124,12 @@ class Magen_Cloud_Mirror {
 		if ( $cur && $cur['app'] === $app && (int) $cur['tenant'] === (int) $t['id'] ) {
 			return self::base() . '/?magen_mirror_app=' . rawurlencode( $app );
 		}
-		$bal = Magen_Cloud_Credits::consume( $t, $uid, $app );
-		if ( is_wp_error( $bal ) ) {
-			return $bal;
+		if ( 0 === Magen_Cloud_Credits::balance( $t ) ) {
+			return new WP_Error( 'magen_credits', 'Tu laboratorio no tiene análisis disponibles. ' . ( 'auto' === Magen_Cloud_Credits::mode( $t ) ? 'Se recargan con el próximo período pagado, o pide una recarga al equipo MAGEN.' : 'Pide una recarga al equipo MAGEN.' ) );
 		}
 		$sid = wp_generate_password( 40, false, false );
 		$exp = time() + self::hours() * HOUR_IN_SECONDS;
-		set_transient( self::session_key( $sid ), array( 'tenant' => (int) $t['id'], 'user' => $uid, 'app' => $app, 'exp' => $exp, 'left' => $bal ), self::hours() * HOUR_IN_SECONDS );
+		set_transient( self::session_key( $sid ), array( 'tenant' => (int) $t['id'], 'user' => $uid, 'app' => $app, 'exp' => $exp ), self::hours() * HOUR_IN_SECONDS );
 		$path = (string) wp_parse_url( Magen_Cloud::app_url(), PHP_URL_PATH ); // /app/: the profile sees the session too.
 		setcookie( self::COOKIE, $sid, array( 'expires' => $exp, 'path' => $path, 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
 		$_COOKIE[ self::COOKIE ] = $sid;
@@ -127,7 +137,7 @@ class Magen_Cloud_Mirror {
 	}
 
 	/** Permit for the hub: base64url(JSON).hex(HMAC-SHA256). Valid for two minutes. */
-	private static function permit( $s, $t ) {
+	private static function permit( $s, $t, $extra = array() ) {
 		$u    = wp_get_current_user();
 		$data = array(
 			'v'  => 1,
@@ -140,7 +150,7 @@ class Magen_Cloud_Mirror {
 			's'  => substr( hash( 'sha256', $s['sid'] ), 0, 24 ),
 			'ip' => Magen_Cloud::client_ip(),
 			'x'  => time() + 120,
-		);
+		) + $extra;
 		$b64 = rtrim( strtr( base64_encode( wp_json_encode( $data ) ), '+/', '-_' ), '=' );
 		return $b64 . '.' . hash_hmac( 'sha256', $b64, self::secret() );
 	}
@@ -207,6 +217,9 @@ class Magen_Cloud_Mirror {
 		$t = Magen_Cloud_Tenants::get( (int) $s['tenant'] );
 		if ( ! $t || ! Magen_Cloud_Tenants::member_role( (int) $t['id'], get_current_user_id() ) || ! Magen_Cloud_Tenants::can_use( $t ) ) {
 			self::deny( 403, 'Tu cuenta no tiene acceso a este analizador.' );
+		}
+		if ( '__magen/charge' === $p ) {
+			self::charge( $s, $t );
 		}
 		if ( ! self::path_allowed( $p ) ) {
 			self::deny( 404, 'Esta dirección no forma parte del analizador.' );
@@ -288,7 +301,7 @@ class Magen_Cloud_Mirror {
 	}
 
 	/** One request to the hub. Returns array( code, headers[], body ) or WP_Error. */
-	private static function http( $method, $url, $headers, $body ) {
+	private static function http( $method, $url, $headers, $body, $timeout = 0 ) {
 		if ( ! function_exists( 'curl_init' ) ) {
 			return new WP_Error( 'magen_mirror', 'Falta la extensión curl de PHP.' );
 		}
@@ -300,7 +313,7 @@ class Magen_Cloud_Mirror {
 			CURLOPT_FOLLOWLOCATION => false,
 			CURLOPT_HTTPHEADER     => $headers,
 			CURLOPT_CONNECTTIMEOUT => 10,
-			CURLOPT_TIMEOUT        => (int) apply_filters( 'magen_cloud_mirror_timeout', 180 ),
+			CURLOPT_TIMEOUT        => $timeout ? (int) $timeout : (int) apply_filters( 'magen_cloud_mirror_timeout', 180 ),
 			CURLOPT_ENCODING       => '',
 			CURLOPT_USERAGENT      => 'MAGEN-Cloud-Mirror/' . MAGEN_CLOUD_VERSION,
 			CURLOPT_HEADERFUNCTION => function ( $ch, $line ) use ( &$resp_headers ) {
@@ -359,12 +372,73 @@ class Magen_Cloud_Mirror {
 		return str_ireplace( $hp['host'], $bp['host'], $text );
 	}
 
-	private static function bar( $s ) {
-		$left = (int) ( $s['left'] ?? -1 );
+	/** One analysis for an input of the analyzer (POST from the page script). Answers JSON and stops. */
+	private static function charge( $s, $t ) {
+		nocache_headers();
+		$in   = json_decode( (string) file_get_contents( 'php://input' ), true );
+		$in   = is_array( $in ) ? $in : array();
+		$kind = in_array( $in['kind'] ?? '', array( 'doc', 'manual' ), true ) ? $in['kind'] : 'doc';
+		$id   = preg_replace( '/[^a-zA-Z0-9]/', '', (string) ( $in['id'] ?? '' ) );
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! wp_verify_nonce( (string) ( $in['nonce'] ?? '' ), 'magen_mirror_charge' ) || strlen( $id ) < 8 ) {
+			wp_send_json( array( 'ok' => false, 'msg' => 'La sesión caducó. Abre el analizador de nuevo desde tu cuenta.' ), 403 );
+		}
+		$key  = 'magen_cmc_' . md5( $s['sid'] . '|' . $id );
+		$done = get_transient( $key );
+		if ( false !== $done ) {
+			wp_send_json( array( 'ok' => true, 'left' => (int) $done, 'again' => true ) );
+		}
+		$bal = Magen_Cloud_Credits::consume( $t, get_current_user_id(), $s['app'], $kind );
+		if ( is_wp_error( $bal ) ) {
+			wp_send_json( array( 'ok' => false, 'left' => 0, 'msg' => $bal->get_error_message() ), 402 );
+		}
+		set_transient( $key, (int) $bal, self::hours() * HOUR_IN_SECONDS );
+		// The hub keeps its own counters: tell it (best effort, does not hold the answer if the hub is slow).
+		self::http( 'GET', self::hub_url() . '?magen_mirror_count=1', array( 'X-Magen-Mirror: ' . self::permit( $s, $t, array( 'k' => $kind, 'c' => substr( hash( 'sha256', $key ), 0, 24 ) ) ) ), null, 8 );
+		wp_send_json( array( 'ok' => true, 'left' => (int) $bal ) );
+	}
+
+	/** Pill «← Mi cuenta · quedan N análisis» and the script that charges one analysis per input. */
+	private static function bar( $s, $t ) {
+		$left = Magen_Cloud_Credits::balance( $t );
 		$apps = self::apps();
-		$name = isset( $apps[ $s['app'] ] ) ? $apps[ $s['app'] ]['name'] : '';
+		$app  = isset( $apps[ $s['app'] ] ) ? $apps[ $s['app'] ] : array( 'name' => '', 'charge' => array() );
 		$css  = 'position:fixed;z-index:2147483000;right:12px;bottom:12px;display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:999px;background:#0b2a4a;color:#fff;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
-		return '<div id="magen-mirror-bar" style="' . $css . '"><a href="' . esc_url( Magen_Cloud::app_url() ) . '" style="color:#fff;text-decoration:none">← Mi cuenta</a><span style="opacity:.75">' . esc_html( $name ) . ( $left >= 0 ? ' · quedan ' . $left . ' análisis' : '' ) . '</span></div>';
+		$cfg  = array(
+			'url'   => self::base() . '/__magen/charge',
+			'nonce' => wp_create_nonce( 'magen_mirror_charge' ),
+			'left'  => $left,
+			'sel'   => wp_parse_args( (array) ( $app['charge'] ?? array() ), array( 'file' => '', 'drop' => '', 'paste' => '', 'manual' => '', 'manual_text' => '' ) ),
+			'empty' => 'Tu laboratorio no tiene análisis disponibles. Pide una recarga desde tu cuenta.',
+		);
+		$html  = '<div id="magen-mirror-bar" style="' . $css . '"><a href="' . esc_url( Magen_Cloud::app_url() ) . '" style="color:#fff;text-decoration:none">← Mi cuenta</a><span style="opacity:.75">' . esc_html( $app['name'] ) . ' · <span id="magen-mirror-left">' . ( $left < 0 ? 'análisis sin límite' : 'quedan ' . (int) $left . ' análisis' ) . '</span></span></div>';
+		$html .= '<script id="magen-mirror-charge">' . self::charge_js( $cfg ) . '</script>';
+		return $html;
+	}
+
+	/**
+	 * Page script. A document (file chosen or dropped, report text pasted) always uses one analysis and starts a new
+	 * case; a manual entry uses one only when the case has no document yet. With no analyses left the input is
+	 * stopped before the analyzer sees it.
+	 */
+	private static function charge_js( $cfg ) {
+		return '(function(c){"use strict";'
+			. 'var left=c.left,manualPaid=false,lastPaste="",busy={};'
+			. 'function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,10);}'
+			. 'function show(){var e=document.getElementById("magen-mirror-left");if(e)e.textContent=left<0?"análisis sin límite":"quedan "+left+" análisis";}'
+			. 'function stop(){var o=document.getElementById("magen-mirror-stop");if(!o){o=document.createElement("div");o.id="magen-mirror-stop";o.setAttribute("style","position:fixed;inset:0;z-index:2147483001;background:rgba(11,42,74,.82);display:flex;align-items:center;justify-content:center;font:600 18px/1.5 system-ui,sans-serif;color:#fff;text-align:center;padding:24px");o.innerHTML="<div style=\\"max-width:520px\\"><p></p><a style=\\"color:#7ee0c3\\"></a></div>";o.querySelector("p").textContent=c.empty;var a=o.querySelector("a");a.href=document.querySelector("#magen-mirror-bar a").href;a.textContent="Ir a mi cuenta";document.body.appendChild(o);}}'
+			. 'function pay(kind){var id=uid();busy[id]=1;return fetch(c.url,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:kind,id:id,nonce:c.nonce})}).then(function(r){return r.json();}).then(function(j){delete busy[id];if(typeof j.left==="number")left=j.left;show();if(!j.ok)stop();return j.ok;}).catch(function(){delete busy[id];return true;});}'
+			. 'function m(el,s){return s&&el&&el.closest&&el.closest(s);}'
+			. 'function blockIf(e){if(left===0){e.preventDefault();e.stopImmediatePropagation();if(e.target&&e.target.type==="file")e.target.value="";stop();return true;}return false;}'
+			// Document: file field.
+			. 'document.addEventListener("change",function(e){var t=e.target;if(m(t,c.sel.file)&&t.files&&t.files.length){if(blockIf(e))return;manualPaid=true;pay("doc");}},true);'
+			// Document: dropped files.
+			. 'document.addEventListener("drop",function(e){if(m(e.target,c.sel.drop)&&e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){if(blockIf(e))return;manualPaid=true;pay("doc");}},true);'
+			// Document: report text pasted or typed (counted once the text settles and is different from the last one).
+			. 'var pt;document.addEventListener("input",function(e){var t=e.target;if(m(t,c.sel.paste)){clearTimeout(pt);pt=setTimeout(function(){var v=(t.value||"").trim();if(v.length<20||v===lastPaste)return;lastPaste=v;if(left===0){t.value="";stop();return;}manualPaid=true;pay("doc");},1200);}else if(m(t,c.sel.manual_text)&&!manualPaid&&(t.value||"").trim().length>2){if(left===0){t.value="";stop();return;}manualPaid=true;pay("manual");}},true);'
+			. 'document.addEventListener("paste",function(e){if(m(e.target,c.sel.paste)&&left===0){e.preventDefault();stop();}},true);'
+			// Manual entry: first «Agregar» of a case without a document.
+			. 'document.addEventListener("click",function(e){if(!m(e.target,c.sel.manual))return;if(left===0){e.preventDefault();e.stopImmediatePropagation();stop();return;}if(!manualPaid){manualPaid=true;pay("manual");}},true);'
+			. '})(' . wp_json_encode( $cfg ) . ');';
 	}
 
 	private static function respond( $res, $s, $t ) {
@@ -397,7 +471,7 @@ class Magen_Cloud_Mirror {
 			$body = self::rewrite( $body );
 			if ( 0 === strpos( $ctype, 'text/html' ) && false !== stripos( $body, '<body' ) ) {
 				$body = preg_replace( '#<meta name=["\']generator["\'][^>]*>|<link rel=["\'](https://api\.w\.org/|EditURI|wlwmanifest|shortlink|pingback)["\'][^>]*>#i', '', $body );
-				$body = preg_replace( '#(<body[^>]*>)#i', '$1' . self::bar( $s ), $body, 1 );
+				$body = preg_replace( '#(<body[^>]*>)#i', '$1' . self::bar( $s, $t ), $body, 1 );
 			}
 		}
 		header( 'Content-Length: ' . strlen( $body ) );
