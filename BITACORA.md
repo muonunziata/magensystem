@@ -1,9 +1,9 @@
 # Bitácora
 
 ## 21-dic-2026 · MAGEN Hub 1.11.0: rol «Interno» y documentos internos
-- Qué: `includes/class-mh-docs.php` (Magen_Hub_Docs: rol `magen_interno` con `magen_analyzers_use` + `magen_docs_internos`, carpeta `<privada>/documentos`, descarga `?doc=` desde la página Analizadores, formularios de la consola). `Magen_Hub_Analyzers::only()` también encierra al rol Interno en su página. Pestaña «Documentos» solo para quien tiene el rol (los administradores la ven si se dan el rol). Registro `an_doc`.
+- Qué: la página Analizadores pasa a ser solo para el rol Interno y los administradores (`can_enter`; muo: «el rol Interno es el único rol además del admin con acceso a Analizadores»); el seed de casamen.demo queda desactivado y la consola ya no crea cuentas «Analizadores». `includes/class-mh-docs.php` (Magen_Hub_Docs: rol `magen_interno` con `magen_analyzers_use` + `magen_docs_internos`, carpeta `<privada>/documentos`, descarga `?doc=` desde la página Analizadores, formularios de la consola). `Magen_Hub_Analyzers::only()` también encierra al rol Interno en su página. Pestaña «Documentos» solo para quien tiene el rol (los administradores la ven si se dan el rol). Registro `an_doc`.
 - Por qué: muo quiere el documento de patente (con membrete MAGEN) descargable solo para socios y abogados, con un rol «Interno».
-- Probado en el hub de prueba: usuario Interno ve la pestaña y descarga el archivo idéntico; usuario Analizadores no ve la pestaña y `?doc=` le da 404; sin sesión va al login; la carpeta no se sirve por URL; la consola crea usuarios Interno y sube documentos; 390 px sin desborde.
+- Probado en el hub de prueba: usuario Interno ve la pestaña y descarga el archivo idéntico; usuario con el rol anterior Analizadores recibe «sin acceso» (403); administrador ve todo; espejo de magenfold.com sin cambios (t9: NGS y cariotipo descuentan, 0 peticiones al hub); sin sesión va al login; la carpeta no se sirve por URL; la consola crea usuarios Interno y sube documentos; 390 px sin desborde.
 - El documento no va al repo (es confidencial): se sube desde la consola.
 
 ## 21-dic-2026 · MAGEN Cloud 1.3.0: modalidad suscripción o detallado, forma de pago y checklist del informe

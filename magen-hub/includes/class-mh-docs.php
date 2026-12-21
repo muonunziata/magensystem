@@ -1,9 +1,9 @@
 <?php
 /**
- * «Documentos» tab of the internal «Analizadores» page: private files (patent draft, contracts…) only for the role
- * «Interno» (pedido de muo: partners and lawyers). Files live in the hub's private folder, never in a public URL, and
- * are downloaded through the page after the role check. Administrators upload and remove them from the console but
- * only see the tab if they also have the role. Interno people, like the analyzer people, only reach this page.
+ * Role «Interno» and the «Documentos» tab of the internal «Analizadores» page (pedidos de muo, 21-dic: partners and
+ * lawyers; «el rol Interno es el único rol, además del admin, con acceso a Analizadores»). Private files (patent
+ * draft, contracts…) live in the hub's private folder, never in a public URL, and are downloaded through the page after
+ * the role check. Interno people only reach this page.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -37,6 +37,10 @@ class Magen_Hub_Docs {
 		if ( ! get_role( self::ROLE ) ) {
 			add_role( self::ROLE, 'Interno', array( 'read' => true, Magen_Hub_Analyzers::CAP => true, self::CAP => true ) );
 		}
+		$admin = get_role( 'administrator' );
+		if ( $admin && ! $admin->has_cap( self::CAP ) ) {
+			$admin->add_cap( self::CAP );
+		}
 	}
 
 	public static function users() {
@@ -49,7 +53,7 @@ class Magen_Hub_Docs {
 		return $d;
 	}
 
-	/** Only the role «Interno» (never the mirror's per-customer users). */
+	/** The role «Interno» and administrators (never the mirror's per-customer users). */
 	public static function can_see( $u = null ) {
 		$u = $u ? $u : wp_get_current_user();
 		return $u && $u->exists() && user_can( $u, self::CAP ) && 0 !== strpos( (string) $u->user_login, 'mc_' );
@@ -194,10 +198,9 @@ class Magen_Hub_Docs {
 
 	/** Console card (tab «Analizadores», administrators): people with the role and the documents. */
 	public static function console_card( $form ) {
-		$users = self::users();
-		$docs  = self::all();
-		$out   = '<div class="hc-card"><div class="hc-card-h"><h2>Rol Interno y documentos (' . count( $users ) . ' personas, ' . count( $docs ) . ' documentos)</h2></div>'
-			. '<p class="hc-muted">Solo las cuentas con el rol <b>Interno</b> (socios y abogados) ven la pestaña «Documentos» de la página Analizadores y pueden descargarlos. Entran con su usuario en <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> y no ven nada más del sitio. Cada descarga queda en el registro.</p>'
+		$docs = self::all();
+		$out  = '<div class="hc-card"><div class="hc-card-h"><h2>Rol Interno y documentos (' . count( self::users() ) . ' personas, ' . count( $docs ) . ' documentos)</h2></div>'
+			. '<p class="hc-muted">La página Analizadores es solo para el rol <b>Interno</b> (socios y abogados) y los administradores. Ellos ven la pestaña «Documentos» y descargan los archivos. Entran con su usuario en <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> y no ven nada más del sitio. Cada descarga queda en el registro.</p>'
 			. '<section class="hc-grid2"><div>'
 			. '<h3>Crear un usuario Interno</h3>' . $form( 'magen_hub_int_create', null, '<p><input type="text" name="login" required placeholder="usuario" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: si la dejas vacía le llega un correo)" style="width:100%"></p><button class="hc-btn">Crear usuario Interno</button>' )
 			. '<h3>Dar el rol Interno a una cuenta existente</h3>' . $form( 'magen_hub_int_grant', null, '<p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar el rol Interno</button>' )
@@ -209,13 +212,6 @@ class Magen_Hub_Docs {
 				. $form( 'magen_hub_docs_delete', null, '<input type="hidden" name="doc" value="' . esc_attr( $d['name'] ) . '"><button class="hc-btn hc-btn-sm hc-btn-danger">Quitar</button>', '¿Quitar «' . $d['title'] . '»?', false, 'hc-inline' ) . '</p>';
 		}
 		$out .= '</div></section>';
-		if ( $users ) {
-			$out .= '<h3>Personas con el rol Interno</h3>';
-			foreach ( $users as $x ) {
-				$out .= '<p><strong>' . esc_html( $x->display_name ) . '</strong> <small class="hc-muted">' . esc_html( $x->user_login . ' · ' . $x->user_email ) . '</small> '
-					. $form( 'magen_hub_int_revoke', null, '<input type="hidden" name="user_id" value="' . (int) $x->ID . '"><button class="hc-btn hc-btn-sm hc-btn-danger">Quitar el rol</button>', '¿Quitar el rol Interno a ' . $x->user_login . '?', false, 'hc-inline' ) . '</p>';
-			}
-		}
 		return $out . '</div>';
 	}
 

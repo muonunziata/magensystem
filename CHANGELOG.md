@@ -2,9 +2,10 @@
 
 ## MAGEN Hub 1.11.0 (21-dic-2026): rol «Interno» y pestaña «Documentos»
 - Pedidos de muo: «agrégale el membrete de MAGEN a este documento y súbelo en la página de analizadores para poder descargarse»; «esta página de analizadores solo tendrán acceso interno abogados y socios, no es pública»; «crea un rol que se llame interno para que solo ese rol tenga acceso».
-- **Rol «Interno»** (`magen_interno`): entra a la página Analizadores del hub y es el único que ve la pestaña **Documentos** y descarga sus archivos. Como el rol Analizadores, no ve nada más del sitio.
+- muo: «el rol Interno es el único rol, además del admin, con acceso a Analizadores».
+- **Rol «Interno»** (`magen_interno`): con los administradores, es el único que entra a la página Analizadores del hub y ve la pestaña **Documentos**. No ve nada más del sitio. Las cuentas con solo el rol anterior «Analizadores MAGEN» (y el equipo del hub que no es administrador) ya no entran; casamen.demo ya no recibe acceso sola. El espejo de magenfold.com sigue igual.
 - **Documentos:** se guardan en la carpeta privada del hub (fuera de la web) y se descargan por la página tras comprobar el rol; cada descarga queda en el registro. El espejo de magenfold.com nunca los alcanza.
-- **`/hub/` → Analizadores → «Rol Interno y documentos»:** crear un usuario Interno, dar el rol a una cuenta existente, quitarlo, y subir o quitar documentos (.docx, .pdf, .xlsx, .pptx, .odt).
+- **`/hub/` → Analizadores → «Rol Interno y documentos»:** crear un usuario Interno, dar el rol a una cuenta existente y subir o quitar documentos; la tabla de abajo muestra quién entra y permite quitar el acceso (.docx, .pdf, .xlsx, .pptx, .odt).
 
 ## MAGEN Cloud 1.3.0 (21-dic-2026): dos modalidades, suscripción o detallado por caso
 - Pedido de muo: «ahora tiene dos modalidades, la de suscripción (tantos análisis mensuales) y detallado, que es el que teníamos (más costoso), donde el usuario envía el archivo y nosotros lo analizamos según lo que requiera y entregamos el análisis; crea en el perfil la posibilidad de que el cliente elija la modalidad y forma de pago; de ser unitario, que elija de todo lo que ofrecemos un checklist para el informe».

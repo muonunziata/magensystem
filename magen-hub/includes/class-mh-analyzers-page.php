@@ -64,7 +64,7 @@ class Magen_Hub_Analyzers_Page {
 
 	public static function denied() {
 		self::head( 'Sin acceso' );
-		echo '<body class="an an-center"><div class="an-denied"><img src="' . esc_url( MAGEN_HUB_URL . 'assets/brand/magen-fold-mark.webp' ) . '" alt="Magen Fold"><h1>Esta cuenta no tiene acceso a los analizadores</h1><p>Pide acceso al administrador de MAGEN.</p><a class="an-btn" href="' . esc_url( wp_logout_url( Magen_Hub_Analyzers::url() ) ) . '">Cambiar de usuario</a></div></body></html>';
+		echo '<body class="an an-center"><div class="an-denied"><img src="' . esc_url( MAGEN_HUB_URL . 'assets/brand/magen-fold-mark.webp' ) . '" alt="Magen Fold"><h1>Esta cuenta no tiene acceso a esta página</h1><p>Es solo para el equipo interno de MAGEN. Pide el rol Interno al administrador.</p><a class="an-btn" href="' . esc_url( wp_logout_url( Magen_Hub_Analyzers::url() ) ) . '">Cambiar de usuario</a></div></body></html>';
 	}
 
 	public static function render() {
@@ -193,7 +193,7 @@ class Magen_Hub_Analyzers_Page {
 	</section>
 	<?php if ( Magen_Hub_Docs::can_see( $u ) ) : ?>
 	<section class="an-panel" id="documentos" data-an-panel="documentos">
-		<div class="an-intro"><h2>Documentos internos</h2><p>Solo para socios y abogados de MAGEN (rol Interno). Son confidenciales: no los reenvíes ni los publiques. Cada descarga queda registrada con tu usuario.</p></div>
+		<div class="an-intro"><h2>Documentos internos</h2><p>Solo para socios y abogados de MAGEN. Son confidenciales: no los reenvíes ni los publiques. Cada descarga queda registrada con tu usuario.</p></div>
 		<?php $docs = Magen_Hub_Docs::all(); ?>
 		<?php if ( $docs ) : ?>
 		<div class="an-grid">
