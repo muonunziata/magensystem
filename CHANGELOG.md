@@ -1,5 +1,11 @@
 # Cambios
 
+## MAGEN Cloud 1.1.0 + MAGEN Hub 1.10.0 (21-dic-2026): analizar desde el perfil, con el hub escondido
+- Pedido de muo: con el SaaS, cada persona entra con su usuario y abre el analizador desde su perfil en magenfold.com, sin que se vea dónde está; contadores de análisis y recarga automática o manual desde el panel administrativo.
+- **MAGEN Cloud 1.1.0:** «Analiza ahora» en la app (`/app/`) con el saldo y los análisis del mes; los analizadores se usan en `magenfold.com/app/m/…` a través de un espejo en el servidor (el navegador nunca ve la dirección del hub). Saldo de análisis por laboratorio con recarga automática (cada período pagado) o manual, recargas a mano con motivo, contadores por mes, analizador y persona en MAGEN Cloud → Análisis. Columna «Análisis» en Planes (Prueba 3, Laboratorio 40, Clínica 150, Empresa 600). Ajustes → «Espejo de los analizadores».
+- **MAGEN Hub 1.10.0:** «Espejo»: acepta los permisos firmados de magenfold.com (HMAC, 2 minutos), crea un usuario propio por persona con el rol «Analizadores MAGEN», abre solo el analizador de la sesión, sin tema ni enlaces al hub; página «Uso desde magenfold.com» con los contadores y la clave.
+- Guía: `docs/SAAS.md` → «Analizar desde el perfil: el espejo».
+
 ## MAGEN Cloud 1.0.0 + MAGEN Conector 1.0.0 + MAGEN Portal 1.8.1 (21-dic-2026): MAGEN como SaaS
 - Pedido de muo: preparar la plataforma para venderla como SaaS, con las pasarelas de pago más usadas listas para activar.
 - **MAGEN Cloud 1.0.0 (nuevo):** cuentas por laboratorio o clínica con equipo y roles; planes con casos al mes, casos adicionales, personas, casos a la vez, tamaño de archivo, API y conector; facturas con renovación, gracia de 7 días y suspensión; cola de casos con límite por cliente y reintentos; API con claves y licencias atadas a dominios; app del cliente en `/app/`; pantallas del equipo en wp-admin → MAGEN Cloud. Pasarelas Stripe, PayPal, Mercado Pago y Binance Pay (se activan con las claves de muo; sin claves reales en el código) junto a Pago Móvil, transferencia y Zelle con comprobante. Guía: `docs/SAAS.md`.

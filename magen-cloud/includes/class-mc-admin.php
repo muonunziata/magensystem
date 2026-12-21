@@ -21,6 +21,7 @@ class Magen_Cloud_Admin {
 		}
 		add_menu_page( 'MAGEN Cloud', 'MAGEN Cloud', $cap, 'magen-cloud', array( __CLASS__, 'page_tenants' ), 'dashicons-cloud', 58 );
 		add_submenu_page( 'magen-cloud', 'Laboratorios', 'Laboratorios', $cap, 'magen-cloud', array( __CLASS__, 'page_tenants' ) );
+		add_submenu_page( 'magen-cloud', 'Análisis', 'Análisis', $cap, 'magen-cloud-analyses', array( __CLASS__, 'page_analyses' ) );
 		add_submenu_page( 'magen-cloud', 'Facturas', 'Facturas', $cap, 'magen-cloud-invoices', array( __CLASS__, 'page_invoices' ) );
 		add_submenu_page( 'magen-cloud', 'Cola de casos', 'Cola de casos', $cap, 'magen-cloud-queue', array( __CLASS__, 'page_queue' ) );
 		add_submenu_page( 'magen-cloud', 'Planes', 'Planes', 'manage_options', 'magen-cloud-plans', array( __CLASS__, 'page_plans' ) );
@@ -109,6 +110,7 @@ class Magen_Cloud_Admin {
 						'year'       => (float) str_replace( ',', '.', $row['year'] ?? 0 ),
 						'trial_days' => (int) ( $row['trial_days'] ?? 0 ),
 						'cases'      => (int) ( $row['cases'] ?? 0 ),
+						'analyses'   => (int) ( $row['analyses'] ?? 0 ),
 						'users'      => (int) ( $row['users'] ?? 0 ),
 						'concurrent' => max( 1, (int) ( $row['concurrent'] ?? 1 ) ),
 						'file_mb'    => max( 1, (int) ( $row['file_mb'] ?? 50 ) ),
@@ -171,6 +173,31 @@ class Magen_Cloud_Admin {
 				update_option( 'magen_cloud_settings', $s );
 				self::back( 'magen-cloud-settings', 'Ajustes guardados.' );
 				break;
+			case 'credits':
+				$t = Magen_Cloud_Tenants::get( (int) $p( 'id' ) );
+				if ( $t ) {
+					$mode = 'manual' === $p( 'mode' ) ? 'manual' : 'auto';
+					if ( Magen_Cloud_Credits::mode( $t ) !== $mode ) {
+						Magen_Cloud_Credits::set_mode( $t, $mode );
+					}
+					$qty = (int) $p( 'qty' );
+					if ( $qty ) {
+						Magen_Cloud_Credits::add( Magen_Cloud_Tenants::get( (int) $t['id'] ), $qty, $p( 'why' ) );
+					}
+				}
+				self::back( 'magen-cloud-analyses', 'Análisis de ' . ( $t ? $t['name'] : '' ) . ' actualizados.' );
+				break;
+			case 'mirror':
+				if ( ! current_user_can( 'manage_options' ) ) {
+					wp_die( 'Sin permiso.' );
+				}
+				Magen_Cloud_Secrets::save( 'mirror', array( 'hub_url' => esc_url_raw( $p( 'hub_url' ) ), 'secret' => $p( 'secret' ) ), array( 'secret' ) );
+				$s                 = Magen_Cloud::settings();
+				$s['mirror_hours'] = max( 1, min( 24, (int) $p( 'mirror_hours' ) ) );
+				update_option( 'magen_cloud_settings', $s );
+				Magen_Cloud_DB::audit( 'mirror_saved', 0, '' );
+				self::back( 'magen-cloud-settings', 'Espejo de los analizadores guardado.' );
+				break;
 			case 'receipt':
 				$inv = Magen_Cloud_Billing::get( isset( $_GET['id'] ) ? (int) $_GET['id'] : 0 ); // phpcs:ignore
 				$rec = $inv ? ( $inv['manual']['receipt'] ?? null ) : null;
@@ -192,10 +219,10 @@ class Magen_Cloud_Admin {
 		echo '<div class="wrap"><h1>Laboratorios</h1>';
 		self::notice();
 		echo '<p>Los clientes crean su cuenta en <a href="' . esc_url( Magen_Cloud::app_url() ) . '" target="_blank">' . esc_html( Magen_Cloud::app_url() ) . '</a>. Aquí puedes cambiar el plan, el estado o la fecha de fin (por ejemplo, para un acuerdo especial).</p>';
-		echo '<table class="widefat striped"><thead><tr><th>Código</th><th>Nombre</th><th>Personas</th><th>Casos (mes)</th><th>Plan / estado / fin del período</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>Código</th><th>Nombre</th><th>Personas</th><th>Casos (mes)</th><th>Análisis (mes / saldo)</th><th>Plan / estado / fin del período</th></tr></thead><tbody>';
 		foreach ( (array) $rows as $t ) {
 			$members = Magen_Cloud_Tenants::members( (int) $t['id'] );
-			echo '<tr><td>' . esc_html( $t['code'] ) . '</td><td><b>' . esc_html( $t['name'] ) . '</b><br><small>' . esc_html( $t['billing_email'] . ' ' . $t['country'] . ' ' . $t['tax_id'] ) . '</small></td><td>' . count( $members ) . '</td><td>' . (int) Magen_Cloud_DB::usage_get( (int) $t['id'], 'cases' ) . '</td><td>';
+			echo '<tr><td>' . esc_html( $t['code'] ) . '</td><td><b>' . esc_html( $t['name'] ) . '</b><br><small>' . esc_html( $t['billing_email'] . ' ' . $t['country'] . ' ' . $t['tax_id'] ) . '</small></td><td>' . count( $members ) . '</td><td>' . (int) Magen_Cloud_DB::usage_get( (int) $t['id'], 'cases' ) . '</td><td>' . (int) Magen_Cloud_DB::usage_get( (int) $t['id'], 'an' ) . ' / ' . esc_html( self::balance_label( Magen_Cloud_DB::decode( $t ) ) ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=magen-cloud-analyses' ) ) . '">Recargar</a></td><td>';
 			self::form_open( 'tenant', 'style="display:flex;gap:6px;flex-wrap:wrap"' );
 			echo '<input type="hidden" name="id" value="' . (int) $t['id'] . '"><select name="plan">';
 			foreach ( $plans as $k => $pl ) {
@@ -208,7 +235,7 @@ class Magen_Cloud_Admin {
 			echo '</select><input type="date" name="period_end" value="' . esc_attr( gmdate( 'Y-m-d', (int) $t['period_end'] ) ) . '"><button class="button">Guardar</button></form></td></tr>';
 		}
 		if ( ! $rows ) {
-			echo '<tr><td colspan="5">Todavía no hay laboratorios.</td></tr>';
+			echo '<tr><td colspan="6">Todavía no hay laboratorios.</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}
@@ -280,16 +307,16 @@ class Magen_Cloud_Admin {
 		$products = Magen_Cloud_Plans::products();
 		echo '<div class="wrap"><h1>Planes</h1>';
 		self::notice();
-		echo '<p>Precios en USD. «Casos» es el límite mensual (0 = sin límite); «Adicional» es el precio de cada caso por encima del límite (0 = no se permite pasar del límite). «A la vez» es cuántos casos del cliente se analizan al mismo tiempo. Los planes no públicos (como Prueba) no se muestran al cliente.</p>';
+		echo '<p>Precios en USD. «Casos» es el límite mensual de casos enviados al equipo (0 = sin límite); «Análisis» son los análisis al mes que el cliente hace él mismo abriendo los analizadores desde su perfil (0 = sin límite; es el saldo que pone la recarga automática); «Adicional» es el precio de cada caso por encima del límite (0 = no se permite pasar del límite). «A la vez» es cuántos casos del cliente se analizan al mismo tiempo. Los planes no públicos (como Prueba) no se muestran al cliente.</p>';
 		self::form_open( 'plans' );
-		echo '<table class="widefat striped"><thead><tr><th>Clave</th><th>Nombre</th><th>Mes</th><th>Año</th><th>Días de prueba</th><th>Casos</th><th>Adicional</th><th>Personas</th><th>A la vez</th><th>MB por archivo</th><th>API</th><th>Pet./min</th><th>Conector</th><th>Dominios</th><th>Productos</th><th>Público</th><th>Borrar</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>Clave</th><th>Nombre</th><th>Mes</th><th>Año</th><th>Días de prueba</th><th>Casos</th><th>Análisis</th><th>Adicional</th><th>Personas</th><th>A la vez</th><th>MB por archivo</th><th>API</th><th>Pet./min</th><th>Conector</th><th>Dominios</th><th>Productos</th><th>Público</th><th>Borrar</th></tr></thead><tbody>';
 		$i     = 0;
 		$plans = $plans + array( '' => array() );
 		foreach ( $plans as $k => $pl ) {
-			$pl = wp_parse_args( $pl, array( 'name' => '', 'month' => '', 'year' => '', 'trial_days' => 0, 'cases' => '', 'extra_case' => 0, 'users' => '', 'concurrent' => 1, 'file_mb' => 100, 'api' => 0, 'api_rpm' => 60, 'connector' => 0, 'domains' => 1, 'products' => array(), 'public' => 0 ) );
+			$pl = wp_parse_args( $pl, array( 'name' => '', 'month' => '', 'year' => '', 'trial_days' => 0, 'cases' => '', 'analyses' => '', 'extra_case' => 0, 'users' => '', 'concurrent' => 1, 'file_mb' => 100, 'api' => 0, 'api_rpm' => 60, 'connector' => 0, 'domains' => 1, 'products' => array(), 'public' => 0 ) );
 			$n  = 'plans[' . $i . ']';
 			echo '<tr><td><input name="' . esc_attr( $n ) . '[key]" value="' . esc_attr( $k ) . '" size="10" placeholder="nuevo"></td><td><input name="' . esc_attr( $n ) . '[name]" value="' . esc_attr( $pl['name'] ) . '" size="10"></td>';
-			foreach ( array( 'month', 'year', 'trial_days', 'cases', 'extra_case', 'users', 'concurrent', 'file_mb' ) as $f ) {
+			foreach ( array( 'month', 'year', 'trial_days', 'cases', 'analyses', 'extra_case', 'users', 'concurrent', 'file_mb' ) as $f ) {
 				echo '<td><input name="' . esc_attr( $n . '[' . $f . ']' ) . '" value="' . esc_attr( $pl[ $f ] ) . '" size="5"></td>';
 			}
 			echo '<td><input type="checkbox" name="' . esc_attr( $n ) . '[api]" value="1" ' . checked( $pl['api'], 1, false ) . '></td><td><input name="' . esc_attr( $n ) . '[api_rpm]" value="' . esc_attr( $pl['api_rpm'] ) . '" size="4"></td><td><input type="checkbox" name="' . esc_attr( $n ) . '[connector]" value="1" ' . checked( $pl['connector'], 1, false ) . '></td><td><input name="' . esc_attr( $n ) . '[domains]" value="' . esc_attr( $pl['domains'] ) . '" size="3"></td><td>';
@@ -335,6 +362,58 @@ class Magen_Cloud_Admin {
 		echo '<p><button class="button button-primary">Guardar pasarelas</button></p></form></div>';
 	}
 
+	private static function balance_label( $t ) {
+		$b = Magen_Cloud_Credits::balance( $t );
+		return $b < 0 ? 'sin límite' : (string) $b;
+	}
+
+	/** Analysis counters per laboratory and person, and the recharge (automatic or manual). */
+	public static function page_analyses() {
+		global $wpdb;
+		$period = isset( $_GET['mes'] ) && preg_match( '/^\d{4}-\d{2}$/', sanitize_text_field( wp_unslash( $_GET['mes'] ) ) ) ? sanitize_text_field( wp_unslash( $_GET['mes'] ) ) : gmdate( 'Y-m' ); // phpcs:ignore
+		$rows   = $wpdb->get_results( 'SELECT * FROM ' . Magen_Cloud_DB::t( 'tenants' ) . ' ORDER BY id DESC LIMIT 500', ARRAY_A ); // phpcs:ignore
+		$apps   = Magen_Cloud_Mirror::apps();
+		echo '<div class="wrap"><h1>Análisis</h1>';
+		self::notice();
+		echo '<p>Cada vez que alguien abre un analizador desde su cuenta en <a href="' . esc_url( Magen_Cloud::app_url() ) . '" target="_blank">' . esc_html( Magen_Cloud::app_url() ) . '</a> se usa un análisis del saldo de su laboratorio (la sesión dura ' . (int) Magen_Cloud_Mirror::hours() . ' h; recargar la página no gasta otro).</p>';
+		echo '<p><b>Recarga automática:</b> cada período pagado deja el saldo en los «Análisis» del plan. <b>Recarga manual:</b> el saldo solo cambia cuando lo recargas aquí. Lo que sumas a mano se añade al saldo en los dos modos (usa un número negativo para corregir).</p>';
+		echo '<form method="get" style="margin:10px 0"><input type="hidden" name="page" value="magen-cloud-analyses"><label>Mes <input type="month" name="mes" value="' . esc_attr( $period ) . '"></label> <button class="button">Ver</button></form>';
+		if ( ! Magen_Cloud_Mirror::ready() ) {
+			echo '<div class="notice notice-warning inline"><p>El espejo de los analizadores aún no está conectado: ponlo en <a href="' . esc_url( admin_url( 'admin.php?page=magen-cloud-settings' ) ) . '">Ajustes</a>.</p></div>';
+		}
+		echo '<table class="widefat striped"><thead><tr><th>Laboratorio</th><th>Plan</th><th>Análisis del mes</th>';
+		foreach ( $apps as $a ) {
+			echo '<th>' . esc_html( $a['name'] ) . '</th>';
+		}
+		echo '<th>Por persona</th><th>Saldo</th><th>Recarga</th></tr></thead><tbody>';
+		foreach ( (array) $rows as $t ) {
+			$t    = Magen_Cloud_DB::decode( $t );
+			$c    = Magen_Cloud_Credits::counters( $t, $period );
+			$plan = Magen_Cloud_Plans::get( $t['plan'] );
+			echo '<tr><td><b>' . esc_html( $t['name'] ) . '</b><br><small>' . esc_html( $t['code'] ) . '</small></td><td>' . esc_html( $plan ? $plan['name'] : $t['plan'] ) . '<br><small>' . ( Magen_Cloud_Credits::unlimited( $t ) ? 'sin límite' : (int) Magen_Cloud_Credits::quota( $t ) . ' al mes' ) . '</small></td><td><b>' . (int) $c['total'] . '</b></td>';
+			foreach ( array_keys( $apps ) as $k ) {
+				echo '<td>' . (int) $c['apps'][ $k ] . '</td>';
+			}
+			echo '<td>';
+			foreach ( $c['people'] as $pp ) {
+				echo '<div>' . esc_html( $pp['name'] ) . ' <small>(' . esc_html( $pp['email'] ) . ')</small>: <b>' . (int) $pp['n'] . '</b></div>';
+			}
+			echo '</td><td><b style="font-size:1.3em">' . esc_html( self::balance_label( $t ) ) . '</b></td><td>';
+			self::form_open( 'credits', 'style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"' );
+			echo '<input type="hidden" name="id" value="' . (int) $t['id'] . '"><select name="mode"><option value="auto">Automática</option><option value="manual" ' . selected( 'manual', Magen_Cloud_Credits::mode( $t ), false ) . '>Manual</option></select>';
+			echo '<input type="number" name="qty" placeholder="+ análisis" style="width:100px"><input name="why" placeholder="Motivo (opcional)"><button class="button button-primary">Guardar</button></form>';
+			$log = isset( $t['meta']['credits_log'] ) ? array_slice( (array) $t['meta']['credits_log'], 0, 3 ) : array();
+			foreach ( $log as $l ) {
+				echo '<div><small>' . esc_html( wp_date( 'j M H:i', (int) $l['at'] ) . ' · ' . ( null === $l['from'] ? '—' : $l['from'] ) . ' → ' . $l['to'] . ' · ' . $l['why'] ) . '</small></div>';
+			}
+			echo '</td></tr>';
+		}
+		if ( ! $rows ) {
+			echo '<tr><td colspan="9">Todavía no hay laboratorios.</td></tr>';
+		}
+		echo '</tbody></table></div>';
+	}
+
 	public static function page_settings() {
 		$s = Magen_Cloud::settings();
 		echo '<div class="wrap"><h1>Ajustes de MAGEN Cloud</h1>';
@@ -362,7 +441,15 @@ class Magen_Cloud_Admin {
 			$n = 'methods[' . $i . ']';
 			echo '<tr><td><input name="' . esc_attr( $n ) . '[key]" value="' . esc_attr( $m['key'] ) . '" size="12" placeholder="nuevo"></td><td><input name="' . esc_attr( $n ) . '[label]" value="' . esc_attr( $m['label'] ) . '"></td><td><textarea name="' . esc_attr( $n ) . '[details]" rows="3" cols="40">' . esc_textarea( $m['details'] ) . '</textarea></td><td><input name="' . esc_attr( $n ) . '[currency]" value="' . esc_attr( $m['currency'] ?? 'USD' ) . '" size="4"></td><td><input type="checkbox" name="' . esc_attr( $n ) . '[active]" value="1" ' . checked( ! empty( $m['active'] ), true, false ) . '></td><td>' . ( $m['key'] ? '<input type="checkbox" name="' . esc_attr( $n ) . '[delete]" value="1">' : '' ) . '</td></tr>';
 		}
-		echo '</tbody></table><p>Binance Pay sin cuenta de comerciante: añade aquí un método «binance» con tu Pay ID y se cobrará como pago manual.</p><p><button class="button button-primary">Guardar ajustes</button></p></form></div>';
+		echo '</tbody></table><p>Binance Pay sin cuenta de comerciante: añade aquí un método «binance» con tu Pay ID y se cobrará como pago manual.</p><p><button class="button button-primary">Guardar ajustes</button></p></form>';
+		$hub   = Magen_Cloud_Secrets::from_constant( 'mirror', 'hub_url' );
+		$sec   = Magen_Cloud_Secrets::from_constant( 'mirror', 'secret' );
+		$raw   = Magen_Cloud_Secrets::raw( 'mirror' );
+		echo '<h2 id="espejo">Espejo de los analizadores</h2><p>Los clientes abren los analizadores desde su cuenta y los usan en <code>' . esc_html( Magen_Cloud_Mirror::base() ) . '/</code>. Este servidor los trae del hub escondido: el navegador nunca ve la dirección del hub. En el hub, pon la misma clave en MAGEN Hub → Ajustes → «Espejo» (o la constante <code>MAGEN_HUB_MIRROR_SECRET</code>). Estado: <b>' . ( Magen_Cloud_Mirror::ready() ? 'conectado' : 'sin configurar' ) . '</b>.</p>';
+		self::form_open( 'mirror' );
+		echo '<table class="form-table"><tr><th>Dirección del hub escondido</th><td>' . ( null !== $hub ? '<code>MAGEN_CLOUD_MIRROR_HUB_URL</code> definida en wp-config.php' : '<input class="regular-text" name="hub_url" value="' . esc_attr( $raw['hub_url'] ?? '' ) . '" placeholder="https://…/"> <small><code>MAGEN_CLOUD_MIRROR_HUB_URL</code></small>' ) . '<p class="description">Solo la ve este servidor.</p></td></tr>';
+		echo '<tr><th>Clave compartida (32+ caracteres)</th><td>' . ( null !== $sec ? '<code>MAGEN_CLOUD_MIRROR_SECRET</code> definida en wp-config.php' : '<input type="password" autocomplete="off" class="regular-text" name="secret" placeholder="' . esc_attr( Magen_Cloud_Secrets::mask( Magen_Cloud_Secrets::get( 'mirror', 'secret' ) ) ) . '"> <small><code>MAGEN_CLOUD_MIRROR_SECRET</code></small>' ) . '<p class="description">Una sugerencia nueva: <code>' . esc_html( wp_generate_password( 48, false, false ) ) . '</code></p></td></tr>';
+		echo '<tr><th>Horas que dura cada sesión del analizador</th><td><input name="mirror_hours" type="number" min="1" max="24" value="' . (int) Magen_Cloud_Mirror::hours() . '"> <small>Abrir un analizador usa un análisis; durante estas horas recargar la página no gasta otro.</small></td></tr></table><p><button class="button button-primary">Guardar espejo</button></p></form></div>';
 	}
 
 	public static function page_audit() {

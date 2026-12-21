@@ -113,6 +113,22 @@ class Magen_Cloud_App {
 		}
 		$tid = (int) $t['id'];
 		switch ( $action ) {
+			case 'open_app':
+				if ( ! self::can( $t, 'cases' ) ) {
+					self::$error = 'Tu rol en el laboratorio solo permite ver.';
+					break;
+				}
+				if ( self::legal_pending() ) {
+					self::$error = 'Antes de analizar acepta la versión actual de los documentos legales en el portal.';
+					break;
+				}
+				$go = Magen_Cloud_Mirror::open( $t, sanitize_key( self::post( 'app' ) ) );
+				if ( is_wp_error( $go ) ) {
+					self::$error = $go->get_error_message();
+					break;
+				}
+				wp_redirect( $go ); // phpcs:ignore -- same site, mirror path.
+				exit;
 			case 'new_case':
 				if ( ! self::can( $t, 'cases' ) ) {
 					break;
@@ -434,9 +450,24 @@ class Magen_Cloud_App {
 		$lim  = (int) Magen_Cloud_Plans::limit( $t, 'cases' );
 		$jobs = Magen_Cloud_DB::for_tenant( 'jobs', (int) $t['id'], 5 );
 		$open = Magen_Cloud_DB::for_tenant( 'invoices', (int) $t['id'], 1, "AND status IN ('open','review')" );
+		$bal  = Magen_Cloud_Credits::balance( $t );
+		$an   = Magen_Cloud_DB::usage_get( (int) $t['id'], 'an' );
+		$mine = Magen_Cloud_DB::usage_get( (int) $t['id'], 'an_u' . get_current_user_id() );
 		?>
 		<h1><?php echo esc_html( $t['name'] ); ?></h1>
 		<p class="mc-sub"><?php echo esc_html( $t['code'] ); ?> · Plan <?php echo esc_html( $plan ? $plan['name'] : $t['plan'] ); ?> · <span class="mc-pill s-<?php echo esc_attr( $t['status'] ); ?>"><?php echo esc_html( Magen_Cloud_Tenants::status_label( $t['status'] ) ); ?></span></p>
+		<div class="mc-card mc-apps"><h3>Analiza ahora <small><?php echo $bal < 0 ? 'Análisis sin límite en tu plan' : 'Quedan <b>' . (int) $bal . '</b> análisis en tu laboratorio'; // phpcs:ignore ?> · este mes: <?php echo (int) $an; ?> (tú: <?php echo (int) $mine; ?>)</small></h3>
+			<div class="mc-grid">
+			<?php foreach ( Magen_Cloud_Mirror::apps() as $k => $a ) : $ok = Magen_Cloud_Mirror::app_allowed( $t, $k ); ?>
+				<form method="post" class="mc-app<?php echo $ok ? '' : ' off'; ?>">
+					<?php echo self::nonce( 'open_app' ); // phpcs:ignore ?><input type="hidden" name="app" value="<?php echo esc_attr( $k ); ?>">
+					<b><?php echo esc_html( $a['name'] ); ?></b><p><?php echo esc_html( $a['text'] ); ?></p>
+					<?php if ( $ok ) : ?><button class="mc-btn" <?php disabled( 0 === $bal || ! Magen_Cloud_Tenants::can_use( $t ) || ! self::can( $t, 'cases' ) ); ?>>Abrir</button><?php else : ?><a class="mc-link" href="<?php echo esc_url( self::url( 'facturas' ) ); ?>">No incluido en tu plan · ver planes</a><?php endif; ?>
+				</form>
+			<?php endforeach; ?>
+			</div>
+			<p class="mc-note">Cada vez que abres un analizador se usa un análisis; la sesión dura <?php echo (int) Magen_Cloud_Mirror::hours(); ?> h y recargar la página no gasta otro. <?php echo 'auto' === Magen_Cloud_Credits::mode( $t ) ? 'El saldo se recarga solo con cada período pagado.' : 'El saldo lo recarga el equipo MAGEN.'; ?></p>
+		</div>
 		<div class="mc-grid">
 			<div class="mc-card"><h3>Casos este mes</h3><b class="mc-big"><?php echo (int) $used; ?><small> / <?php echo $lim > 0 ? (int) $lim : '∞'; ?></small></b><?php echo self::bar( $used, $lim ); // phpcs:ignore ?></div>
 			<div class="mc-card"><h3><?php echo 'trialing' === $t['status'] ? 'La prueba termina' : 'Próxima renovación'; ?></h3><b class="mc-big"><?php echo esc_html( wp_date( 'j M Y', (int) $t['period_end'] ) ); ?></b><?php if ( ! empty( $t['cancel_at_end'] ) ) : ?><p>No se renovará.</p><?php endif; ?></div>
