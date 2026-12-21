@@ -85,6 +85,13 @@ navegador ⇄ magenfold.com/app/m/…  (MAGEN Cloud, en el servidor) ⇄ hub esc
   3. En MAGEN Cloud → Planes, revisa la columna «Análisis».
 - **Límites:** el espejo necesita la extensión curl de PHP (viene en casi todos los hostings). Cada respuesta del analizador pasa por magenfold.com, así que ese servidor necesita algo de ancho de banda; las librerías públicas que el analizador carga de internet (visor 3D, fuentes) siguen viniendo de su CDN y no revelan el hub.
 
+## Dos modalidades: suscripción o detallado (MAGEN Cloud 1.3.0)
+- **Suscripción:** el plan trae análisis al mes; el equipo del laboratorio abre los analizadores desde su perfil y analiza al momento.
+- **Detallado (pago por caso, el servicio de siempre):** el cliente envía el archivo, marca en una lista todo lo que quiere en el informe y paga ese caso; el equipo MAGEN hace el análisis y entrega el informe firmado.
+- El cliente elige la modalidad y su forma de pago en `/app/` → «Modalidad y pago». En Casos puede usar las dos («Con mi plan» o «Análisis detallado») aunque haya elegido una.
+- Cada caso detallado tiene su factura. Con el pago confirmado (pasarela o comprobante revisado en MAGEN Cloud → Facturas) entra a la cola y llega al hub con la lista del cliente en las notas. «Entrega urgente» va primero.
+- Estudios, opciones y precios: wp-admin → MAGEN Cloud → Servicio detallado. Los precios de fábrica son orientativos: ponlos tú.
+
 ## Página «Analizadores» en magenfold.com (MAGEN Cloud 1.2.0 + MAGEN Hub 1.10.2)
 - Dirección: `magenfold.com/analizadores/` (se cambia en el ajuste `analyzers_slug`). Solo para personas de un laboratorio; sin sesión lleva al portal.
 - Es la misma página que la interna del hub, con una pestaña más: **Carga de documento**. Se elige el analizador, se suelta el informe (NGS) o las fotos (cariotipo) y se entra al analizador con el documento ya cargado. El archivo no sale del navegador hasta que el analizador lo abre, y usa un análisis como cualquier otro documento.

@@ -48,7 +48,7 @@ class Magen_Cloud_Billing {
 			return new WP_Error( 'free', 'Este plan no se cobra.' );
 		}
 		// One open invoice per tenant: a new one replaces the previous unpaid one.
-		foreach ( Magen_Cloud_DB::for_tenant( 'invoices', $tenant_id, 20, "AND status = 'open'" ) as $old ) {
+		foreach ( Magen_Cloud_DB::for_tenant( 'invoices', $tenant_id, 20, "AND status = 'open' AND kind <> 'case'" ) as $old ) {
 			Magen_Cloud_DB::update( 'invoices', $old['id'], array( 'status' => 'void' ) );
 			foreach ( (array) $old['items'] as $l ) {
 				if ( ! empty( $l['extra'] ) ) {
@@ -86,6 +86,38 @@ class Magen_Cloud_Billing {
 		$inv = self::get( $id );
 		Magen_Cloud_DB::audit( 'invoice_created', $tenant_id, $inv['number'] . ' ' . Magen_Cloud::money( $inv['total'] ) );
 		self::mail_tenant( $tenant_id, 'Nueva factura ' . $inv['number'], sprintf( "Tienes una factura de %s por el plan %s.\nPágala aquí: %s", Magen_Cloud::money( $inv['total'] ), $plan['name'], Magen_Cloud::app_url( array( 'v' => 'facturas' ) ) ) );
+		return $inv;
+	}
+
+	/**
+	 * Invoice of one detailed case (Magen_Cloud_Detailed). It lives beside the plan invoices and never replaces them.
+	 *
+	 * @return array|WP_Error
+	 */
+	public static function create_case( $t, $lines, $job_uid ) {
+		$subtotal = round( array_sum( wp_list_pluck( $lines, 'amount' ) ), 2 );
+		$tax      = round( $subtotal * (float) Magen_Cloud::setting( 'tax_rate' ) / 100, 2 );
+		$id       = Magen_Cloud_DB::insert( 'invoices', array(
+			'uid'       => Magen_Cloud::uid( 24 ),
+			'tenant_id' => (int) $t['id'],
+			'kind'      => 'case',
+			'plan'      => '',
+			'subtotal'  => $subtotal,
+			'tax'       => $tax,
+			'total'     => $subtotal + $tax,
+			'currency'  => 'USD',
+			'status'    => 'open',
+			'due'       => time() + max( 1, (int) Magen_Cloud::setting( 'invoice_days' ) ) * DAY_IN_SECONDS,
+			'items'     => $lines,
+			'manual'    => array( 'job' => $job_uid ),
+		) );
+		if ( ! $id ) {
+			return new WP_Error( 'invoice', 'No se pudo crear la factura del caso.' );
+		}
+		Magen_Cloud_DB::update( 'invoices', $id, array( 'number' => sprintf( 'MC-%s-%05d', gmdate( 'Y' ), $id ) ) );
+		$inv = self::get( $id );
+		Magen_Cloud_DB::audit( 'invoice_created', (int) $t['id'], $inv['number'] . ' ' . Magen_Cloud::money( $inv['total'] ) . ' · caso detallado' );
+		self::mail_tenant( (int) $t['id'], 'Factura del análisis detallado ' . $inv['number'], sprintf( "Recibimos tu caso. Cuando pagues %s, nuestro equipo empieza el análisis.\nPágala aquí: %s", Magen_Cloud::money( $inv['total'] ), Magen_Cloud::app_url( array( 'v' => 'facturas', 'inv' => $inv['uid'] ) ) ) );
 		return $inv;
 	}
 
@@ -141,7 +173,7 @@ class Magen_Cloud_Billing {
 		Magen_Admin_DB::add_movement( array(
 			'day'         => $day,
 			'type'        => 'ingreso',
-			'category'    => 'Suscripciones MAGEN Cloud',
+			'category'    => 'case' === $inv['kind'] ? 'Análisis detallados MAGEN Cloud' : 'Suscripciones MAGEN Cloud',
 			'description' => $inv['number'] . ' · ' . ( $t ? $t['name'] : '' ),
 			'amount'      => (float) $inv['total'],
 			'currency'    => $inv['currency'],
@@ -240,7 +272,7 @@ class Magen_Cloud_Billing {
 				self::set_and_mail( $t, 'canceled', 'La suscripción terminó como pediste.' );
 				continue;
 			}
-			$open = Magen_Cloud_DB::for_tenant( 'invoices', (int) $t['id'], 1, "AND status IN ('open','review')" );
+			$open = Magen_Cloud_DB::for_tenant( 'invoices', (int) $t['id'], 1, "AND status IN ('open','review') AND kind <> 'case'" );
 			// A paid renewal moves period_end forward, so this fires once per period.
 			if ( empty( $t['cancel_at_end'] ) && ! $open && $end - $ahead < time() && Magen_Cloud_Plans::price( $t['plan'], $t['billing_interval'] ) > 0 ) {
 				self::create( (int) $t['id'], $t['plan'], $t['billing_interval'], 'renewal' );

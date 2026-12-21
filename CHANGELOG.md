@@ -1,5 +1,11 @@
 # Cambios
 
+## MAGEN Cloud 1.3.0 (21-dic-2026): dos modalidades, suscripción o detallado por caso
+- Pedido de muo: «ahora tiene dos modalidades, la de suscripción (tantos análisis mensuales) y detallado, que es el que teníamos (más costoso), donde el usuario envía el archivo y nosotros lo analizamos según lo que requiera y entregamos el análisis; crea en el perfil la posibilidad de que el cliente elija la modalidad y forma de pago; de ser unitario, que elija de todo lo que ofrecemos un checklist para el informe».
+- **Perfil → «Modalidad y pago»:** el cliente elige Suscripción o Detallado y su forma de pago preferida (tarjeta, PayPal, Mercado Pago, Binance Pay, Pago Móvil, transferencia o Zelle). Esa forma sale primero al pagar.
+- **Casos → «Análisis detallado»:** estudio (NGS, MLPA/CNV, cariotipo, MAGEN Fit), lista para marcar todo lo que quiere en el informe (lo incluido va marcado; lo demás suma al precio), archivos, total en vivo y «Enviar y pagar». Cada caso detallado tiene su propia factura; al confirmarse el pago entra en la cola y llega al hub con la lista que pidió el cliente (la entrega urgente va primero).
+- **wp-admin → MAGEN Cloud → Servicio detallado:** estudios, opciones del informe y precios (los de fábrica son orientativos).
+
 ## MAGEN Cloud 1.2.0 + MAGEN Hub 1.10.2 (21-dic-2026): página «Analizadores» en magenfold.com
 - Pedido de muo: «crea en magenfold.com una página exacta a Analizadores y agrega una pestaña que sea carga de documento, coloca videos y da la opción para descargarlos».
 - **Cloud:** nueva página `magenfold.com/analizadores/` (solo con usuario de un laboratorio), igual a la del hub: Analizadores, **Carga de documento** (nueva), Antes y después, Demo MAGEN Fit y Videos. En «Carga de documento» se elige NGS o cariotipo, se suelta el informe o las fotos y se entra al analizador con el documento ya cargado (usa un análisis, como cualquier documento). «Videos» trae los videos de los programas (ES, EN, FR, HE) y los tres del analizador NGS, cada uno con botón **Descargar**. Los analizadores siguen abriéndose por el espejo. Enlace a la página desde `/app/`.

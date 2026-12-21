@@ -25,6 +25,7 @@ class Magen_Cloud_Admin {
 		add_submenu_page( 'magen-cloud', 'Facturas', 'Facturas', $cap, 'magen-cloud-invoices', array( __CLASS__, 'page_invoices' ) );
 		add_submenu_page( 'magen-cloud', 'Cola de casos', 'Cola de casos', $cap, 'magen-cloud-queue', array( __CLASS__, 'page_queue' ) );
 		add_submenu_page( 'magen-cloud', 'Planes', 'Planes', 'manage_options', 'magen-cloud-plans', array( __CLASS__, 'page_plans' ) );
+		add_submenu_page( 'magen-cloud', 'Servicio detallado', 'Servicio detallado', 'manage_options', 'magen-cloud-detailed', array( __CLASS__, 'page_detailed' ) );
 		add_submenu_page( 'magen-cloud', 'Pasarelas de pago', 'Pasarelas de pago', 'manage_options', 'magen-cloud-gateways', array( __CLASS__, 'page_gateways' ) );
 		add_submenu_page( 'magen-cloud', 'Ajustes', 'Ajustes', 'manage_options', 'magen-cloud-settings', array( __CLASS__, 'page_settings' ) );
 		add_submenu_page( 'magen-cloud', 'Auditoría', 'Auditoría', $cap, 'magen-cloud-audit', array( __CLASS__, 'page_audit' ) );
@@ -127,6 +128,49 @@ class Magen_Cloud_Admin {
 					Magen_Cloud_Plans::save( $plans );
 				}
 				self::back( 'magen-cloud-plans', 'Planes guardados.' );
+				break;
+			case 'catalog':
+				if ( ! current_user_can( 'manage_options' ) ) {
+					wp_die( 'Sin permiso.' );
+				}
+				$num = function ( $v ) {
+					return round( max( 0, (float) str_replace( ',', '.', (string) $v ) ), 2 );
+				};
+				$groups  = array_merge( array( 'all' ), array_keys( Magen_Cloud_Plans::products() ) );
+				$studies = array();
+				foreach ( (array) ( isset( $_POST['studies'] ) ? wp_unslash( $_POST['studies'] ) : array() ) as $row ) { // phpcs:ignore
+					$key = sanitize_key( $row['key'] ?? '' );
+					if ( ! $key || ! empty( $row['delete'] ) ) {
+						continue;
+					}
+					$studies[ $key ] = array(
+						'label'   => sanitize_text_field( $row['label'] ?? $key ),
+						'text'    => sanitize_text_field( $row['text'] ?? '' ),
+						'price'   => $num( $row['price'] ?? 0 ),
+						'product' => in_array( sanitize_key( $row['product'] ?? '' ), $groups, true ) ? sanitize_key( $row['product'] ) : 'ngs',
+						'files'   => sanitize_text_field( $row['files'] ?? '' ),
+						'active'  => empty( $row['active'] ) ? 0 : 1,
+					);
+				}
+				$options = array();
+				foreach ( (array) ( isset( $_POST['options'] ) ? wp_unslash( $_POST['options'] ) : array() ) as $row ) { // phpcs:ignore
+					$key = sanitize_key( $row['key'] ?? '' );
+					if ( ! $key || ! empty( $row['delete'] ) || '' === trim( (string) ( $row['label'] ?? '' ) ) ) {
+						continue;
+					}
+					$g         = sanitize_key( $row['group'] ?? 'all' );
+					$options[] = array(
+						'key'      => $key,
+						'group'    => in_array( $g, $groups, true ) || isset( $studies[ $g ] ) ? $g : 'all',
+						'label'    => sanitize_text_field( $row['label'] ),
+						'price'    => $num( $row['price'] ?? 0 ),
+						'included' => empty( $row['included'] ) ? 0 : 1,
+					);
+				}
+				if ( $studies ) {
+					Magen_Cloud_Detailed::save_catalog( array( 'studies' => $studies, 'options' => $options ) );
+				}
+				self::back( 'magen-cloud-detailed', 'Servicio detallado guardado.' );
 				break;
 			case 'gateways':
 				if ( ! current_user_can( 'manage_options' ) ) {
@@ -327,6 +371,40 @@ class Magen_Cloud_Admin {
 			$i++;
 		}
 		echo '</tbody></table><p><button class="button button-primary">Guardar planes</button></p></form></div>';
+	}
+
+	/** Catalog of the detailed service: studies (one per case) and the report checklist, with prices. */
+	public static function page_detailed() {
+		$c      = Magen_Cloud_Detailed::catalog();
+		$groups = array_merge( array( 'all' => 'Todos los estudios' ), array_combine( array_keys( $c['studies'] ), array_keys( $c['studies'] ) ) );
+		$prods  = Magen_Cloud_Plans::products();
+		echo '<div class="wrap"><h1>Servicio detallado (pago por caso)</h1>';
+		self::notice();
+		echo '<p>La modalidad que MAGEN tenía desde el principio: el cliente envía el archivo, marca en una lista todo lo que quiere en el informe, paga ese caso y el equipo hace el análisis y entrega el informe. Precios en USD (los que vienen son orientativos). El precio del caso es el del estudio más cada opción marcada que no esté incluida. El caso llega al hub con la lista que pidió el cliente.</p>';
+		self::form_open( 'catalog' );
+		echo '<h2>Estudios</h2><table class="widefat striped"><thead><tr><th>Clave</th><th>Nombre</th><th>Descripción</th><th>Precio</th><th>Va al hub como</th><th>Archivos que se piden</th><th>Activo</th><th>Borrar</th></tr></thead><tbody>';
+		$i = 0;
+		foreach ( $c['studies'] + array( '' => array() ) as $k => $s ) {
+			$s = wp_parse_args( $s, array( 'label' => '', 'text' => '', 'price' => '', 'product' => 'ngs', 'files' => '', 'active' => 1 ) );
+			$n = 'studies[' . $i++ . ']';
+			echo '<tr><td><input name="' . esc_attr( $n ) . '[key]" value="' . esc_attr( $k ) . '" size="9" placeholder="nuevo"></td><td><input name="' . esc_attr( $n ) . '[label]" value="' . esc_attr( $s['label'] ) . '" size="30"></td><td><input name="' . esc_attr( $n ) . '[text]" value="' . esc_attr( $s['text'] ) . '" size="40"></td><td><input name="' . esc_attr( $n ) . '[price]" value="' . esc_attr( $s['price'] ) . '" size="6"></td><td><select name="' . esc_attr( $n ) . '[product]">';
+			foreach ( $prods as $pk => $pn ) {
+				echo '<option value="' . esc_attr( $pk ) . '" ' . selected( $s['product'], $pk, false ) . '>' . esc_html( $pn ) . '</option>';
+			}
+			echo '</select></td><td><input name="' . esc_attr( $n ) . '[files]" value="' . esc_attr( $s['files'] ) . '" size="28"></td><td><input type="checkbox" name="' . esc_attr( $n ) . '[active]" value="1" ' . checked( $s['active'], 1, false ) . '></td><td>' . ( $k ? '<input type="checkbox" name="' . esc_attr( $n ) . '[delete]" value="1">' : '' ) . '</td></tr>';
+		}
+		echo '</tbody></table><h2>Qué puede pedir en el informe (lista para marcar)</h2><p>«Incluido» va siempre y no suma al precio. «Para» elige en qué estudio se ofrece.</p><table class="widefat striped"><thead><tr><th>Clave</th><th>Para</th><th>Texto que ve el cliente</th><th>Precio</th><th>Incluido</th><th>Borrar</th></tr></thead><tbody>';
+		$i = 0;
+		foreach ( array_merge( $c['options'], array( array(), array() ) ) as $o ) {
+			$o = wp_parse_args( $o, array( 'key' => '', 'group' => 'all', 'label' => '', 'price' => '', 'included' => 0 ) );
+			$n = 'options[' . $i++ . ']';
+			echo '<tr><td><input name="' . esc_attr( $n ) . '[key]" value="' . esc_attr( $o['key'] ) . '" size="14" placeholder="nueva"></td><td><select name="' . esc_attr( $n ) . '[group]">';
+			foreach ( $groups as $gk => $gn ) {
+				echo '<option value="' . esc_attr( $gk ) . '" ' . selected( $o['group'], $gk, false ) . '>' . esc_html( $gn ) . '</option>';
+			}
+			echo '</select></td><td><input name="' . esc_attr( $n ) . '[label]" value="' . esc_attr( $o['label'] ) . '" size="55"></td><td><input name="' . esc_attr( $n ) . '[price]" value="' . esc_attr( $o['price'] ) . '" size="6"></td><td><input type="checkbox" name="' . esc_attr( $n ) . '[included]" value="1" ' . checked( $o['included'], 1, false ) . '></td><td>' . ( $o['key'] ? '<input type="checkbox" name="' . esc_attr( $n ) . '[delete]" value="1">' : '' ) . '</td></tr>';
+		}
+		echo '</tbody></table><p><button class="button button-primary">Guardar</button></p></form></div>';
 	}
 
 	public static function page_gateways() {

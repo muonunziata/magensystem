@@ -61,3 +61,40 @@ h1{margin:0 0 4px;font-size:27px;color:var(--navy)}
 .mc-app .mc-btn{align-self:flex-start}
 .mc-app.off{opacity:.6;background:#f4f5f7}
 .mc-note{font-size:13px;color:#5b6b7f;margin:10px 0 0}
+/* 1.3.0: modality (subscription or detailed) and detailed cases */
+.mc-mod-sum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px}.mc-mod-sum span{flex:1;color:var(--muted)}.mc-mod-sum b{color:var(--navy)}
+.mc-seg{display:inline-flex;gap:4px;padding:4px;background:#e7edf5;border-radius:12px;margin:6px 0 18px}
+.mc-seg a{padding:8px 16px;border-radius:9px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px}
+.mc-seg a small{font-weight:400;opacity:.8;margin-left:4px}.mc-seg a.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(11,37,69,.12)}
+.mc-det{max-width:860px}
+.mc-note{color:var(--muted);font-size:13.5px;margin:0}
+.mc-fs{border:0;margin:6px 0 0;padding:0;display:grid;gap:12px}
+.mc-fs legend{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--navy);font-size:16px;margin-bottom:10px}
+.mc-fs legend span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;font-size:13px}
+.mc-studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.mc-study{position:relative;display:block!important;border:1.5px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfe;cursor:pointer;font-weight:400!important}
+.mc-form .mc-study input,.mc-form .mc-modo input,.mc-pay-opt input{width:auto!important;padding:0!important}
+.mc-study input{position:absolute;top:14px;right:14px;width:18px!important;height:18px;accent-color:var(--teal)}
+.mc-study span{display:grid;gap:4px}.mc-study b{color:var(--navy);padding-right:22px}.mc-study small{color:var(--muted);font-size:13px}.mc-study em{font-style:normal;font-weight:700;color:var(--teal)}
+.mc-study.on{border-color:var(--teal);background:#effaf7}
+.mc-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
+.mc-opt{display:flex!important;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:400!important;cursor:pointer;background:#fff}
+.mc-opt[hidden]{display:none!important}
+.mc-opt span{flex:1;color:var(--ink)}.mc-opt em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--blue);white-space:nowrap}
+.mc-opt.inc{background:#f3faf8;cursor:default}.mc-opt.inc em{color:#17705f}
+.mc-opt input{width:18px;height:18px;accent-color:var(--teal)}
+.mc-total{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;padding:16px 18px;border-radius:12px;background:var(--navy);color:#fff;margin-top:8px}
+.mc-total div{display:grid}.mc-total div span{font-size:12px;color:#9fb2cc;text-transform:uppercase;letter-spacing:.06em}.mc-total b[data-det-total]{font-size:26px}.mc-total small{color:#9fb2cc}
+.mc-total p{flex:1;margin:0;color:#c9d6ea;font-size:14px}.mc-total a{color:var(--mint)}
+.mc-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.mc-modo{position:relative;display:grid;gap:8px;cursor:pointer;border-width:1.5px}
+.mc-modo input{position:absolute;top:20px;right:20px;width:20px;height:20px;accent-color:var(--teal)}
+.mc-modo:has(input:checked){border-color:var(--teal);background:#f3faf8}
+.mc-modo-h{display:flex;align-items:baseline;gap:10px}.mc-modo-h b{font-size:20px;color:var(--navy)}.mc-modo-h em{font-style:normal;font-size:13px;color:var(--teal);font-weight:600}
+.mc-modo > span:not(.mc-modo-h):not(.mc-modo-p){color:var(--muted)}.mc-modo-p{font-weight:600;color:var(--blue)}
+.mc-pays{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+.mc-pay-opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.mc-pay-opt:has(input:checked){border-color:var(--teal);background:#f3faf8}.mc-pay-opt span{display:grid}.mc-pay-opt b{color:var(--navy)}.mc-pay-opt small{color:var(--muted)}
+.mc-tag{font-style:normal;font-size:11px;background:#dff6ef;color:#17705f;border-radius:99px;padding:1px 8px;margin-left:6px}
+.mc-pref .mc-gw{border-color:var(--teal);background:#f3faf8}
+.j-awaiting_payment{background:#fdf1d8;color:#8a5a00}

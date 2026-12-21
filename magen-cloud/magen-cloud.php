@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: MAGEN Cloud
- * Description: Capa SaaS de MAGEN para el lado comercial (app.magenfold.com, junto a MAGEN Portal): cuentas por laboratorio o clínica con sus usuarios, planes con cuotas, facturas y suscripciones, pasarelas de pago (Stripe, PayPal, Mercado Pago, Binance Pay) junto a los pagos manuales (Pago Móvil, transferencia, Zelle), cola de casos con límites por cliente, analizadores abiertos desde el perfil a través de un espejo (el navegador nunca ve el hub) con contadores y recarga de análisis automática o manual, API con claves y licencias para el plugin conector. El análisis sigue en el hub escondido: los casos pagados viajan por el canal firmado de MAGEN Portal.
- * Version: 1.2.0
+ * Description: Capa SaaS de MAGEN para el lado comercial (app.magenfold.com, junto a MAGEN Portal): cuentas por laboratorio o clínica con sus usuarios, planes con cuotas, facturas y suscripciones, pasarelas de pago (Stripe, PayPal, Mercado Pago, Binance Pay) junto a los pagos manuales (Pago Móvil, transferencia, Zelle), cola de casos con límites por cliente, dos modalidades (suscripción con análisis al mes o análisis detallado pagado por caso con checklist del informe), analizadores abiertos desde el perfil a través de un espejo (el navegador nunca ve el hub) con contadores y recarga de análisis automática o manual, API con claves y licencias para el plugin conector. El análisis sigue en el hub escondido: los casos pagados viajan por el canal firmado de MAGEN Portal.
+ * Version: 1.3.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-cloud
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_CLOUD_VERSION', '1.2.0' );
+define( 'MAGEN_CLOUD_VERSION', '1.3.0' );
 define( 'MAGEN_CLOUD_FILE', __FILE__ );
 define( 'MAGEN_CLOUD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_CLOUD_URL', plugin_dir_url( __FILE__ ) );
@@ -33,6 +33,7 @@ require_once MAGEN_CLOUD_DIR . 'includes/class-mc-keys.php';
 require_once MAGEN_CLOUD_DIR . 'includes/class-mc-jobs.php';
 require_once MAGEN_CLOUD_DIR . 'includes/class-mc-api.php';
 require_once MAGEN_CLOUD_DIR . 'includes/class-mc-credits.php';
+require_once MAGEN_CLOUD_DIR . 'includes/class-mc-detailed.php';
 require_once MAGEN_CLOUD_DIR . 'includes/class-mc-mirror.php';
 require_once MAGEN_CLOUD_DIR . 'includes/class-mc-app.php';
 require_once MAGEN_CLOUD_DIR . 'includes/class-mc-analyzers-page.php';
@@ -55,6 +56,7 @@ class Magen_Cloud {
 		add_action( 'magen_cloud_daily', array( 'Magen_Cloud_Billing', 'daily' ) );
 		Magen_Cloud_API::init();
 		Magen_Cloud_Credits::init();
+		Magen_Cloud_Detailed::init();
 		Magen_Cloud_Mirror::init();
 		Magen_Cloud_App::init();
 		Magen_Cloud_Analyzers_Page::init();
@@ -113,6 +115,7 @@ class Magen_Cloud {
 			'ves_rate'       => '',
 			'mirror_hours'   => 4,
 			'analyzers_slug' => 'analizadores',
+			'detailed_file_mb' => 500,
 		);
 	}
 

@@ -152,7 +152,7 @@ class Magen_Cloud_Tenants {
 	 */
 	public static function apply_paid_invoice( $inv ) {
 		$t = self::get( (int) $inv['tenant_id'] );
-		if ( ! $t ) {
+		if ( ! $t || 'case' === $inv['kind'] ) { // A detailed case pays only that case (Magen_Cloud_Detailed::on_paid).
 			return;
 		}
 		$len  = 'year' === $inv['billing_interval'] ? YEAR_IN_SECONDS : 30 * DAY_IN_SECONDS;

@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Magen_Cloud_DB {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -138,6 +138,8 @@ class Magen_Cloud_DB {
 			last_error text NULL,
 			files longtext NULL,
 			notes text NULL,
+			options longtext NULL,
+			invoice_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			portal_request_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			notified tinyint(1) NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
@@ -205,7 +207,7 @@ class Magen_Cloud_DB {
 		return array_map( array( __CLASS__, 'decode' ), (array) $rows );
 	}
 
-	private static $json = array( 'meta', 'manual', 'items', 'files', 'domains' );
+	private static $json = array( 'meta', 'manual', 'items', 'files', 'domains', 'options' );
 
 	private static function encode( $data ) {
 		foreach ( self::$json as $c ) {

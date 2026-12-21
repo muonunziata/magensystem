@@ -16,6 +16,7 @@ class Magen_Cloud_Jobs {
 
 	public static function statuses() {
 		return array(
+			'awaiting_payment' => 'Esperando el pago',
 			'queued'     => 'En cola',
 			'processing' => 'En análisis',
 			'done'       => 'Listo',
@@ -121,15 +122,14 @@ class Magen_Cloud_Jobs {
 				self::notify( $t, $j );
 			}
 		}
-		if ( ! Magen_Cloud_Tenants::can_use( $t ) ) {
-			return; // Queued cases wait until the account is paid again.
-		}
+		// Queued cases of the plan wait until the account is paid again; detailed cases are already paid.
+		$only_paid = Magen_Cloud_Tenants::can_use( $t ) ? '' : " AND source = 'detallado'";
 		$slots = max( 1, (int) Magen_Cloud_Plans::limit( $t, 'concurrent' ) ) - $running;
 		if ( $slots <= 0 ) {
 			return;
 		}
 		global $wpdb;
-		$next = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . Magen_Cloud_DB::t( 'jobs' ) . " WHERE tenant_id = %d AND (status = 'queued' OR (status = 'retry' AND next_try <= %d)) ORDER BY priority ASC, id ASC LIMIT %d", $tenant_id, time(), $slots ), ARRAY_A ); // phpcs:ignore
+		$next = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . Magen_Cloud_DB::t( 'jobs' ) . " WHERE tenant_id = %d AND (status = 'queued' OR (status = 'retry' AND next_try <= %d))" . $only_paid . ' ORDER BY priority ASC, id ASC LIMIT %d', $tenant_id, time(), $slots ), ARRAY_A ); // phpcs:ignore
 		foreach ( (array) $next as $j ) {
 			self::dispatch( Magen_Cloud_DB::decode( $j ), $t );
 		}
@@ -153,22 +153,24 @@ class Magen_Cloud_Jobs {
 			$owner = Magen_Cloud_Tenants::members( (int) $t['id'] );
 			$user  = $owner ? (int) $owner[0]['user_id'] : 0;
 		}
+		$detail   = 'detallado' === $j['source'];
+		$inv      = $detail && ! empty( $j['invoice_id'] ) ? Magen_Cloud_Billing::get( (int) $j['invoice_id'] ) : null;
 		$existing = Magen_Portal_DB::get_by_uid( $j['uid'] );
 		$rid      = $existing ? (int) $existing['id'] : Magen_Portal_DB::insert( array(
 			'uid'         => $j['uid'],
 			'user_id'     => $user,
 			'study'       => $study['key'],
-			'study_label' => 'MAGEN Cloud · ' . $label,
-			'price'       => 'Plan ' . $t['plan'],
+			'study_label' => $detail ? 'MAGEN Cloud · Detallado · ' . ( $j['options']['study_label'] ?? $label ) : 'MAGEN Cloud · ' . $label,
+			'price'       => $detail ? Magen_Cloud::money( $inv ? $inv['total'] : ( $j['options']['total'] ?? 0 ) ) : 'Plan ' . $t['plan'],
 			'status'      => 'pago_verificacion',
 			'files'       => $j['files'],
-			'notes'       => trim( $t['code'] . ' · ' . $t['name'] . ( $j['reference'] ? ' · Ref. ' . $j['reference'] : '' ) . "\n" . $j['notes'] ),
+			'notes'       => trim( $t['code'] . ' · ' . $t['name'] . ( $j['reference'] ? ' · Ref. ' . $j['reference'] : '' ) . "\n" . ( $detail ? Magen_Cloud_Detailed::team_note( $j ) . "\n" : '' ) . $j['notes'] ),
 			'payment'     => array(
 				'method'       => 'magen_cloud',
-				'method_label' => 'Plan MAGEN Cloud',
-				'reference'    => $t['code'] . '-' . $j['uid'],
+				'method_label' => $detail ? 'MAGEN Cloud · pago por caso' : 'Plan MAGEN Cloud',
+				'reference'    => $detail && $inv ? $inv['number'] . ' · ' . $inv['gateway'] . ' ' . $inv['gateway_ref'] : $t['code'] . '-' . $j['uid'],
 				'date'         => gmdate( 'Y-m-d' ),
-				'amount'       => 'Incluido en el plan',
+				'amount'       => $detail && $inv ? Magen_Cloud::money( $inv['total'] ) : 'Incluido en el plan',
 				'bank'         => '',
 				'holder'       => $t['name'],
 				'at'           => time(),

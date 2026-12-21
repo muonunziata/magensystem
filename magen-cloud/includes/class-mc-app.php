@@ -149,6 +149,36 @@ class Magen_Cloud_App {
 					self::$notice = 'Caso recibido. Te avisaremos cuando el informe esté listo.';
 				}
 				break;
+			case 'modality':
+				if ( ! self::can( $t, 'billing' ) ) {
+					self::$error = 'Solo el propietario o un administrador del laboratorio puede cambiar la modalidad y la forma de pago.';
+					break;
+				}
+				Magen_Cloud_Detailed::save_profile( $t, sanitize_key( self::post( 'modality' ) ), sanitize_text_field( self::post( 'pay_pref' ) ) );
+				self::$notice = 'Guardado. ' . ( 'detallado' === sanitize_key( self::post( 'modality' ) ) ? 'Ya puedes pedir un análisis detallado desde Casos.' : 'Tus análisis del mes salen de tu plan.' );
+				break;
+			case 'new_detailed':
+				if ( ! self::can( $t, 'cases' ) ) {
+					self::$error = 'Tu rol en el laboratorio solo permite ver.';
+					break;
+				}
+				if ( self::legal_pending() ) {
+					self::$error = 'Antes de enviar casos acepta la versión actual de los documentos legales en el portal.';
+					break;
+				}
+				if ( empty( $_POST['authorize'] ) ) { // phpcs:ignore
+					self::$error = 'Confirma que tienes autorización para compartir estos archivos.';
+					break;
+				}
+				$picked = isset( $_POST['opts'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['opts'] ) ) : array(); // phpcs:ignore
+				$files  = class_exists( 'Magen_Portal_Storage' ) ? Magen_Portal_Storage::files_list( 'case_files' ) : array();
+				$res    = Magen_Cloud_Detailed::create( $t, $uid, sanitize_key( self::post( 'study' ) ), $picked, $files, isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['notes'] ) ) : '', self::post( 'reference' ) ); // phpcs:ignore
+				if ( is_wp_error( $res ) ) {
+					self::$error = $res->get_error_message();
+					break;
+				}
+				wp_safe_redirect( self::url( 'facturas', array( 'inv' => $res['invoice']['uid'], 'nuevo' => 1 ) ) );
+				exit;
 			case 'choose_plan':
 				if ( ! self::can( $t, 'billing' ) ) {
 					break;
@@ -210,7 +240,7 @@ class Magen_Cloud_App {
 				if ( is_wp_error( $res ) ) {
 					self::$error = $res->get_error_message();
 				} else {
-					self::$notice = 'Recibimos tu comprobante. Lo revisamos y activamos el plan en cuanto se confirme.';
+					self::$notice = 'case' === $inv['kind'] ? 'Recibimos tu comprobante. En cuanto se confirme el pago, nuestro equipo empieza el análisis.' : 'Recibimos tu comprobante. Lo revisamos y activamos el plan en cuanto se confirme.';
 				}
 				break;
 			case 'cancel':
@@ -382,6 +412,7 @@ class Magen_Cloud_App {
 			'inicio'   => 'Inicio',
 			'casos'    => 'Casos',
 			'facturas' => 'Plan y facturas',
+			'modalidad' => 'Modalidad y pago',
 			'equipo'   => 'Equipo',
 			'claves'   => 'API y licencias',
 			'ajustes'  => 'Ajustes',
@@ -410,7 +441,7 @@ class Magen_Cloud_App {
 	<?php
 	if ( ! $t ) {
 		self::view_create();
-	} elseif ( Magen_Cloud_Tenants::why_blocked( $t ) && 'facturas' !== $v ) {
+	} elseif ( Magen_Cloud_Tenants::why_blocked( $t ) && ! in_array( $v, 'detallado' === Magen_Cloud_Detailed::modality( $t ) ? array( 'facturas', 'modalidad', 'casos' ) : array( 'facturas', 'modalidad' ), true ) ) {
 		echo '<div class="mc-msg err">' . esc_html( Magen_Cloud_Tenants::why_blocked( $t ) ) . ' <a href="' . esc_url( self::url( 'facturas' ) ) . '">Ver plan y facturas</a></div>';
 		self::view_home( $t );
 	} else {
@@ -420,6 +451,7 @@ class Magen_Cloud_App {
 	}
 	?>
 </main>
+<script src="<?php echo esc_url( MAGEN_CLOUD_URL . 'assets/app.js?v=' . MAGEN_CLOUD_VERSION ); ?>"></script>
 </body></html>
 		<?php
 	}
@@ -456,6 +488,10 @@ class Magen_Cloud_App {
 		?>
 		<h1><?php echo esc_html( $t['name'] ); ?></h1>
 		<p class="mc-sub"><?php echo esc_html( $t['code'] ); ?> · Plan <?php echo esc_html( $plan ? $plan['name'] : $t['plan'] ); ?> · <span class="mc-pill s-<?php echo esc_attr( $t['status'] ); ?>"><?php echo esc_html( Magen_Cloud_Tenants::status_label( $t['status'] ) ); ?></span></p>
+		<?php $mod = Magen_Cloud_Detailed::modality( $t ); $pref = Magen_Cloud_Detailed::pay_label( Magen_Cloud_Detailed::pay_pref( $t ) ); ?>
+		<div class="mc-card mc-mod-sum"><span>Modalidad: <b><?php echo esc_html( Magen_Cloud_Detailed::modalities()[ $mod ] ); ?></b><?php echo $pref ? ' · Forma de pago: <b>' . esc_html( $pref ) . '</b>' : ''; ?></span>
+			<?php if ( 'detallado' === $mod ) : ?><a class="mc-btn sm" href="<?php echo esc_url( self::url( 'casos', array( 'm' => 'detallado' ) ) ); ?>">Pedir un análisis detallado</a><?php endif; ?>
+			<a class="mc-link" href="<?php echo esc_url( self::url( 'modalidad' ) ); ?>">Cambiar</a></div>
 		<div class="mc-card mc-apps"><h3>Analiza ahora <small><?php echo $bal < 0 ? 'Análisis sin límite en tu plan' : 'Quedan <b>' . (int) $bal . '</b> análisis en tu laboratorio'; // phpcs:ignore ?> · este mes: <?php echo (int) $an; ?> (tú: <?php echo (int) $mine; ?>)</small></h3>
 			<div class="mc-grid">
 			<?php foreach ( Magen_Cloud_Mirror::apps() as $k => $a ) : $ok = Magen_Cloud_Mirror::app_allowed( $t, $k ); ?>
@@ -487,9 +523,14 @@ class Magen_Cloud_App {
 		$products = Magen_Cloud_Plans::products();
 		foreach ( $jobs as $j ) {
 			$v = Magen_Cloud_Jobs::public_view( $j );
-			echo '<tr><td>' . esc_html( $v['code'] ? $v['code'] : substr( $j['uid'], 0, 8 ) ) . '</td><td>' . esc_html( $j['reference'] ) . '</td><td>' . esc_html( $products[ $j['product'] ] ?? $j['product'] ) . '</td><td><span class="mc-pill j-' . esc_attr( $j['status'] ) . '">' . esc_html( $v['status_label'] ) . '</span></td><td>' . esc_html( wp_date( 'j M Y H:i', strtotime( $j['created'] . ' UTC' ) ) ) . '</td><td>';
+			echo '<tr><td>' . esc_html( $v['code'] ? $v['code'] : substr( $j['uid'], 0, 8 ) ) . '</td><td>' . esc_html( $j['reference'] ) . '</td><td>' . esc_html( 'detallado' === $j['source'] ? 'Detallado · ' . ( $j['options']['study_label'] ?? '' ) : ( $products[ $j['product'] ] ?? $j['product'] ) ) . '</td><td><span class="mc-pill j-' . esc_attr( $j['status'] ) . '">' . esc_html( $v['status_label'] ) . '</span></td><td>' . esc_html( wp_date( 'j M Y H:i', strtotime( $j['created'] . ' UTC' ) ) ) . '</td><td>';
 			if ( 'done' === $j['status'] ) {
 				echo '<a class="mc-btn sm" href="' . esc_url( Magen_Cloud::app_url( array( 'descargar' => $j['uid'] ) ) ) . '">Informe PDF</a>';
+			} elseif ( 'awaiting_payment' === $j['status'] && ! empty( $j['invoice_id'] ) ) {
+				$ji = Magen_Cloud_Billing::get( (int) $j['invoice_id'] );
+				if ( $ji && in_array( $ji['status'], array( 'open', 'review' ), true ) ) {
+					echo '<a class="mc-btn sm" href="' . esc_url( self::url( 'facturas', array( 'inv' => $ji['uid'] ) ) ) . '">' . ( 'review' === $ji['status'] ? 'Pago en revisión' : 'Pagar ' . esc_html( Magen_Cloud::money( $ji['total'] ) ) ) . '</a>';
+				}
 			}
 			echo '</td></tr>';
 		}
@@ -499,10 +540,17 @@ class Magen_Cloud_App {
 	private static function view_casos( $t ) {
 		$plan     = Magen_Cloud_Plans::get( $t['plan'] );
 		$products = Magen_Cloud_Plans::products();
+		$mod      = isset( $_GET['m'] ) ? ( 'detallado' === $_GET['m'] ? 'detallado' : 'plan' ) : ( 'detallado' === Magen_Cloud_Detailed::modality( $t ) ? 'detallado' : 'plan' ); // phpcs:ignore
 		?>
 		<h1>Casos</h1>
+		<div class="mc-seg" role="tablist">
+			<a class="<?php echo 'plan' === $mod ? 'on' : ''; ?>" href="<?php echo esc_url( self::url( 'casos', array( 'm' => 'plan' ) ) ); ?>">Con mi plan</a>
+			<a class="<?php echo 'detallado' === $mod ? 'on' : ''; ?>" href="<?php echo esc_url( self::url( 'casos', array( 'm' => 'detallado' ) ) ); ?>">Análisis detallado <small>pago por caso</small></a>
+		</div>
 		<?php if ( self::legal_pending() ) : ?>
 		<div class="mc-msg err">Antes de enviar casos acepta los documentos legales (términos, privacidad y datos genéticos, consentimiento). <a href="<?php echo esc_url( class_exists( 'Magen_Portal' ) && method_exists( 'Magen_Portal', 'portal_url' ) ? Magen_Portal::portal_url() : home_url( '/' ) ); ?>">Ir a aceptarlos</a></div>
+		<?php elseif ( 'detallado' === $mod ) : ?>
+			<?php self::detailed_form( $t ); ?>
 		<?php elseif ( self::can( $t, 'cases' ) && Magen_Cloud_Tenants::can_use( $t ) ) : ?>
 		<form method="post" enctype="multipart/form-data" class="mc-card mc-form">
 			<h3>Nuevo caso</h3>
@@ -514,27 +562,139 @@ class Magen_Cloud_App {
 			<label class="mc-check"><input type="checkbox" name="authorize" value="1" required> Tengo autorización del paciente para compartir estos archivos.</label>
 			<button class="mc-btn">Enviar caso</button>
 		</form>
+		<?php elseif ( ! Magen_Cloud_Tenants::can_use( $t ) ) : ?>
+		<div class="mc-msg">Tu plan no está activo. <a href="<?php echo esc_url( self::url( 'facturas' ) ); ?>">Elige un plan</a> o <a href="<?php echo esc_url( self::url( 'casos', array( 'm' => 'detallado' ) ) ); ?>">pide un análisis detallado</a>, que se paga por caso.</div>
 		<?php endif; ?>
 		<div class="mc-card"><?php self::cases_table( $t, Magen_Cloud_DB::for_tenant( 'jobs', (int) $t['id'], 200 ) ); ?></div>
+		<?php
+	}
+
+	/** Detailed case: study, checklist of everything MAGEN offers for the report, files, total and how it is paid. */
+	private static function detailed_form( $t ) {
+		if ( ! self::can( $t, 'cases' ) ) {
+			echo '<div class="mc-msg">Tu rol en el laboratorio solo permite ver.</div>';
+			return;
+		}
+		$studies = Magen_Cloud_Detailed::studies();
+		if ( ! $studies ) {
+			echo '<div class="mc-msg">El análisis detallado no está disponible en este momento. Escríbenos.</div>';
+			return;
+		}
+		$cat   = Magen_Cloud_Detailed::catalog();
+		$first = (string) key( $studies );
+		$pref  = Magen_Cloud_Detailed::pay_label( Magen_Cloud_Detailed::pay_pref( $t ) );
+		$tax   = (float) Magen_Cloud::setting( 'tax_rate' );
+		?>
+		<form method="post" enctype="multipart/form-data" class="mc-card mc-form mc-det" data-det data-tax="<?php echo esc_attr( $tax ); ?>">
+			<?php echo self::nonce( 'new_detailed' ); // phpcs:ignore ?>
+			<h3>Nuevo análisis detallado</h3>
+			<p class="mc-note">Nos envías el archivo, marcas todo lo que quieres en el informe y nuestro equipo hace el análisis y te entrega el informe firmado. El análisis empieza cuando se confirma el pago.</p>
+			<fieldset class="mc-fs"><legend><span>1</span> Estudio</legend>
+				<div class="mc-studies">
+				<?php foreach ( $studies as $k => $s ) : ?>
+					<label class="mc-study"><input type="radio" name="study" value="<?php echo esc_attr( $k ); ?>" data-price="<?php echo esc_attr( (float) $s['price'] ); ?>" data-files="<?php echo esc_attr( $s['files'] ); ?>" <?php checked( $k, $first ); ?>>
+						<span><b><?php echo esc_html( $s['label'] ); ?></b><small><?php echo esc_html( $s['text'] ); ?></small><em><?php echo esc_html( Magen_Cloud::money( $s['price'] ) ); ?></em></span></label>
+				<?php endforeach; ?>
+				</div>
+			</fieldset>
+			<fieldset class="mc-fs"><legend><span>2</span> Qué quieres en el informe</legend>
+				<p class="mc-note">Lo marcado como «incluido» va siempre. Marca lo demás que necesites.</p>
+				<div class="mc-opts">
+				<?php foreach ( $cat['options'] as $o ) : if ( empty( $o['key'] ) ) { continue; } $inc = ! empty( $o['included'] ); ?>
+					<label class="mc-opt<?php echo $inc ? ' inc' : ''; ?>" data-group="<?php echo esc_attr( $o['group'] ); ?>"><input type="checkbox" name="opts[]" value="<?php echo esc_attr( $o['key'] ); ?>" data-price="<?php echo esc_attr( $inc ? 0 : (float) $o['price'] ); ?>" <?php echo $inc ? 'checked disabled' : ''; ?>>
+						<span><?php echo esc_html( $o['label'] ); ?></span><em><?php echo $inc ? 'Incluido' : ( (float) $o['price'] > 0 ? '+ ' . esc_html( Magen_Cloud::money( $o['price'] ) ) : 'Sin costo' ); ?></em></label>
+				<?php endforeach; ?>
+				</div>
+			</fieldset>
+			<fieldset class="mc-fs"><legend><span>3</span> Archivos y datos</legend>
+				<label>Referencia interna (opcional, sin datos del paciente)<input name="reference" maxlength="120"></label>
+				<label><span>Archivos del estudio · <small data-det-files></small></span><input type="file" name="case_files[]" multiple required accept=".pdf,.vcf,.gz,.fastq,.fq,.jpg,.jpeg,.png,.webp"></label>
+				<label>Qué necesitas saber (pregunta clínica, antecedentes, sin nombre del paciente)<textarea name="notes" rows="3"></textarea></label>
+				<label class="mc-check"><input type="checkbox" name="authorize" value="1" required> Tengo autorización del paciente para compartir estos archivos.</label>
+			</fieldset>
+			<div class="mc-total">
+				<div><span>Total</span><b data-det-total><?php echo esc_html( Magen_Cloud::money( $studies[ $first ]['price'] ) ); ?></b><?php if ( $tax > 0 ) : ?><small>+ <?php echo esc_html( Magen_Cloud::setting( 'tax_label' ) . ' ' . $tax ); ?> %</small><?php endif; ?></div>
+				<p><?php echo $pref ? 'Pagarás con <b>' . esc_html( $pref ) . '</b>' : 'Eliges cómo pagar en el paso siguiente'; ?> · <a href="<?php echo esc_url( self::url( 'modalidad' ) ); ?>">cambiar forma de pago</a></p>
+				<button class="mc-btn">Enviar y pagar</button>
+			</div>
+		</form>
+		<?php
+	}
+
+	/** Profile: modality (subscription or detailed) and the preferred way to pay. */
+	private static function view_modalidad( $t ) {
+		$mod   = Magen_Cloud_Detailed::modality( $t );
+		$pref  = Magen_Cloud_Detailed::pay_pref( $t );
+		$opts  = Magen_Cloud_Detailed::pay_options();
+		$plan  = Magen_Cloud_Plans::get( $t['plan'] );
+		$can   = self::can( $t, 'billing' );
+		$cheap = array_filter( wp_list_pluck( Magen_Cloud_Plans::public_plans(), 'month' ) );
+		?>
+		<h1>Modalidad y pago</h1>
+		<p class="mc-sub">Elige cómo trabajas con MAGEN y cómo prefieres pagar. Puedes cambiarlo cuando quieras.</p>
+		<form method="post" class="mc-mod">
+			<?php echo self::nonce( 'modality' ); // phpcs:ignore ?>
+			<div class="mc-mods">
+				<label class="mc-card mc-modo"><input type="radio" name="modality" value="suscripcion" <?php checked( $mod, 'suscripcion' ); disabled( ! $can ); ?>>
+					<span class="mc-modo-h"><b>Suscripción</b><em>Análisis al mes</em></span>
+					<span>Tu equipo abre los analizadores desde su perfil y analiza al momento. El plan trae un número de análisis cada mes y se recarga solo con cada pago.</span>
+					<span class="mc-modo-p"><?php echo $cheap ? 'Desde ' . esc_html( Magen_Cloud::money( min( $cheap ) ) ) . ' al mes' : ''; ?><?php echo $plan && Magen_Cloud_Tenants::can_use( $t ) ? ' · Tu plan: ' . esc_html( $plan['name'] ) : ''; ?></span>
+				</label>
+				<label class="mc-card mc-modo"><input type="radio" name="modality" value="detallado" <?php checked( $mod, 'detallado' ); disabled( ! $can ); ?>>
+					<span class="mc-modo-h"><b>Detallado</b><em>Pago por caso</em></span>
+					<span>Nos envías el archivo, marcas todo lo que quieres en el informe y nuestro equipo hace el análisis y te entrega el informe firmado.</span>
+					<span class="mc-modo-p">Desde <?php echo esc_html( Magen_Cloud::money( Magen_Cloud_Detailed::min_price() ) ); ?> por caso</span>
+				</label>
+			</div>
+			<div class="mc-card"><h3>Forma de pago</h3>
+			<?php if ( $opts ) : ?>
+				<div class="mc-pays">
+				<?php foreach ( $opts as $k => $o ) : ?>
+					<label class="mc-pay-opt"><input type="radio" name="pay_pref" value="<?php echo esc_attr( $k ); ?>" <?php checked( $pref, $k ); disabled( ! $can ); ?>><span><b><?php echo esc_html( $o['label'] ); ?></b><small><?php echo esc_html( $o['hint'] ); ?></small></span></label>
+				<?php endforeach; ?>
+				</div>
+			<?php else : ?>
+				<p class="mc-empty">Todavía no hay formas de pago activas. Escríbenos.</p>
+			<?php endif; ?>
+			<p class="mc-note">Se usa para las facturas del plan y para cada análisis detallado. Al pagar siempre puedes elegir otra.</p>
+			</div>
+			<?php if ( $can ) : ?><button class="mc-btn">Guardar</button><?php else : ?><p class="mc-msg">Solo el propietario o un administrador del laboratorio puede cambiarlo.</p><?php endif; ?>
+		</form>
 		<?php
 	}
 
 	private static function view_facturas( $t ) {
 		$plans    = Magen_Cloud_Plans::public_plans();
 		$invoices = Magen_Cloud_DB::for_tenant( 'invoices', (int) $t['id'], 50 );
+		$want     = isset( $_GET['inv'] ) ? sanitize_key( wp_unslash( $_GET['inv'] ) ) : ''; // phpcs:ignore
+		$opens    = array_values( array_filter( $invoices, function ( $i ) {
+			return in_array( $i['status'], array( 'open', 'review' ), true );
+		} ) );
 		$open     = null;
-		foreach ( $invoices as $i ) {
-			if ( in_array( $i['status'], array( 'open', 'review' ), true ) ) {
+		foreach ( $opens as $i ) {
+			if ( $want === $i['uid'] ) {
 				$open = $i;
-				break;
 			}
 		}
+		$open     = $open ? $open : ( $opens ? $opens[0] : null );
 		$products = Magen_Cloud_Plans::products();
+		$pref     = Magen_Cloud_Detailed::pay_pref( $t );
+		$gws      = Magen_Cloud_Gateway::ready();
+		usort( $gws, function ( $a, $b ) use ( $pref ) {
+			return ( 'gw:' . $b->id() === $pref ) - ( 'gw:' . $a->id() === $pref );
+		} );
 		?>
 		<h1>Plan y facturas</h1>
+		<?php if ( isset( $_GET['nuevo'] ) && $open && 'case' === $open['kind'] ) : // phpcs:ignore ?><div class="mc-msg ok">Recibimos tu caso. Paga esta factura y nuestro equipo empieza el análisis.</div><?php endif; ?>
+		<?php if ( $open && ! self::can( $t, 'billing' ) ) : ?><div class="mc-msg">Hay una factura por pagar (<?php echo esc_html( $open['number'] . ' · ' . Magen_Cloud::money( $open['total'] ) ); ?>). Pídele al propietario o a un administrador del laboratorio que la pague.</div><?php endif; ?>
+		<?php if ( count( $opens ) > 1 && self::can( $t, 'billing' ) ) : ?>
+			<div class="mc-card mc-opens"><h3>Facturas por pagar</h3><div class="mc-actions">
+			<?php foreach ( $opens as $i ) : ?><a class="mc-btn sm<?php echo $i['uid'] === $open['uid'] ? '' : ' ghost'; ?>" href="<?php echo esc_url( self::url( 'facturas', array( 'inv' => $i['uid'] ) ) ); ?>"><?php echo esc_html( $i['number'] . ' · ' . ( 'case' === $i['kind'] ? 'análisis detallado' : 'plan' ) . ' · ' . Magen_Cloud::money( $i['total'] ) ); ?></a><?php endforeach; ?>
+			</div></div>
+		<?php endif; ?>
 		<?php if ( $open && self::can( $t, 'billing' ) ) : ?>
 			<div class="mc-card mc-pay">
-				<h3>Factura <?php echo esc_html( $open['number'] ); ?> · <?php echo esc_html( Magen_Cloud::money( $open['total'] ) ); ?></h3>
+				<h3><?php echo 'case' === $open['kind'] ? 'Análisis detallado · ' : ''; ?>Factura <?php echo esc_html( $open['number'] ); ?> · <?php echo esc_html( Magen_Cloud::money( $open['total'] ) ); ?></h3>
 				<?php foreach ( (array) $open['items'] as $l ) : ?><p class="mc-line"><?php echo esc_html( $l['text'] ); ?> <b><?php echo esc_html( Magen_Cloud::money( $l['amount'] ) ); ?></b></p><?php endforeach; ?>
 				<?php if ( (float) $open['tax'] > 0 ) : ?><p class="mc-line"><?php echo esc_html( Magen_Cloud::setting( 'tax_label' ) ); ?> <b><?php echo esc_html( Magen_Cloud::money( $open['tax'] ) ); ?></b></p><?php endif; ?>
 				<?php if ( 'review' === $open['status'] ) : ?>
@@ -542,12 +702,12 @@ class Magen_Cloud_App {
 				<?php else : ?>
 					<?php if ( ! empty( $open['manual']['reason'] ) ) : ?><p class="mc-msg err">No pudimos verificar el pago anterior: <?php echo esc_html( $open['manual']['reason'] ); ?></p><?php endif; ?>
 					<div class="mc-gws">
-					<?php foreach ( Magen_Cloud_Gateway::ready() as $gw ) : ?>
-						<form method="post"><?php echo self::nonce( 'pay' ); // phpcs:ignore ?><input type="hidden" name="inv" value="<?php echo esc_attr( $open['uid'] ); ?>"><input type="hidden" name="gw" value="<?php echo esc_attr( $gw->id() ); ?>">
-						<button class="mc-gw gw-<?php echo esc_attr( $gw->id() ); ?>"><b><?php echo esc_html( $gw->label() ); ?></b><small><?php echo esc_html( $gw->hint() ); ?><?php echo 'USD' !== $gw->currency() ? ' · ' . esc_html( number_format( $gw->charge_amount( $open['total'] ), 2, ',', '.' ) . ' ' . $gw->currency() ) : ''; ?></small></button></form>
+					<?php foreach ( $gws as $gw ) : ?>
+						<form method="post"<?php echo 'gw:' . $gw->id() === $pref ? ' class="mc-pref"' : ''; ?>><?php echo self::nonce( 'pay' ); // phpcs:ignore ?><input type="hidden" name="inv" value="<?php echo esc_attr( $open['uid'] ); ?>"><input type="hidden" name="gw" value="<?php echo esc_attr( $gw->id() ); ?>">
+						<button class="mc-gw gw-<?php echo esc_attr( $gw->id() ); ?>"><b><?php echo esc_html( $gw->label() ); ?><?php echo 'gw:' . $gw->id() === $pref ? ' <i class="mc-tag">Tu forma de pago</i>' : ''; ?></b><small><?php echo esc_html( $gw->hint() ); ?><?php echo 'USD' !== $gw->currency() ? ' · ' . esc_html( number_format( $gw->charge_amount( $open['total'] ), 2, ',', '.' ) . ' ' . $gw->currency() ) : ''; ?></small></button></form>
 					<?php endforeach; ?>
 					</div>
-					<?php self::manual_form( $open ); ?>
+					<?php self::manual_form( $open, $pref ); ?>
 				<?php endif; ?>
 			</div>
 		<?php endif; ?>
@@ -585,7 +745,8 @@ class Magen_Cloud_App {
 		<?php
 	}
 
-	private static function manual_form( $inv ) {
+	private static function manual_form( $inv, $pref = '' ) {
+		$pick = 0 === strpos( $pref, 'manual:' ) ? substr( $pref, 7 ) : '';
 		$methods = array_filter( (array) Magen_Cloud::setting( 'manual_methods' ), function ( $m ) {
 			return ! empty( $m['active'] );
 		} );
@@ -594,7 +755,7 @@ class Magen_Cloud_App {
 		}
 		$rate = (float) str_replace( ',', '.', (string) Magen_Cloud::setting( 'ves_rate' ) );
 		?>
-		<details class="mc-manual" <?php echo Magen_Cloud_Gateway::ready() ? '' : 'open'; ?>>
+		<details class="mc-manual" <?php echo Magen_Cloud_Gateway::ready() && '' === $pick ? '' : 'open'; ?>>
 			<summary>Pagar con <?php echo esc_html( implode( ', ', wp_list_pluck( $methods, 'label' ) ) ); ?></summary>
 			<div class="mc-methods">
 			<?php foreach ( $methods as $m ) : ?>
@@ -604,7 +765,7 @@ class Magen_Cloud_App {
 			</div>
 			<form method="post" enctype="multipart/form-data" class="mc-form">
 				<?php echo self::nonce( 'manual' ); // phpcs:ignore ?><input type="hidden" name="inv" value="<?php echo esc_attr( $inv['uid'] ); ?>">
-				<label>Método<select name="method"><?php foreach ( $methods as $m ) : ?><option value="<?php echo esc_attr( $m['key'] ); ?>"><?php echo esc_html( $m['label'] ); ?></option><?php endforeach; ?></select></label>
+				<label>Método<select name="method"><?php foreach ( $methods as $m ) : ?><option value="<?php echo esc_attr( $m['key'] ); ?>" <?php selected( $m['key'], $pick ); ?>><?php echo esc_html( $m['label'] ); ?></option><?php endforeach; ?></select></label>
 				<label>Número de referencia<input name="reference" required></label>
 				<label>Fecha<input type="date" name="date" required></label>
 				<label>Monto pagado (con moneda)<input name="amount" required></label>
