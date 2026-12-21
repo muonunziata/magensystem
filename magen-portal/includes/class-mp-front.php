@@ -956,11 +956,12 @@ class Magen_Portal_Front {
 							<span><i style="background:#0053d6"></i>Muy alta</span><span><i style="background:#65cbf3"></i>Alta</span><span><i style="background:#ffdb13"></i>Baja</span><span><i style="background:#ff7d45"></i>Muy baja</span>
 						</div>
 						<span class="mp-v3d-t" hidden><i data-k="aa">aminoácidos</i><i data-k="pos">Posición</i><i data-k="none">Esta proteína no tiene una variante marcada en tu informe.</i><i data-k="conf">Confianza media del modelo</i></span>
-						<p class="mp-small mp-v3d-note">Modelo predicho de la proteína completa. La interpretación clínica está en tu informe.</p>
+						<p class="mp-small mp-v3d-note">Modelo predicho de la proteína completa, teórico y no validado para uso clínico. La interpretación clínica está en tu informe firmado.</p>
 					</aside>
 				</div>
-				<?php $credit = trim( (string) Magen_Portal::setting( 'structure_credit' ) ); ?>
-				<?php if ( '' !== $credit ) : ?><p class="mp-v3d-credit" translate="no"><?php echo esc_html( $credit ); ?></p><?php endif; ?>
+				<?php // Uso legal de la licencia CC BY 4.0 (pedido de muo, 21-dic): source, license with link, changes made and references, always visible. ?>
+				<?php $credit = trim( preg_replace( '/\s*[·,]?\s*CC[ -]?BY[ -]?4\.0\s*$/i', '', (string) Magen_Portal::setting( 'structure_credit' ) ) ); ?>
+				<p class="mp-v3d-credit"><span>Estructura predicha:</span> <span translate="no"><?php echo esc_html( '' !== $credit ? $credit : 'AlphaFold DB (EMBL-EBI / Google DeepMind)' ); ?></span> · <span>Licencia</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer license" translate="no">CC BY 4.0</a>. <span>MAGEN marcó la variante y aplicó los colores.</span> <span>Citas:</span> <span translate="no">Jumper J. et al., Nature 2021; Fleming J. et al., J. Mol. Biol. 2025.</span></p>
 			</div>
 			<?php endif; ?>
 

@@ -238,7 +238,8 @@
 .mp-v3d-legend[hidden]{display:none}
 .mp-v3d-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .mp-v3d-note{margin:0}
-.magen-portal .mp-v3d-credit{margin:8px 0 0;font-size:8px;line-height:1.2;color:#b9c1cc;opacity:.7;letter-spacing:.02em}
+.magen-portal .mp-v3d-credit{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:#5a6b80}
+.magen-portal .mp-v3d-credit a{color:inherit;text-decoration:underline}
 .mp-res-frame{display:block;width:100%;height:760px;border:1px solid var(--mp-line);border-radius:12px;background:#f3f6fa}
 .mp-v3d{container-type:inline-size}
 @container (max-width:760px){.mp-v3d-body{grid-template-columns:1fr}.mp-v3d-stage{height:420px}.mp-v3d-marks{flex-direction:row;flex-wrap:wrap}.mp-v3d-mark{width:auto;flex:1 1 150px}}

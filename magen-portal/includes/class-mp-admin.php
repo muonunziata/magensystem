@@ -132,7 +132,7 @@ class Magen_Portal_Admin {
 				</table>
 				<h2>Página de resultado</h2>
 				<table class="form-table">
-					<tr><th>Crédito de la estructura 3D</th><td><input class="large-text" type="text" name="structure_credit" value="<?php echo esc_attr( $s['structure_credit'] ); ?>"><p class="description">Línea muy pequeña bajo el visor 3D. La licencia CC BY 4.0 de las estructuras pide citar la fuente.</p></td></tr>
+					<tr><th>Crédito de la estructura 3D</th><td><input class="large-text" type="text" name="structure_credit" value="<?php echo esc_attr( $s['structure_credit'] ); ?>"><p class="description">Nombre de la fuente bajo el visor 3D. Siempre se muestra, con la licencia CC BY 4.0 enlazada, el aviso de que MAGEN marcó la variante y las citas, porque la licencia lo exige. Vacío = «AlphaFold DB (EMBL-EBI / Google DeepMind)».</p></td></tr>
 				</table>
 				<h2>Cabecera del sitio</h2>
 				<table class="form-table">

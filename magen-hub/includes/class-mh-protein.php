@@ -86,18 +86,49 @@ class Magen_Hub_Protein {
 		return new WP_Error( 'gene', sprintf( 'No se encontró la proteína del gen «%s».', $key ) );
 	}
 
-	/** Predicted structure for a UniProt accession: [meta, trimmed PDB text]. */
+	/**
+	 * Predicted structure for a UniProt accession: [meta, trimmed PDB text].
+	 * Uso legal (pedido de muo, 21-dic): only the canonical AlphaFold DB model of the UniProt dataset (AF-<acc>-F1 from Google DeepMind,
+	 * CC BY 4.0) is used, never complexes, isoforms or other datasets (the Kinome set is CC BY-NC). Each model is downloaded once and kept
+	 * in the hub's private folder (af-cache/), so later cases never call the public site again for that protein.
+	 */
 	public static function fetch( $acc ) {
-		$res = wp_remote_get( self::API . rawurlencode( $acc ), array( 'timeout' => 25 ) );
+		$acc  = strtoupper( $acc );
+		$dir  = Magen_Hub_Storage::dir() . '/af-cache';
+		$meta = $dir . '/' . $acc . '.json';
+		if ( is_file( $meta ) ) {
+			$m = json_decode( (string) file_get_contents( $meta ), true );
+			$f = is_array( $m ) && ! empty( $m['version'] ) ? $dir . '/' . $acc . '-v' . (int) $m['version'] . '.pdb' : '';
+			if ( $f && is_file( $f ) && filemtime( $meta ) > time() - 90 * DAY_IN_SECONDS ) {
+				return array( $m, (string) file_get_contents( $f ) );
+			}
+		}
+		$res = wp_remote_get( self::API . rawurlencode( $acc ), self::http_args( 25 ) );
 		if ( is_wp_error( $res ) ) {
 			return $res;
 		}
 		$j = json_decode( (string) wp_remote_retrieve_body( $res ), true );
-		if ( 200 !== (int) wp_remote_retrieve_response_code( $res ) || empty( $j[0]['pdbUrl'] ) ) {
+		$e = 200 === (int) wp_remote_retrieve_response_code( $res ) ? self::pick_entry( $j, $acc ) : null;
+		if ( ! $e ) {
 			return new WP_Error( 'af', sprintf( 'No hay estructura publicada para %s.', $acc ) );
 		}
-		$e   = $j[0];
-		$pdb = wp_remote_get( $e['pdbUrl'], array( 'timeout' => 60 ) );
+		$m = array(
+			'uniprot' => $acc,
+			'gene'    => sanitize_text_field( isset( $e['gene'] ) ? $e['gene'] : '' ),
+			'name'    => sanitize_text_field( isset( $e['uniprotDescription'] ) ? $e['uniprotDescription'] : '' ),
+			'length'  => (int) ( isset( $e['uniprotEnd'] ) ? $e['uniprotEnd'] : ( isset( $e['sequenceEnd'] ) ? $e['sequenceEnd'] : 0 ) ),
+			'plddt'   => isset( $e['globalMetricValue'] ) ? round( (float) $e['globalMetricValue'], 1 ) : null,
+			'version' => (int) ( isset( $e['latestVersion'] ) ? $e['latestVersion'] : 0 ),
+			'entry'   => sanitize_text_field( $e['entryId'] ),
+			'source'  => 'AlphaFold DB',
+			'license' => 'CC BY 4.0',
+		);
+		$f = $dir . '/' . $acc . '-v' . $m['version'] . '.pdb';
+		if ( is_file( $f ) ) { // Same model version already kept: only the metadata was refreshed.
+			self::keep( $meta, wp_json_encode( $m ) );
+			return array( $m, (string) file_get_contents( $f ) );
+		}
+		$pdb = wp_remote_get( $e['pdbUrl'], self::http_args( 60 ) );
 		if ( is_wp_error( $pdb ) || 200 !== (int) wp_remote_retrieve_response_code( $pdb ) ) {
 			return new WP_Error( 'af', sprintf( 'No se pudo descargar la estructura de %s.', $acc ) );
 		}
@@ -111,17 +142,43 @@ class Magen_Hub_Protein {
 			return new WP_Error( 'af', sprintf( 'La estructura de %s llegó vacía.', $acc ) );
 		}
 		$keep[] = 'END';
+		$text   = implode( "\n", $keep ) . "\n";
+		if ( Magen_Hub_Storage::prepare_dir( $dir ) ) {
+			self::keep( $f, $text );
+			self::keep( $meta, wp_json_encode( $m ) );
+		}
+		return array( $m, $text );
+	}
+
+	/** The canonical model of the UniProt dataset (CC BY 4.0) among the entries the API lists, or null. */
+	public static function pick_entry( $list, $acc ) {
+		foreach ( (array) $list as $e ) {
+			if ( ! is_array( $e ) || empty( $e['pdbUrl'] ) || ( isset( $e['entryId'] ) ? $e['entryId'] : '' ) !== 'AF-' . $acc . '-F1' ) {
+				continue;
+			}
+			if ( ! empty( $e['isComplex'] ) || ( isset( $e['providerId'] ) && 'GDM' !== $e['providerId'] ) ) {
+				continue;
+			}
+			if ( 0 !== strpos( (string) $e['pdbUrl'], 'https://alphafold.ebi.ac.uk/files/AF-' . $acc . '-F1-' ) ) {
+				continue;
+			}
+			return $e;
+		}
+		return null;
+	}
+
+	/** Plain, identifiable requests (no disguise), as a good neighbour of the public service. */
+	private static function http_args( $timeout ) {
 		return array(
-			array(
-				'uniprot' => $acc,
-				'gene'    => sanitize_text_field( isset( $e['gene'] ) ? $e['gene'] : '' ),
-				'name'    => sanitize_text_field( isset( $e['uniprotDescription'] ) ? $e['uniprotDescription'] : '' ),
-				'length'  => (int) ( isset( $e['uniprotEnd'] ) ? $e['uniprotEnd'] : 0 ),
-				'plddt'   => isset( $e['globalMetricValue'] ) ? round( (float) $e['globalMetricValue'], 1 ) : null,
-				'version' => (int) ( isset( $e['latestVersion'] ) ? $e['latestVersion'] : 0 ),
-			),
-			implode( "\n", $keep ) . "\n",
+			'timeout'    => $timeout,
+			'user-agent' => 'MAGEN-Hub/' . MAGEN_HUB_VERSION . ' (+' . home_url( '/' ) . ')',
 		);
+	}
+
+	private static function keep( $file, $bytes ) {
+		if ( false !== @file_put_contents( $file, $bytes ) ) {
+			@chmod( $file, 0640 );
+		}
 	}
 
 	/**
@@ -218,6 +275,8 @@ class Magen_Hub_Protein {
 				'name'    => $p['name'],
 				'length'  => $p['length'],
 				'plddt'   => $p['plddt'],
+				'entry'   => isset( $p['entry'] ) ? $p['entry'] : 'AF-' . $p['uniprot'] . '-F1',
+				'version' => isset( $p['version'] ) ? (int) $p['version'] : 0,
 				'marks'   => $p['marks'],
 				'sha256'  => $p['sha256'],
 			);
