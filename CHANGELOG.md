@@ -4,7 +4,7 @@
 - Pedido de muo: cumplir la licencia CC BY 4.0 de AlphaFold DB para usarla en el servicio.
 - **Portal:** bajo la proteína 3D, el crédito pasa de 8 px casi invisibles a una línea legible con la fuente (AlphaFold DB, EMBL-EBI / Google DeepMind), la licencia CC BY 4.0 enlazada, «MAGEN marcó la variante y aplicó los colores» y las citas. Siempre se muestra, aunque el ajuste quede vacío. La nota del visor dice que el modelo es teórico y no está validado para uso clínico. En es, en, fr y he.
 - **Hub:** de las entradas que lista AlphaFold DB usa solo el modelo canónico AF-<UniProt>-F1 de Google DeepMind (antes, la primera de la lista, que puede ser otra cosa); cada estructura se descarga una vez y queda en la carpeta privada (`af-cache/`), así los casos siguientes no vuelven a pedirla; las peticiones se identifican como «MAGEN-Hub/versión».
-- En `instalar/`: Portal 1.8.0, Hub 1.9.0 y el analizador NGS Alpha004 1.87.5 (repo wakoo: 3D de todas las variantes y fotos del visor en el informe).
+- En `instalar/`: Portal 1.8.0, Hub 1.9.0 y el analizador NGS Alpha004 1.87.6 (repo wakoo: fotos del visor en el informe, sin vista lateral).
 
 ## MAGEN Hub 1.8.3 (15-dic-2026): «Plan completo» en las dos demos
 - muo: en `/mkt-fit/`, en la vista del especialista de los dos demos, la pestaña «Plan completo» salía con «Este contenido está bloqueado». Ese recuadro mostraba el perfil del paciente desde el sitio real, y la copia desconectada lo tenía apagado.
