@@ -1,5 +1,10 @@
 # Bitácora
 
+## 21-dic-2026 · MAGEN Hub 1.11.1: «Exigir organización» no bloquea al rol Interno
+- Qué: `Magen_Hub_Analyzers::no_tenant_needed` (filtro `option_ngs_hub_require_tenant`) devuelve 0 para quien entra o usa el sitio con el rol Interno o Analizadores (usuario recordado en `wp_authenticate_user` prioridad 9, o el usuario actual). El rol Interno se añade a los roles del NGS.
+- Por qué: muo no podía entrar con su usuario Interno («no está asociado a ninguna organización»).
+- Probado: con la opción activada, el Interno entra y abre el NGS; un suscriptor sin organización sigue bloqueado; espejo (t9) sin cambios.
+
 ## 21-dic-2026 · MAGEN Hub 1.11.0: rol «Interno» y documentos internos
 - Qué: la página Analizadores pasa a ser solo para el rol Interno y los administradores (`can_enter`; muo: «el rol Interno es el único rol además del admin con acceso a Analizadores»); el seed de casamen.demo queda desactivado y la consola ya no crea cuentas «Analizadores». `includes/class-mh-docs.php` (Magen_Hub_Docs: rol `magen_interno` con `magen_analyzers_use` + `magen_docs_internos`, carpeta `<privada>/documentos`, descarga `?doc=` desde la página Analizadores, formularios de la consola). `Magen_Hub_Analyzers::only()` también encierra al rol Interno en su página. Pestaña «Documentos» solo para quien tiene el rol (los administradores la ven si se dan el rol). Registro `an_doc`.
 - Por qué: muo quiere el documento de patente (con membrete MAGEN) descargable solo para socios y abogados, con un rol «Interno».

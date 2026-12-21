@@ -1,5 +1,8 @@
 # Cambios
 
+## MAGEN Hub 1.11.1 (21-dic-2026): el usuario Interno ya puede entrar
+- muo: al entrar con el usuario nuevo salía «Tu usuario no está asociado a ninguna organización». Lo bloqueaba la opción «Exigir organización» del analizador NGS. Las cuentas Interno (y las del rol Analizadores) ya no necesitan organización para entrar ni para usar el NGS; una cuenta suspendida sigue bloqueada y el resto de usuarios sin organización también.
+
 ## MAGEN Hub 1.11.0 (21-dic-2026): rol «Interno» y pestaña «Documentos»
 - Pedidos de muo: «agrégale el membrete de MAGEN a este documento y súbelo en la página de analizadores para poder descargarse»; «esta página de analizadores solo tendrán acceso interno abogados y socios, no es pública»; «crea un rol que se llame interno para que solo ese rol tenga acceso».
 - muo: «el rol Interno es el único rol, además del admin, con acceso a Analizadores».

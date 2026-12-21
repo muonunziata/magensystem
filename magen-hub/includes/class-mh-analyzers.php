@@ -33,6 +33,9 @@ class Magen_Hub_Analyzers {
 		add_filter( 'option_ngs_analyzer_allowed_roles', array( __CLASS__, 'ngs_roles' ) );
 		add_filter( 'default_option_ngs_analyzer_allowed_roles', array( __CLASS__, 'ngs_roles' ) );
 		add_filter( 'ngs_relay_allow_user', array( __CLASS__, 'ngs_relay' ), 10, 2 );
+		// «Exigir organización» of the NGS hub: Interno and analyzer people belong to no NGS organization.
+		add_filter( 'wp_authenticate_user', array( __CLASS__, 'auth_remember' ), 9, 2 );
+		add_filter( 'option_ngs_hub_require_tenant', array( __CLASS__, 'no_tenant_needed' ) );
 		foreach ( array( 'grant', 'create', 'revoke', 'reset' ) as $a ) {
 			add_action( 'admin_post_magen_hub_an_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
@@ -143,10 +146,28 @@ class Magen_Hub_Analyzers {
 
 	public static function ngs_roles( $roles ) {
 		$roles = is_array( $roles ) ? $roles : array( 'subscriber', 'contributor', 'author', 'editor', 'administrator', 'ngs_tenant', 'ngs_user' );
-		if ( ! in_array( self::ROLE, $roles, true ) ) {
-			$roles[] = self::ROLE;
+		foreach ( array( self::ROLE, Magen_Hub_Docs::ROLE ) as $r ) {
+			if ( ! in_array( $r, $roles, true ) ) {
+				$roles[] = $r;
+			}
 		}
 		return $roles;
+	}
+
+	private static $auth_user = null;
+
+	public static function auth_remember( $user, $password ) {
+		self::$auth_user = $user instanceof WP_User ? $user : null;
+		return $user;
+	}
+
+	/** Off for the person signing in or using the site when they have the role Interno or Analizadores (suspensions still apply). */
+	public static function no_tenant_needed( $value ) {
+		$u = self::$auth_user ? self::$auth_user : ( did_action( 'set_current_user' ) ? wp_get_current_user() : null );
+		if ( $u && $u->exists() && array_intersect( array( self::ROLE, Magen_Hub_Docs::ROLE ), (array) $u->roles ) ) {
+			return 0;
+		}
+		return $value;
 	}
 
 	public static function ngs_relay( $ok, $user ) {
