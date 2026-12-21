@@ -1,5 +1,10 @@
 # Bitácora
 
+## 21-dic-2026 · MAGEN Hub 1.13.0: biblioteca de videos en Analizadores
+- Qué: `Magen_Hub_Analyzers_Page::library()` (grupos web, instagram, familias, mktfit, fit) y `video_card()` (idiomas `<file>.<lang>.mp4` o `<file>.mp4`, póster `<file>.jpg` o `<file>.<lang>.jpg`, subtítulos .vtt, descarga). Filtro `magen_hub_video_library` para sumar grupos.
+- Por qué: muo quiere en la pestaña Videos «todos los videos que tenemos».
+- Probado en el hub de prueba con el usuario Interno: 7 grupos, 53 enlaces de descarga que responden, cambio de idioma en un reel, 390 px sin desborde, sin errores.
+
 ## 21-dic-2026 · MAGEN Hub 1.12.0: videos de los programas y documentos precargados
 - Qué: `class-mh-analyzers-page.php` (program_videos, langs, sección de videos igual a la de MAGEN Cloud, descarga de los videos del NGS); `assets/analyzers-cloud.css/js` copiados de Cloud (empaquetar.sh comprueba que sean iguales); `Magen_Hub_Docs::preload` (carpeta `documentos-iniciales/` del plugin → carpeta privada, una vez; está en .gitignore).
 - Por qué: muo no veía el documento con membrete ni los videos del home en la página Analizadores interna.

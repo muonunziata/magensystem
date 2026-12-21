@@ -25,6 +25,91 @@ class Magen_Hub_Analyzers_Page {
 		) );
 	}
 
+	/**
+	 * Every other video MAGEN has (muo, 21-dic: «todos los videos que tenemos, desde MAGEN Fit, los que están en la
+	 * página y todo lo demás»). Each group is a folder under uploads/magen-hub/ (zip «videos-biblioteca-*»); a video can
+	 * come in several languages (<file>.<lang>.mp4) or in one (<file>.mp4), with an optional <file>.jpg poster.
+	 */
+	public static function library() {
+		return apply_filters( 'magen_hub_video_library', array(
+			'web'       => array( 'dir' => 'videos/web', 'title' => 'La web magenfold.com', 'items' => array(
+				'quienes-somos' => 'Quiénes somos',
+				'video-1'       => 'Cómo trabajamos 1 · Envías',
+				'video-2'       => 'Cómo trabajamos 2 · Procesamos',
+				'video-3'       => 'Cómo trabajamos 3 · Modelamos',
+				'video-4'       => 'Cómo trabajamos 4 · Revisamos',
+			) ),
+			'instagram' => array( 'dir' => 'videos/instagram', 'title' => 'Reels de Instagram · Magen Fold', 'items' => array(
+				'ig-1-una-letra'                  => 'Una letra',
+				'ig-2-ningun-paciente-es-igual'   => 'Ningún paciente es igual',
+				'ig-3-la-forma-de-la-vida'        => 'La forma de la vida',
+				'ig-4-del-dato-a-la-esperanza'    => 'Del dato a la esperanza',
+				'ig-5-la-historia-se-escribe-en-adn' => 'La historia se escribe en ADN',
+				'ig-6-unete-a-la-mision'          => 'Únete a la misión',
+			) ),
+			'familias'  => array( 'dir' => 'videos/familias', 'title' => 'Reels de familias (inglés)', 'items' => array(
+				'fam-1-what-we-pass-on'      => 'What we pass on',
+				'fam-2-more-time-together'   => 'More time together',
+				'fam-3-a-new-frontier'       => 'A new frontier',
+			) ),
+			'mktfit'    => array( 'dir' => 'mktfit', 'title' => 'MAGEN Fit · reels de marketing', 'items' => array(
+				'fit-1-no-es-voluntad'       => 'No es voluntad',
+				'fit-2-cuatro-especialistas' => 'Cuatro especialistas',
+				'fit-3-tu-biologia'          => 'Tu biología',
+				'fit-4-cada-dia-cuenta'      => 'Cada día cuenta',
+				'fit-5-antes-y-despues'      => 'Antes y después',
+			) ),
+			'fit'       => array( 'dir' => 'videos/fit', 'title' => 'MAGEN Fit · videos guiados de las pacientes demo', 'items' => array(
+				'MF-FIT-0001-porque'   => 'Valentina · Mi porqué',
+				'MF-FIT-0001-respira'  => 'Valentina · Respira y suelta',
+				'MF-FIT-0001-antojo'   => 'Valentina · La ola del antojo',
+				'MF-FIT-0001-dormir'   => 'Valentina · Dormir profundo',
+				'MF-FIT-0001-futuro'   => 'Valentina · Mi yo del futuro',
+				'MF-FIT-0002-porque'   => 'Daniel · Mi porqué',
+				'MF-FIT-0002-respira'  => 'Daniel · Respira y suelta',
+				'MF-FIT-0002-despacio' => 'Daniel · Comer con calma',
+				'MF-FIT-0002-dormir'   => 'Daniel · Dormir profundo',
+				'MF-FIT-0002-futuro'   => 'Daniel · Mi yo del futuro',
+			) ),
+		) );
+	}
+
+	/** One video card: language chips when there are several, and download links. Empty string when no file exists. */
+	private static function video_card( $dir, $url, $file, $title, $text = '' ) {
+		$have = array();
+		foreach ( self::langs() as $l => $ln ) {
+			if ( is_file( $dir . $file . '.' . $l . '.mp4' ) ) {
+				$have[ $l ] = array( $ln, $url . $file . '.' . $l );
+			}
+		}
+		if ( ! $have && is_file( $dir . $file . '.mp4' ) ) {
+			$have[''] = array( '', $url . $file );
+		}
+		if ( ! $have ) {
+			return '';
+		}
+		$first  = key( $have );
+		$base   = $have[ $first ][1];
+		$vtt    = function ( $b ) use ( $dir, $url ) { return is_file( $dir . substr( $b, strlen( $url ) ) . '.vtt' ) ? $b . '.vtt' : ''; };
+		$pfile  = is_file( $dir . $file . '.jpg' ) ? $file . '.jpg' : ( $first && is_file( $dir . $file . '.' . $first . '.jpg' ) ? $file . '.' . $first . '.jpg' : '' );
+		$poster = $pfile ? ' poster="' . esc_url( $url . $pfile ) . '"' : '';
+		$h      = '<article class="an-card an-video" data-vid><video controls preload="none" playsinline' . $poster . ' data-vid-player><source src="' . esc_url( $base . '.mp4' ) . '" type="video/mp4">'
+			. ( $vtt( $base ) ? '<track kind="subtitles" srclang="' . esc_attr( $first ? $first : 'es' ) . '" label="' . esc_attr( $first ? $have[ $first ][0] : 'Subtítulos' ) . '" src="' . esc_url( $vtt( $base ) ) . '">' : '' )
+			. '</video><h2>' . esc_html( $title ) . '</h2>' . ( $text ? '<p>' . esc_html( $text ) . '</p>' : '' );
+		if ( count( $have ) > 1 ) {
+			$h .= '<div class="an-dl"><span class="an-dl-l">Ver en</span>';
+			foreach ( $have as $l => $v ) {
+				$h .= '<button type="button" class="an-chip' . ( $l === $first ? ' is-on' : '' ) . '" data-vid-lang="' . esc_attr( $l ) . '" data-src="' . esc_url( $v[1] . '.mp4' ) . '" data-vtt="' . esc_url( $vtt( $v[1] ) ) . '" data-label="' . esc_attr( $v[0] ) . '">' . esc_html( strtoupper( $l ) ) . '</button>';
+			}
+			$h .= '</div>';
+		}
+		$h .= '<div class="an-dl"><span class="an-dl-l">' . self::icon( 'down' ) . ' Descargar</span>';
+		foreach ( $have as $l => $v ) {
+			$h .= '<a class="an-chip an-chip-dl" href="' . esc_url( $v[1] . '.mp4' ) . '" download="' . esc_attr( 'MAGEN-' . $file . ( $l ? '-' . $l : '' ) . '.mp4' ) . '">' . esc_html( $l ? strtoupper( $l ) : 'MP4' ) . '</a>';
+		}
+		return $h . '</div></article>';
+	}
+
 	public static function langs() {
 		return array( 'es' => 'Español', 'en' => 'English', 'fr' => 'Français', 'he' => 'עברית' );
 	}
@@ -175,7 +260,7 @@ class Magen_Hub_Analyzers_Page {
 	</section>
 
 	<section class="an-panel" id="videos" data-an-panel="videos">
-		<div class="an-intro"><h2>Videos</h2><p>Los videos de los programas que salen en magenfold.com y el flujo de trabajo del analizador NGS paso a paso. Puedes verlos aquí o descargarlos.</p></div>
+		<div class="an-intro"><h2>Videos</h2><p>Todos los videos de MAGEN: los programas, el analizador NGS paso a paso, la web magenfold.com, los reels de Instagram y los de MAGEN Fit. Puedes verlos aquí o descargarlos.</p></div>
 		<?php
 		list( $vdir, $vurl ) = self::video_dir();
 		$missing             = array();
@@ -246,6 +331,27 @@ class Magen_Hub_Analyzers_Page {
 			</article>
 		<?php endforeach; ?>
 		</div>
+		<?php
+		$up    = wp_upload_dir( null, false );
+		$empty = array();
+		foreach ( self::library() as $g ) :
+			$gdir  = trailingslashit( $up['basedir'] ) . 'magen-hub/' . trailingslashit( $g['dir'] );
+			$gurl  = trailingslashit( $up['baseurl'] ) . 'magen-hub/' . trailingslashit( $g['dir'] );
+			$cards = '';
+			foreach ( $g['items'] as $file => $title ) {
+				$cards .= self::video_card( $gdir, $gurl, $file, $title );
+			}
+			if ( '' === $cards ) {
+				$empty[] = 'magen-hub/' . $g['dir'] . '/';
+				continue;
+			}
+			?>
+			<h3 class="an-sub"><?php echo esc_html( $g['title'] ); ?></h3>
+			<div class="an-videos"><?php echo $cards; // phpcs:ignore -- escaped in video_card() ?></div>
+		<?php endforeach; ?>
+		<?php if ( $empty && $staff ) : ?>
+			<p class="an-note">Para el equipo: faltan por subir los videos de <?php echo esc_html( implode( ', ', $empty ) ); ?> (descomprime los zips «videos-biblioteca» dentro de <code>wp-content/uploads/</code>).</p>
+		<?php endif; ?>
 		<?php if ( $missing && $staff ) : ?>
 			<p class="an-note">Para el equipo: sube <?php echo esc_html( implode( ', ', $missing ) ); ?> (con su .jpg y .vtt) a <code>wp-content/uploads/magen-hub/videos/</code>.</p>
 		<?php endif; ?>

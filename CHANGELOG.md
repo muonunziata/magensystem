@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Hub 1.13.0 (21-dic-2026): todos los videos de MAGEN en la página Analizadores
+- muo: «en la página de analizadores coloca en videos todos los videos que tenemos, desde MAGEN Fit, los que están en la página y todo lo demás».
+- La pestaña Videos suma, después de los programas y el analizador NGS: los videos de la web magenfold.com (Quiénes somos y los 4 de «Cómo trabajamos», es/en/fr), los 6 reels de Instagram (es/en), los 3 reels de familias (en), los 5 reels de marketing de MAGEN Fit y los 10 videos guiados de las pacientes demo de MAGEN Fit. Cada uno se ve en la página, cambia de idioma y se descarga.
+- Archivos: zips «videos-biblioteca-*» que se descomprimen en `wp-content/uploads/` (quedan en `magen-hub/videos/<grupo>/`; los reels de MAGEN Fit usan la carpeta de MKT Fit). Un grupo sin archivos no se muestra.
+
 ## MAGEN Hub 1.12.0 (21-dic-2026): videos de magenfold.com y documento ya cargado
 - muo: «no cargaste el documento con el membrete, ni el link a los videos de la página… los del home».
 - **Videos:** la pestaña Videos de la página Analizadores trae los videos de los programas de magenfold.com (NGS y cariotipo, en español, inglés, francés y hebreo) con botones para cambiar de idioma y **Descargar**; los tres del analizador NGS también se pueden descargar. Archivos en `wp-content/uploads/magen-hub/videos/`.
