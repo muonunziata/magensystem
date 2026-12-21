@@ -16,7 +16,7 @@ En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip →
 7. Al terminar: Ajustes → Enlaces permanentes → Guardar (una vez).
 
 ## Sitio 2: sitio escondido (analizador NGS y analizador de MAGEN Fit)
-1. `1-analizador-ngs-alpha004.zip`: el analizador NGS Alpha004 (trae lo de Alpha002 y Alpha003, más el uso legal de AlphaFold DB, el 3D de todas las variantes en el informe y el botón «Foto» del visor; versión 1.87.6: el informe lleva solo las fotos del usuario si las hay).
+1. `1-analizador-ngs-alpha004.zip`: el analizador NGS Alpha004 (trae lo de Alpha002 y Alpha003, más el uso legal de AlphaFold DB, el 3D de todas las variantes en el informe y el botón «Foto» del visor; versión 1.87.7: el informe lleva las fotos del usuario o, si no hay, una por gen).
 2. `2-datos-idiomas-alpha004.zip`: NO es un plugin. Descomprímelo y sube su contenido a `wp-content/uploads/magen-fold/data/` (por el administrador de archivos del hosting).
 3. `3-magen-hub-1.9.0.zip`: el hub que recibe los casos pagados y envía el informe y la proteína 3D al portal. Desde 1.6.0 trae la página interna **Analizadores** (`/analizadores/`): analizadores NGS y de cariotipo, demo de MAGEN Fit y videos. Los usuarios con el rol «Analizadores MAGEN» solo ven esa página; se crean y se ven sus conexiones en `/hub/` → Analizadores. casamen.demo recibe el rol sola. Desde 1.8.0 trae también la página **MKT Fit** (`/mkt-fit/`) y el rol mktfit.
 4. `4-magen-mail-1.0.1.zip`: el mismo plugin de correo que en el sitio 1.
