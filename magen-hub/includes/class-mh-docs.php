@@ -30,6 +30,35 @@ class Magen_Hub_Docs {
 		add_action( 'admin_post_magen_hub_int_revoke', array( __CLASS__, 'do_revoke' ) );
 		add_action( 'admin_post_magen_hub_int_create', array( __CLASS__, 'do_create' ) );
 		add_action( 'init', array( __CLASS__, 'ensure_role' ), 6 );
+		add_action( 'admin_init', array( __CLASS__, 'preload' ) );
+		add_action( 'parse_request', array( __CLASS__, 'preload' ), 0 );
+	}
+
+	/**
+	 * Documents shipped inside the plugin zip («documentos-iniciales/», only in the copy given to muo, never in the
+	 * repo) are moved once to the private folder, so the tab is not empty after installing. A document removed from
+	 * the console does not come back.
+	 */
+	public static function preload() {
+		$src = MAGEN_HUB_DIR . 'documentos-iniciales';
+		if ( ! is_dir( $src ) ) {
+			return;
+		}
+		$done = (array) get_option( 'magen_hub_docs_preloaded', array() );
+		foreach ( (array) glob( $src . '/*' ) as $f ) {
+			$n = basename( $f );
+			$k = $n . '|' . filesize( $f );
+			if ( preg_match( self::NAME, $n ) && ! in_array( $k, $done, true ) && @copy( $f, self::dir() . '/' . $n ) ) { // phpcs:ignore
+				$done[] = $k;
+				Magen_Hub_DB::audit( 'docs_upload', 0, $n . ' (incluido en el instalador)' );
+			}
+		}
+		update_option( 'magen_hub_docs_preloaded', $done, false );
+		// Leave no copy in the public plugin folder.
+		foreach ( (array) glob( $src . '/*' ) as $f ) {
+			@unlink( $f ); // phpcs:ignore
+		}
+		@rmdir( $src ); // phpcs:ignore
 	}
 
 	/** Role «Interno»: the «Analizadores» page plus the internal documents, nothing else. */

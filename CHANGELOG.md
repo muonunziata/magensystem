@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Hub 1.12.0 (21-dic-2026): videos de magenfold.com y documento ya cargado
+- muo: «no cargaste el documento con el membrete, ni el link a los videos de la página… los del home».
+- **Videos:** la pestaña Videos de la página Analizadores trae los videos de los programas de magenfold.com (NGS y cariotipo, en español, inglés, francés y hebreo) con botones para cambiar de idioma y **Descargar**; los tres del analizador NGS también se pueden descargar. Archivos en `wp-content/uploads/magen-hub/videos/`.
+- **Documentos incluidos en el instalador:** si el zip del hub trae la carpeta `documentos-iniciales/`, al instalarlo esos documentos pasan solos a la carpeta privada y aparecen en la pestaña Documentos (una sola vez; la copia del plugin se borra). La copia del repo no trae ningún documento.
+
 ## MAGEN Hub 1.11.1 (21-dic-2026): el usuario Interno ya puede entrar
 - muo: al entrar con el usuario nuevo salía «Tu usuario no está asociado a ninguna organización». Lo bloqueaba la opción «Exigir organización» del analizador NGS. Las cuentas Interno (y las del rol Analizadores) ya no necesitan organización para entrar ni para usar el NGS; una cuenta suspendida sigue bloqueada y el resto de usuarios sin organización también.
 

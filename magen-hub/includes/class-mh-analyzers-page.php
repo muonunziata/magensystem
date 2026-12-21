@@ -17,6 +17,18 @@ class Magen_Hub_Analyzers_Page {
 		) );
 	}
 
+	/** Program videos of magenfold.com (pedido de muo: «los del home»): uploads/magen-hub/videos/<file>.<lang>.mp4, same files as the website. */
+	public static function program_videos() {
+		return apply_filters( 'magen_hub_program_videos', array(
+			array( 'file' => 'programa-ngs', 'title' => 'Magen Fold NGS en un minuto', 'text' => 'Del archivo de secuenciación al informe clínico: variantes, proteína en 3D, fármacos y nivel de evidencia.' ),
+			array( 'file' => 'programa-cariotipo', 'title' => 'Sinapsa · Cariotipo en un minuto', 'text' => 'Del microscopio al cariograma: une las fotos, separa los cromosomas y propone la fórmula ISCN.' ),
+		) );
+	}
+
+	public static function langs() {
+		return array( 'es' => 'Español', 'en' => 'English', 'fr' => 'Français', 'he' => 'עברית' );
+	}
+
 	public static function video_dir() {
 		$up = wp_upload_dir( null, false );
 		return array( trailingslashit( $up['basedir'] ) . 'magen-hub/videos/', trailingslashit( $up['baseurl'] ) . 'magen-hub/videos/' );
@@ -59,7 +71,8 @@ class Magen_Hub_Analyzers_Page {
 		if ( class_exists( 'Magen_Brand' ) ) {
 			method_exists( 'Magen_Brand', 'panel_icons' ) ? Magen_Brand::panel_icons() : Magen_Brand::head_links();
 		}
-		echo '<link rel="stylesheet" href="' . esc_url( MAGEN_HUB_URL . 'assets/analyzers.css?v=' . MAGEN_HUB_VERSION ) . '"></head>';
+		echo '<link rel="stylesheet" href="' . esc_url( MAGEN_HUB_URL . 'assets/analyzers.css?v=' . MAGEN_HUB_VERSION ) . '">';
+		echo '<link rel="stylesheet" href="' . esc_url( MAGEN_HUB_URL . 'assets/analyzers-cloud.css?v=' . MAGEN_HUB_VERSION ) . '"></head>';
 	}
 
 	public static function denied() {
@@ -162,11 +175,56 @@ class Magen_Hub_Analyzers_Page {
 	</section>
 
 	<section class="an-panel" id="videos" data-an-panel="videos">
-		<div class="an-intro"><h2>Videos</h2><p>El flujo de trabajo del analizador NGS paso a paso, desde que llega el informe del laboratorio hasta el informe final.</p></div>
-		<div class="an-videos">
+		<div class="an-intro"><h2>Videos</h2><p>Los videos de los programas que salen en magenfold.com y el flujo de trabajo del analizador NGS paso a paso. Puedes verlos aquí o descargarlos.</p></div>
 		<?php
 		list( $vdir, $vurl ) = self::video_dir();
 		$missing             = array();
+		?>
+		<h3 class="an-sub">Los programas en un minuto (los de magenfold.com)</h3>
+		<div class="an-videos">
+		<?php
+		foreach ( self::program_videos() as $pv ) :
+			$have = array();
+			foreach ( self::langs() as $l => $ln ) {
+				if ( is_file( $vdir . $pv['file'] . '.' . $l . '.mp4' ) ) {
+					$have[ $l ] = $ln;
+				} else {
+					$missing[] = $pv['file'] . '.' . $l . '.mp4';
+				}
+			}
+			$first = $have ? key( $have ) : '';
+			?>
+			<article class="an-card an-video" data-vid>
+				<?php if ( $have ) : ?>
+					<video controls preload="none" playsinline<?php echo is_file( $vdir . $pv['file'] . '.jpg' ) ? ' poster="' . esc_url( $vurl . $pv['file'] . '.jpg' ) . '"' : ''; ?> data-vid-player>
+						<source src="<?php echo esc_url( $vurl . $pv['file'] . '.' . $first . '.mp4' ); ?>" type="video/mp4">
+						<?php if ( is_file( $vdir . $pv['file'] . '.' . $first . '.vtt' ) ) : ?><track kind="subtitles" srclang="<?php echo esc_attr( $first ); ?>" label="<?php echo esc_attr( $have[ $first ] ); ?>" src="<?php echo esc_url( $vurl . $pv['file'] . '.' . $first . '.vtt' ); ?>"><?php endif; ?>
+					</video>
+				<?php else : ?>
+					<div class="an-video-empty"><?php echo self::icon( 'play' ); // phpcs:ignore ?><span>Video pendiente de subir</span></div>
+				<?php endif; ?>
+				<h2><?php echo esc_html( $pv['title'] ); ?></h2>
+				<p><?php echo esc_html( $pv['text'] ); ?></p>
+				<?php if ( $have ) : ?>
+				<div class="an-dl">
+					<span class="an-dl-l">Ver en</span>
+					<?php foreach ( $have as $l => $ln ) : ?>
+						<button type="button" class="an-chip<?php echo $l === $first ? ' is-on' : ''; ?>" data-vid-lang="<?php echo esc_attr( $l ); ?>" data-src="<?php echo esc_url( $vurl . $pv['file'] . '.' . $l . '.mp4' ); ?>" data-vtt="<?php echo is_file( $vdir . $pv['file'] . '.' . $l . '.vtt' ) ? esc_url( $vurl . $pv['file'] . '.' . $l . '.vtt' ) : ''; ?>" data-label="<?php echo esc_attr( $ln ); ?>"><?php echo esc_html( strtoupper( $l ) ); ?></button>
+					<?php endforeach; ?>
+				</div>
+				<div class="an-dl">
+					<span class="an-dl-l"><?php echo self::icon( 'down' ); // phpcs:ignore ?> Descargar</span>
+					<?php foreach ( $have as $l => $ln ) : ?>
+						<a class="an-chip an-chip-dl" href="<?php echo esc_url( $vurl . $pv['file'] . '.' . $l . '.mp4' ); ?>" download="<?php echo esc_attr( 'MAGEN-' . $pv['file'] . '-' . $l . '.mp4' ); ?>" title="<?php echo esc_attr( 'Descargar el video en ' . $ln ); ?>"><?php echo esc_html( strtoupper( $l ) ); ?></a>
+					<?php endforeach; ?>
+				</div>
+				<?php endif; ?>
+			</article>
+		<?php endforeach; ?>
+		</div>
+		<h3 class="an-sub">El analizador NGS paso a paso</h3>
+		<div class="an-videos">
+		<?php
 		foreach ( self::videos() as $v ) :
 			$has = is_file( $vdir . $v['file'] . '.mp4' );
 			if ( ! $has ) {
@@ -175,7 +233,7 @@ class Magen_Hub_Analyzers_Page {
 			?>
 			<article class="an-card an-video">
 				<?php if ( $has ) : ?>
-					<video controls preload="none" playsinline controlslist="nodownload"<?php echo is_file( $vdir . $v['file'] . '.jpg' ) ? ' poster="' . esc_url( $vurl . $v['file'] . '.jpg' ) . '"' : ''; ?>>
+					<video controls preload="none" playsinline<?php echo is_file( $vdir . $v['file'] . '.jpg' ) ? ' poster="' . esc_url( $vurl . $v['file'] . '.jpg' ) . '"' : ''; ?>>
 						<source src="<?php echo esc_url( $vurl . $v['file'] . '.mp4' ); ?>" type="video/mp4">
 						<?php if ( is_file( $vdir . $v['file'] . '.vtt' ) ) : ?><track kind="subtitles" srclang="es" label="Español" src="<?php echo esc_url( $vurl . $v['file'] . '.vtt' ); ?>"><?php endif; ?>
 					</video>
@@ -184,6 +242,7 @@ class Magen_Hub_Analyzers_Page {
 				<?php endif; ?>
 				<h2><?php echo esc_html( $v['title'] ); ?></h2>
 				<p><?php echo esc_html( $v['text'] ); ?></p>
+				<?php if ( $has ) : ?><div class="an-dl"><a class="an-chip an-chip-dl" href="<?php echo esc_url( $vurl . $v['file'] . '.mp4' ); ?>" download="<?php echo esc_attr( 'MAGEN-' . $v['file'] . '.mp4' ); ?>"><?php echo self::icon( 'down' ); // phpcs:ignore ?>&nbsp;Descargar</a></div><?php endif; ?>
 			</article>
 		<?php endforeach; ?>
 		</div>
@@ -241,6 +300,7 @@ class Magen_Hub_Analyzers_Page {
 	</div>
 </div>
 <script src="<?php echo esc_url( MAGEN_HUB_URL . 'assets/analyzers.js?v=' . MAGEN_HUB_VERSION ); ?>"></script>
+<script src="<?php echo esc_url( MAGEN_HUB_URL . 'assets/analyzers-cloud.js?v=' . MAGEN_HUB_VERSION ); ?>"></script>
 <?php if ( class_exists( 'Magen_Security' ) ) { Magen_Security::idle_script(); } ?>
 </body>
 </html>

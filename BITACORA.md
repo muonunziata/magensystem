@@ -1,5 +1,10 @@
 # Bitácora
 
+## 21-dic-2026 · MAGEN Hub 1.12.0: videos de los programas y documentos precargados
+- Qué: `class-mh-analyzers-page.php` (program_videos, langs, sección de videos igual a la de MAGEN Cloud, descarga de los videos del NGS); `assets/analyzers-cloud.css/js` copiados de Cloud (empaquetar.sh comprueba que sean iguales); `Magen_Hub_Docs::preload` (carpeta `documentos-iniciales/` del plugin → carpeta privada, una vez; está en .gitignore).
+- Por qué: muo no veía el documento con membrete ni los videos del home en la página Analizadores interna.
+- Probado: con el usuario Interno, 2 videos de programa × 4 idiomas, cambio a hebreo, descarga, 390 px sin desborde; el documento precargado aparece y la carpeta del plugin queda vacía.
+
 ## 21-dic-2026 · MAGEN Hub 1.11.1: «Exigir organización» no bloquea al rol Interno
 - Qué: `Magen_Hub_Analyzers::no_tenant_needed` (filtro `option_ngs_hub_require_tenant`) devuelve 0 para quien entra o usa el sitio con el rol Interno o Analizadores (usuario recordado en `wp_authenticate_user` prioridad 9, o el usuario actual). El rol Interno se añade a los roles del NGS.
 - Por qué: muo no podía entrar con su usuario Interno («no está asociado a ninguna organización»).
