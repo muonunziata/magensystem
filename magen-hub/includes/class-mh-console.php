@@ -423,6 +423,7 @@ class Magen_Hub_Console {
 			'an_page'           => 'Analizadores: entró a la página',
 			'an_open'           => 'Analizadores: abrió un analizador',
 			'an_case'           => 'Analizadores: miró un caso antes y después',
+			'an_doc'            => 'Analizadores: descargó un documento interno',
 			'cases_upload'      => 'Antes y después: casos cargados',
 			'cases_clear'       => 'Antes y después: casos borrados',
 			'an_granted'        => 'Analizadores: acceso dado',
@@ -769,6 +770,9 @@ class Magen_Hub_Console {
 				. ( $cases ? self::form( 'magen_hub_cases_clear', null, '<button class="hc-btn hc-btn-sm hc-btn-danger">Borrar todos los casos</button>', '¿Borrar los ' . count( $cases ) . ' casos de «Antes y después»?', false, 'hc-inline' ) : '' )
 				. '</div>';
 		}
+		if ( $admin ) {
+			$out .= Magen_Hub_Docs::console_card( function () { return call_user_func_array( array( __CLASS__, 'form' ), func_get_args() ); } );
+		}
 		$tools = Magen_Hub_Analyzers::analyzers();
 		$out  .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Usuarios con acceso (' . count( $users ) . ')</h2></div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Usuario</th><th>Última conexión</th><th>Última actividad</th><th>Conexiones</th>' . ( $admin ? '<th></th>' : '' ) . '</tr></thead><tbody>';
 		if ( ! $users ) {
@@ -797,7 +801,7 @@ class Magen_Hub_Console {
 		}
 		foreach ( $feed as $a ) {
 			$u    = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
-			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_case', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
+			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_case', 'an_doc', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div>';
 	}

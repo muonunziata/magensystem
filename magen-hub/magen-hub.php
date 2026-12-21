@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAGEN Hub
  * Description: Centro de operaciones de MAGEN (va en el sitio del analizador NGS): recibe las solicitudes del portal de clientes por una API firmada, verifica pagos, entrega los archivos al analizador y envía el informe final al perfil del cliente.
- * Version: 1.10.2
+ * Version: 1.11.0
  * Author: MAGEN
  * License: GPL-2.0-or-later
  * Text Domain: magen-hub
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAGEN_HUB_VERSION', '1.10.2' );
+define( 'MAGEN_HUB_VERSION', '1.11.0' );
 define( 'MAGEN_HUB_FILE', __FILE__ );
 define( 'MAGEN_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAGEN_HUB_URL', plugin_dir_url( __FILE__ ) );
@@ -34,6 +34,7 @@ require_once MAGEN_HUB_DIR . 'includes/class-mh-analyzers.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-analyzers-page.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-mirror.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-cases.php';
+require_once MAGEN_HUB_DIR . 'includes/class-mh-docs.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-mktfit.php';
 require_once MAGEN_HUB_DIR . 'includes/class-mh-mktfit-page.php';
 
@@ -59,6 +60,7 @@ class Magen_Hub {
 		Magen_Hub_Analyzers::init();
 		Magen_Hub_Mirror::init();
 		Magen_Hub_Cases::init();
+		Magen_Hub_Docs::init();
 		Magen_Hub_MktFit::init();
 		Magen_Security::init( array(
 			'staff_caps' => array( 'manage_options', self::CAP, 'edit_posts' ),

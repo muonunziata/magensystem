@@ -86,7 +86,8 @@ class Magen_Hub_Analyzers {
 	public static function only( $u = null ) {
 		$u = $u ? $u : wp_get_current_user();
 		$u = $u instanceof WP_User ? $u : get_userdata( (int) $u );
-		return $u && $u->exists() && in_array( self::ROLE, (array) $u->roles, true ) && ! self::is_staff( $u );
+		$roles = array( self::ROLE, Magen_Hub_Docs::ROLE ); // «Interno» people are locked to this page too.
+		return $u && $u->exists() && array_intersect( $roles, (array) $u->roles ) && ! self::is_staff( $u );
 	}
 
 	public static function can_enter( $u = null ) {
@@ -404,6 +405,9 @@ class Magen_Hub_Analyzers {
 		}
 		if ( isset( $_GET['caso'], $_GET['pag'] ) ) { // phpcs:ignore
 			Magen_Hub_Cases::serve();
+		}
+		if ( isset( $_GET['doc'] ) ) { // phpcs:ignore
+			Magen_Hub_Docs::serve();
 		}
 		self::touch( 'an_page', 'page' );
 		Magen_Hub_Analyzers_Page::render();

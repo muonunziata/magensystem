@@ -47,6 +47,8 @@ class Magen_Hub_Analyzers_Page {
 			'right'  => '<path d="M9 6l6 6-6 6"/>',
 			'plus'   => '<path d="M12 5v14M5 12h14"/>',
 			'minus'  => '<path d="M5 12h14"/>',
+			'doc'    => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+			'down'   => '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
 		);
 		return '<svg class="an-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ( isset( $p[ $n ] ) ? $p[ $n ] : '' ) . '</svg>';
 	}
@@ -80,6 +82,7 @@ class Magen_Hub_Analyzers_Page {
 		<a href="#antes-despues" data-an-tab="antes-despues"><?php echo self::icon( 'compare' ); // phpcs:ignore ?><span>Antes y después</span></a>
 		<a href="#demo-fit" data-an-tab="demo-fit"><?php echo self::icon( 'fit' ); // phpcs:ignore ?><span>Demo MAGEN Fit</span></a>
 		<a href="#videos" data-an-tab="videos"><?php echo self::icon( 'play' ); // phpcs:ignore ?><span>Videos</span></a>
+		<?php if ( Magen_Hub_Docs::can_see( $u ) ) : ?><a href="#documentos" data-an-tab="documentos"><?php echo self::icon( 'doc' ); // phpcs:ignore ?><span>Documentos</span></a><?php endif; ?>
 	</nav>
 	<div class="an-user">
 		<?php echo method_exists( 'Magen_Brand', 'site_link' ) ? Magen_Brand::site_link( 'an-site' ) : '<a class="magen-site-link an-site" href="https://magenfold.com/" target="_blank" rel="noopener"><span>magenfold.com</span></a>'; // phpcs:ignore ?>
@@ -188,6 +191,26 @@ class Magen_Hub_Analyzers_Page {
 			<p class="an-note">Para el equipo: sube <?php echo esc_html( implode( ', ', $missing ) ); ?> (con su .jpg y .vtt) a <code>wp-content/uploads/magen-hub/videos/</code>.</p>
 		<?php endif; ?>
 	</section>
+	<?php if ( Magen_Hub_Docs::can_see( $u ) ) : ?>
+	<section class="an-panel" id="documentos" data-an-panel="documentos">
+		<div class="an-intro"><h2>Documentos internos</h2><p>Solo para socios y abogados de MAGEN (rol Interno). Son confidenciales: no los reenvíes ni los publiques. Cada descarga queda registrada con tu usuario.</p></div>
+		<?php $docs = Magen_Hub_Docs::all(); ?>
+		<?php if ( $docs ) : ?>
+		<div class="an-grid">
+			<?php foreach ( $docs as $d ) : ?>
+			<article class="an-card">
+				<span class="an-card-ico"><?php echo self::icon( 'doc' ); // phpcs:ignore ?></span>
+				<h2><?php echo esc_html( $d['title'] ); ?> <small><?php echo esc_html( strtoupper( $d['ext'] ) ); ?></small></h2>
+				<p><?php echo esc_html( size_format( $d['size'] ) . ' · actualizado el ' . wp_date( 'd/m/Y', $d['time'] ) ); ?></p>
+				<a class="an-btn" href="<?php echo esc_url( Magen_Hub_Docs::url( $d['name'] ) ); ?>" download><?php echo self::icon( 'down' ); // phpcs:ignore ?> Descargar</a>
+			</article>
+			<?php endforeach; ?>
+		</div>
+		<?php else : ?>
+			<p class="an-note">Todavía no hay documentos. El administrador los sube en MAGEN Hub → Analizadores.</p>
+		<?php endif; ?>
+	</section>
+	<?php endif; ?>
 </main>
 <div class="an-modal" hidden data-an-modal>
 	<div class="an-modal-bar"><strong data-an-modal-title></strong><span class="an-modal-tag">Demo · desconectada</span><button type="button" data-an-close aria-label="Cerrar"><?php echo self::icon( 'close' ); // phpcs:ignore ?></button></div>

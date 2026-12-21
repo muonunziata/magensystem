@@ -1,5 +1,11 @@
 # Cambios
 
+## MAGEN Hub 1.11.0 (21-dic-2026): rol «Interno» y pestaña «Documentos»
+- Pedidos de muo: «agrégale el membrete de MAGEN a este documento y súbelo en la página de analizadores para poder descargarse»; «esta página de analizadores solo tendrán acceso interno abogados y socios, no es pública»; «crea un rol que se llame interno para que solo ese rol tenga acceso».
+- **Rol «Interno»** (`magen_interno`): entra a la página Analizadores del hub y es el único que ve la pestaña **Documentos** y descarga sus archivos. Como el rol Analizadores, no ve nada más del sitio.
+- **Documentos:** se guardan en la carpeta privada del hub (fuera de la web) y se descargan por la página tras comprobar el rol; cada descarga queda en el registro. El espejo de magenfold.com nunca los alcanza.
+- **`/hub/` → Analizadores → «Rol Interno y documentos»:** crear un usuario Interno, dar el rol a una cuenta existente, quitarlo, y subir o quitar documentos (.docx, .pdf, .xlsx, .pptx, .odt).
+
 ## MAGEN Cloud 1.3.0 (21-dic-2026): dos modalidades, suscripción o detallado por caso
 - Pedido de muo: «ahora tiene dos modalidades, la de suscripción (tantos análisis mensuales) y detallado, que es el que teníamos (más costoso), donde el usuario envía el archivo y nosotros lo analizamos según lo que requiera y entregamos el análisis; crea en el perfil la posibilidad de que el cliente elija la modalidad y forma de pago; de ser unitario, que elija de todo lo que ofrecemos un checklist para el informe».
 - **Perfil → «Modalidad y pago»:** el cliente elige Suscripción o Detallado y su forma de pago preferida (tarjeta, PayPal, Mercado Pago, Binance Pay, Pago Móvil, transferencia o Zelle). Esa forma sale primero al pagar.
