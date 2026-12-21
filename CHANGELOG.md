@@ -1,5 +1,11 @@
 # Cambios
 
+## MAGEN Cloud 1.0.0 + MAGEN Conector 1.0.0 + MAGEN Portal 1.8.1 (21-dic-2026): MAGEN como SaaS
+- Pedido de muo: preparar la plataforma para venderla como SaaS, con las pasarelas de pago más usadas listas para activar.
+- **MAGEN Cloud 1.0.0 (nuevo):** cuentas por laboratorio o clínica con equipo y roles; planes con casos al mes, casos adicionales, personas, casos a la vez, tamaño de archivo, API y conector; facturas con renovación, gracia de 7 días y suspensión; cola de casos con límite por cliente y reintentos; API con claves y licencias atadas a dominios; app del cliente en `/app/`; pantallas del equipo en wp-admin → MAGEN Cloud. Pasarelas Stripe, PayPal, Mercado Pago y Binance Pay (se activan con las claves de muo; sin claves reales en el código) junto a Pago Móvil, transferencia y Zelle con comprobante. Guía: `docs/SAAS.md`.
+- **MAGEN Conector 1.0.0 (nuevo):** plugin pequeño para la web del cliente, con licencia, formulario de casos y descarga de informes.
+- **MAGEN Portal 1.8.1:** el resumen legal que va al hub ya no falla con personas sin aceptación guardada (miembros del equipo de un laboratorio).
+
 ## MAGEN Portal 1.8.0 + MAGEN Hub 1.9.0 (21-dic-2026): uso legal de AlphaFold DB
 - Pedido de muo: cumplir la licencia CC BY 4.0 de AlphaFold DB para usarla en el servicio.
 - **Portal:** bajo la proteína 3D, el crédito pasa de 8 px casi invisibles a una línea legible con la fuente (AlphaFold DB, EMBL-EBI / Google DeepMind), la licencia CC BY 4.0 enlazada, «MAGEN marcó la variante y aplicó los colores» y las citas. Siempre se muestra, aunque el ajuste quede vacío. La nota del visor dice que el modelo es teórico y no está validado para uso clínico. En es, en, fr y he.

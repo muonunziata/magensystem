@@ -1,0 +1,94 @@
+# MAGEN como SaaS
+
+Esta guía explica cómo vender las apps de MAGEN (analizador NGS, MLPA, cariotipo y MAGEN Fit) como servicio por suscripción, sin instalar el análisis en la web de cada cliente. Sigue la Parte 2 del documento «Descripción técnica para patente y arquitectura SaaS» (21-dic-2026).
+
+## Piezas
+
+| Pieza | Dónde va | Qué hace |
+|---|---|---|
+| **MAGEN Cloud** (`magen-cloud/`, nuevo) | Lado comercial: `app.magenfold.com` o magenfold.com, junto a MAGEN Portal (y MAGEN Admin si lo usas) | Cuentas por laboratorio o clínica, con su equipo y sus roles. También planes con cuotas, facturas y renovación, pasarelas de pago y pagos manuales, la cola de casos con límites por cliente, la API con claves, las licencias del conector, la app del cliente en `/app/` y las pantallas del equipo en wp-admin → MAGEN Cloud. |
+| **MAGEN Conector** (`magen-conector/`, nuevo) | En la web del laboratorio cliente (opcional) | Plugin pequeño con la licencia. Muestra un formulario para enviar casos y la lista con los informes, con el shortcode `[magen_conector]`. No trae la lógica del análisis. Si la licencia se revoca o la cuenta se suspende, deja de funcionar. |
+| MAGEN Portal | Lado comercial | Lo de siempre. Además, cada caso de MAGEN Cloud entra como una solicitud ya pagada (el plan la paga) y viaja al hub por el canal firmado HMAC. |
+| MAGEN Hub y los analizadores | Lado analítico, en su propio VPS | No cambian: solo reciben casos pagados. |
+
+```
+Laboratorio ─┬─ app.magenfold.com/app/ ─┐
+             ├─ API (clave mgk_…) ──────┤   MAGEN Cloud ── cola por cliente ── MAGEN Portal ──(HMAC)──► MAGEN Hub ► analizadores
+             └─ su web + MAGEN Conector ┘        ▲  facturas ◄── Stripe · PayPal · Mercado Pago · Binance Pay · Pago Móvil · transferencia · Zelle
+                       (licencia mgl_…)          └── informe listo (aviso firmado opcional al sistema del cliente)
+```
+
+## Planes, cuotas y estados
+- Planes por defecto: Prueba (14 días, 3 casos, no se muestra en la lista), Laboratorio (149 USD), Clínica (399 USD) y Empresa (999 USD). Los precios son orientativos y se cambian en MAGEN Cloud → Planes.
+- Cada plan fija:
+  - casos al mes y el precio de cada caso adicional (0 = no se puede pasar del límite);
+  - personas del equipo;
+  - casos en análisis a la vez: la cola de cada cliente, para que uno que sube 500 casos no frene a los demás;
+  - MB por archivo;
+  - API y peticiones por minuto;
+  - conector y dominios por licencia;
+  - productos incluidos.
+- Estados de la cuenta:
+  - **En prueba**: al terminar la prueba, pasa a Suspendida hasta elegir un plan.
+  - **Activa**: 5 días antes del fin del período se emite la factura de renovación, con los casos adicionales del período.
+  - **Pago pendiente**: vencida, pero sigue trabajando durante 7 días de gracia.
+  - **Suspendida**: no se envían casos nuevos; los informes siguen disponibles.
+  - **Cancelada**: el cliente pidió no renovar.
+- Pagar cualquier factura activa o renueva el plan. Un aviso repetido de la pasarela no lo alarga dos veces.
+
+## Pasarelas de pago
+Todas siguen el mismo esquema: el cliente paga en la página segura del proveedor, y la factura se marca pagada solo con un aviso firmado (webhook) o después de leer el pago en la API del proveedor. Nunca se guardan datos de tarjetas. Cada pasarela se activa en **MAGEN Cloud → Pasarelas de pago** marcando «Activa» y poniendo sus claves. Cada campo muestra el nombre de su constante para `wp-config.php`, por si prefieres no guardar la clave en la base de datos. Las claves guardadas van cifradas con libsodium.
+
+| Pasarela | Qué necesitas | Webhook | Cómo se verifica |
+|---|---|---|---|
+| Stripe (tarjetas, Apple Pay, Google Pay) | Clave secreta `sk_…` y secreto de webhook `whsec_…` | `…/magen-cloud/v1/webhook/stripe`, con los eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded` | Firma HMAC-SHA256 de `Stripe-Signature`, con 5 minutos de tolerancia |
+| PayPal | Client ID, Secret y Webhook ID (Sandbox o Live según el modo) | `…/webhook/paypal`, con `CHECKOUT.ORDER.APPROVED` y `PAYMENT.CAPTURE.COMPLETED` | API `verify-webhook-signature` de PayPal y captura de la orden |
+| Mercado Pago (AR, BR, CL, CO, MX, PE, UY) | Access token, clave secreta de webhooks, moneda de la cuenta y tasa por 1 USD | `…/webhook/mercadopago`, evento «Pagos» | `x-signature` (HMAC de `id;request-id;ts`) y lectura del pago en `/v1/payments/{id}` |
+| Binance Pay (USDT) | API key y API secret de comerciante | Se envía con cada orden | Firma RSA del aviso (certificado nuevo o viejo de Binance) y consulta de la orden |
+| Pago Móvil, transferencia, Zelle (y Binance sin cuenta de comerciante) | Los datos para pagar, en MAGEN Cloud → Ajustes | No aplica | El cliente sube la referencia y el comprobante. El equipo aprueba en MAGEN Cloud → Facturas, con alerta si la referencia se repite. Si está activo MAGEN Admin, el pago entra en su contabilidad. |
+
+El modo «Pruebas / Real» se elige en la misma pantalla. Empieza en Pruebas, con las claves de sandbox de cada proveedor, y cambia a Real cuando un pago de prueba haya marcado la factura como pagada.
+
+## API
+Clave en la cabecera `Authorization: Bearer mgk_…`. Se crea en la app → API y licencias, y se ve una sola vez; solo se guarda su huella SHA-256.
+
+| Método y ruta (`?rest_route=/magen-cloud/v1/…`) | Qué hace |
+|---|---|
+| `GET /plans` | Lista pública de planes, para la web comercial |
+| `GET /me` | Cuenta, plan, estado y casos usados o disponibles |
+| `GET /cases` · `GET /cases/{id}` | Casos y su estado (`queued`, `processing`, `done`, `retry`, `dead`) |
+| `POST /cases` | Caso nuevo: multipart con `files[]`, `product` (ngs, mlpa, cariotipo, fit), `reference` y `notes` |
+| `GET /cases/{id}/report` | PDF final |
+| `GET /license` | Comprobación de la licencia, para el conector |
+
+- **Límites:** peticiones por minuto según el plan (429 si se pasa); 20 claves falsas desde una IP la bloquean 15 minutos.
+- **Licencias:** una licencia (`mgl_…`) solo funciona en sus dominios, enviados en la cabecera `X-Magen-Site`. El primer sitio que la usa queda registrado, y el cliente lo libera desde la app.
+- **Aviso al sistema del cliente:** con una URL https en Ajustes, enviamos `case.ready` firmado con `X-Magen-Signature = HMAC-SHA256(X-Magen-Time + "." + cuerpo, secreto)`.
+
+## Servidores (dos VPS)
+1. **Hub (VPS 1, unos 4 núcleos y 8 GB):** MAGEN Hub, los analizadores y MAGEN Mail. No se enlaza desde ninguna página pública. Lista de IP permitidas en MAGEN Hub → Ajustes (la IP del VPS 2).
+2. **Comercial (VPS 2, más pequeño):** MAGEN Portal, MAGEN Cloud, MAGEN Admin, MAGEN Mail y MAGEN Fit, en `app.magenfold.com` o en magenfold.com.
+3. En los dos, cambia el cron de WordPress por uno real, para que la cola avance cada minuto aunque nadie visite la web:
+   - en `wp-config.php`: `define( 'DISABLE_WP_CRON', true );`
+   - en el crontab: `* * * * * curl -s https://app.magenfold.com/wp-cron.php?doing_wp_cron >/dev/null`
+4. Recomendado: Redis como caché de objetos (los límites por minuto y los tokens de PayPal van ahí); HTTPS con Let's Encrypt; copias diarias de la base de datos y de la carpeta privada (`../magen-portal-privado`); y la clave `MAGEN_CLOUD_KEY` en `wp-config.php`, para que cambiar AUTH_KEY no deje ilegibles las claves guardadas.
+5. Más adelante, como dice el documento: varios servidores web detrás de un balanceador, workers separados para el análisis, la caché del proteoma humano de AlphaFold DB (CC BY 4.0, con su atribución) y una región por país donde la ley lo pida.
+
+## Datos y legal
+- Cada fila de MAGEN Cloud lleva `tenant_id` y cada consulta la filtra. Un laboratorio nunca ve los casos de otro, y una licencia solo ve los casos que se enviaron desde sus dominios.
+- Para enviar casos desde la app, la persona tiene que haber aceptado los documentos legales vigentes del portal. Los textos siguen siendo un borrador para revisar con un abogado, incluido el contrato B2B con los laboratorios (encargado de tratamiento de datos de salud).
+- AlphaFold DB se usa como hasta ahora, con su licencia CC BY 4.0 y el crédito visible. No hay nada en MAGEN Cloud que cambie u oculte ese uso.
+
+## Referencias de código abierto (solo ideas; no se copió código)
+
+| Proyecto | Licencia | Idea que tomamos |
+|---|---|---|
+| [Lago](https://github.com/getlago/lago) | AGPL-3.0 (no se copia código) | Medición de uso por cliente y factura con líneas por casos adicionales |
+| [Kill Bill](https://github.com/killbill/killbill) | Apache-2.0 | Estados de la suscripción (activa, vencida, suspendida, cancelada) y la factura como única fuente de verdad |
+| [Hyperswitch](https://github.com/juspay/hyperswitch) | Apache-2.0 | Un conector pequeño por pasarela detrás de una interfaz común, idempotencia por id de pago |
+| [BoxyHQ SaaS Starter Kit](https://github.com/boxyhq/saas-starter-kit) | Apache-2.0 | Equipos con roles (propietario, administrador, miembro), claves de API, webhooks salientes firmados y auditoría |
+| [Polar](https://github.com/polarsource/polar) | Apache-2.0 | Portal del cliente con plan, facturas y método de pago en una sola pantalla |
+| [Paid Memberships Pro](https://github.com/strangerstudios/paid-memberships-pro) | GPL | Pasarelas como clases de WordPress con su pantalla de claves |
+| [Laravel Cashier](https://github.com/laravel/cashier-stripe) | MIT | Verificación manual de la firma de Stripe y respuesta rápida al webhook |
+
+Documentación de cada proveedor consultada el 21-dic-2026: Stripe Checkout Sessions y verificación de webhooks; PayPal Orders v2 y verify-webhook-signature; Mercado Pago Checkout Pro y validación de `x-signature`; Binance Pay API común (HMAC-SHA512), Create Order v3, Query Order y certificados de webhook (`certificates-new`).

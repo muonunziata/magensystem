@@ -152,7 +152,10 @@ class Magen_Portal_Legal {
 	public static function summary( $user_id ) {
 		$acc = get_user_meta( $user_id, 'magen_legal', true );
 		$out = array();
-		foreach ( (array) $acc as $k => $a ) {
+		foreach ( is_array( $acc ) ? $acc : array() as $k => $a ) {
+			if ( ! is_array( $a ) ) {
+				continue; // Staff and MAGEN Cloud team members may have no acceptance stored.
+			}
 			$out[ $k ] = array( 'version' => (int) $a['version'], 'hash' => substr( (string) $a['hash'], 0, 16 ), 'at' => (int) $a['at'], 'ip' => (string) $a['ip'] );
 		}
 		return $out;

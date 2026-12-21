@@ -16,9 +16,9 @@ done
 for f in includes/class-magen-security.php includes/class-magen-brand.php assets/brand/magen-fold-mark.webp; do
   cmp -s "$ROOT/magen-hub/$f" "$ROOT/magen-fit-hub/$f" || { echo "$f differs between magen-hub and magen-fit-hub" >&2; exit 1; }
 done
-for p in magen-portal magen-hub magen-admin magen-mail magen-fit magen-fit-hub; do
+for p in magen-portal magen-hub magen-admin magen-mail magen-fit magen-fit-hub magen-cloud magen-conector; do
   v=$(grep -m1 "^ \* Version:" "$ROOT/$p/$p.php" | awk '{print $3}')
-  for f in "$ROOT/$p"/*.php "$ROOT/$p"/includes/*.php "$ROOT/$p"/includes/shared/*.php; do [ -f "$f" ] && php -l "$f" >/dev/null; done
+  for f in "$ROOT/$p"/*.php "$ROOT/$p"/includes/*.php "$ROOT/$p"/includes/shared/*.php "$ROOT/$p"/includes/gateways/*.php; do [ -f "$f" ] && php -l "$f" >/dev/null; done
   rm -f "$OUT/$p.zip" "$OUT/$p-$v.zip"
   (cd "$ROOT" && zip -qr "$OUT/$p.zip" "$p" -x '*.DS_Store')
   echo "$OUT/$p.zip ($v)"

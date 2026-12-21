@@ -7,13 +7,14 @@ Novedad: todas las páginas (perfil de MAGEN Fit, `/hub/`, `/fit-hub/`, `/admini
 En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip → **Reemplazar el actual** si ya estaba → Activar. Sigue el orden de los números.
 
 ## Sitio 1: magenfold.com (portal, administración y perfil de MAGEN Fit)
-1. `1-magen-portal-1.8.0.zip`: portal de clientes, con «Ver resultado» y la proteína 3D, en 4 idiomas. Desde 1.8.0 el crédito de AlphaFold DB bajo la proteína 3D se lee bien y lleva la licencia, los cambios y las citas.
+1. `1-magen-portal-1.8.1.zip`: portal de clientes, con «Ver resultado» y la proteína 3D, en 4 idiomas. Desde 1.8.0 el crédito de AlphaFold DB bajo la proteína 3D se lee bien y lleva la licencia, los cambios y las citas.
 2. `2-magen-admin-1.0.3.zip`: administración (clientes, pagos, contabilidad, RRHH) en `/administracion/`.
 3. `3-magen-mail-1.0.1.zip`: correo con la marca y firma DKIM propia.
 4. `4-magen-fit-1.4.1.zip`: MAGEN Fit (perfil `/mi-fit/` simple, demos abiertas en `/mi-fit/?demo=1` y `/mi-fit/?demo=2` sin genética, 5 videos guiados por paciente que se ven desde «Hoy» y desde Mi plan, audios con voz cálida y sonido envolvente, y botón «MAGEN FIT» en la portada).
-5. Carpeta `videos-demo/`: NO es un plugin. Son los 10 videos narrados de las dos demos (≈100 MB). Súbelos a `wp-content/uploads/magen-fit/videos/` (crea las carpetas si no existen), por el administrador de archivos del hosting. Si no los subes, las demos muestran la versión en vivo de los mismos videos.
-6. Carpeta `audios-demo/`: NO es un plugin. Son los 10 audios narrados de las dos demos con voz cálida y sonido envolvente (≈24 MB, cada `.mp3` con su `.json`). Súbelos a `wp-content/uploads/magen-fit/audios/`. Si no los subes, el perfil usa la voz del teléfono o la computadora con el sonido envolvente en vivo.
-7. Al terminar: Ajustes → Enlaces permanentes → Guardar (una vez).
+5. `5-magen-cloud-1.0.0.zip` (nuevo, 21-dic): MAGEN como SaaS. Cuentas por laboratorio en `/app/`, planes, facturas, pasarelas de pago (se activan en MAGEN Cloud → Pasarelas de pago con tus claves) y pagos manuales, API y licencias. Guía en `docs/SAAS.md`.
+6. Carpeta `videos-demo/`: NO es un plugin. Son los 10 videos narrados de las dos demos (≈100 MB). Súbelos a `wp-content/uploads/magen-fit/videos/` (crea las carpetas si no existen), por el administrador de archivos del hosting. Si no los subes, las demos muestran la versión en vivo de los mismos videos.
+7. Carpeta `audios-demo/`: NO es un plugin. Son los 10 audios narrados de las dos demos con voz cálida y sonido envolvente (≈24 MB, cada `.mp3` con su `.json`). Súbelos a `wp-content/uploads/magen-fit/audios/`. Si no los subes, el perfil usa la voz del teléfono o la computadora con el sonido envolvente en vivo.
+8. Al terminar: Ajustes → Enlaces permanentes → Guardar (una vez).
 
 ## Sitio 2: sitio escondido (analizador NGS y analizador de MAGEN Fit)
 1. `1-analizador-ngs-alpha004.zip`: el analizador NGS Alpha004 (trae lo de Alpha002 y Alpha003, más el uso legal de AlphaFold DB, el 3D de todas las variantes en el informe y el botón «Foto» del visor; versión 1.87.7: el informe lleva las fotos del usuario o, si no hay, una por gen).
@@ -30,6 +31,9 @@ En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip →
 1. En el sitio escondido abre `/fit-hub/?v=ajustes`: pon la dirección de magenfold.com y copia la **clave compartida** (se genera sola al activar).
 2. En magenfold.com: Ajustes → MAGEN Fit → pon la dirección del sitio escondido y pega la misma clave → **Probar conexión**. Debe decir «Conexión correcta con MAGEN Fit Hub 1.6.1».
 3. La conexión del hub NGS con el portal no cambia: sigue con su propia clave.
+
+## Web del cliente (opcional)
+- `web-del-cliente/magen-conector-1.0.0.zip`: lo instala el laboratorio en su propia web, con la licencia que crea en `/app/` → API y licencias. Shortcode `[magen_conector]`.
 
 ## Opcional
 - `opcional/paginas-magen-fold-blanco.zip`: páginas de la web (Wakoo → Exportar / importar). Solo si quieres reimportar las páginas; el portal ya pone el botón «Portal de clientes» en la cabecera aunque no lo hagas.
