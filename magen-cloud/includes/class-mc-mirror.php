@@ -155,6 +155,18 @@ class Magen_Cloud_Mirror {
 		return $b64 . '.' . hash_hmac( 'sha256', $b64, self::secret() );
 	}
 
+	/**
+	 * One signed GET to the hub outside an analyzer session (the «Antes y después» cases of the «Analizadores» page).
+	 * Returns array( code, headers[], body ) or WP_Error.
+	 */
+	public static function hub_get( $t, $query, $timeout = 30 ) {
+		if ( ! self::ready() ) {
+			return new WP_Error( 'magen_mirror', 'Los analizadores aún no están conectados.' );
+		}
+		$s = array( 'app' => 'ngs', 'sid' => 'page|' . get_current_user_id() . '|' . $t['uid'] );
+		return self::http( 'GET', self::hub_url() . '?' . $query, array( 'X-Magen-Mirror: ' . self::permit( $s, $t ), 'Accept: */*' ), null, $timeout );
+	}
+
 	/* ---------- proxy ---------- */
 
 	/** Path of this request inside the mirror («» for the root), or null when it is not a mirror request. */
@@ -405,6 +417,7 @@ class Magen_Cloud_Mirror {
 		$css  = 'position:fixed;z-index:2147483000;right:12px;bottom:12px;display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:999px;background:#0b2a4a;color:#fff;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
 		$cfg  = array(
 			'url'   => self::base() . '/__magen/charge',
+			'app'   => $s['app'],
 			'nonce' => wp_create_nonce( 'magen_mirror_charge' ),
 			'left'  => $left,
 			'sel'   => wp_parse_args( (array) ( $app['charge'] ?? array() ), array( 'file' => '', 'drop' => '', 'paste' => '', 'manual' => '', 'manual_text' => '' ) ),
@@ -438,6 +451,10 @@ class Magen_Cloud_Mirror {
 			. 'document.addEventListener("paste",function(e){if(m(e.target,c.sel.paste)&&left===0){e.preventDefault();stop();}},true);'
 			// Manual entry: first «Agregar» of a case without a document.
 			. 'document.addEventListener("click",function(e){if(!m(e.target,c.sel.manual))return;if(left===0){e.preventDefault();e.stopImmediatePropagation();stop();return;}if(!manualPaid){manualPaid=true;pay("manual");}},true);'
+			// Document chosen on the «Carga de documento» tab of the «Analizadores» page: hand it to the analyzer
+			// (IndexedDB of this same site). The change event goes through the listener above, so it uses one analysis.
+			. 'function handoff(){if(window.top!==window||!window.indexedDB||!window.DataTransfer||!c.sel.file)return;var n=0,iv=setInterval(function(){var inp=document.querySelector(c.sel.file);if(!inp){if(++n>=60)clearInterval(iv);return;}clearInterval(iv);var q=indexedDB.open("magen-cloud",1);q.onupgradeneeded=function(){q.result.createObjectStore("pending");};q.onsuccess=function(){var st=q.result.transaction("pending","readwrite").objectStore("pending"),g=st.get("doc");g.onsuccess=function(){var r=g.result;if(!r||r.app!==c.app)return;st.delete("doc");if(Date.now()-r.at>600000||!r.files||!r.files.length)return;setTimeout(function(){var dt=new DataTransfer();(inp.multiple?r.files:r.files.slice(0,1)).forEach(function(f){dt.items.add(f);});inp.files=dt.files;inp.dispatchEvent(new Event("change",{bubbles:true}));},800);};};},300);}'
+			. 'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",handoff);else handoff();'
 			. '})(' . wp_json_encode( $cfg ) . ');';
 	}
 

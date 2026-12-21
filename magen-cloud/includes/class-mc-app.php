@@ -57,7 +57,7 @@ class Magen_Cloud_App {
 		exit;
 	}
 
-	private static function pick_tenant( $tenants ) {
+	public static function pick_tenant( $tenants ) {
 		if ( ! $tenants ) {
 			return null;
 		}
@@ -396,7 +396,7 @@ class Magen_Cloud_App {
 <aside class="mc-side">
 	<a class="mc-logo" href="<?php echo esc_url( Magen_Cloud::app_url() ); ?>"><?php if ( $t && $t['logo_url'] ) : ?><img src="<?php echo esc_url( $t['logo_url'] ); ?>" alt=""><?php endif; ?><span><?php echo esc_html( $t ? $t['name'] : $brand ); ?></span></a>
 	<?php if ( $t ) : ?>
-	<nav><?php foreach ( $tabs as $k => $label ) : ?><a class="<?php echo $k === $v ? 'on' : ''; ?>" href="<?php echo esc_url( self::url( $k ) ); ?>"><?php echo esc_html( $label ); ?></a><?php endforeach; ?></nav>
+	<nav><?php foreach ( $tabs as $k => $label ) : ?><a class="<?php echo $k === $v ? 'on' : ''; ?>" href="<?php echo esc_url( self::url( $k ) ); ?>"><?php echo esc_html( $label ); ?></a><?php endforeach; ?><a href="<?php echo esc_url( Magen_Cloud_Analyzers_Page::url() ); ?>">Analizadores</a></nav>
 	<?php if ( count( $tenants ) > 1 ) : ?>
 	<form class="mc-switch" method="get" action="<?php echo esc_url( Magen_Cloud::app_url() ); ?>"><select name="lab" onchange="this.form.submit()"><?php foreach ( $tenants as $o ) : ?><option value="<?php echo esc_attr( $o['uid'] ); ?>" <?php selected( $o['uid'], $t['uid'] ); ?>><?php echo esc_html( $o['name'] ); ?></option><?php endforeach; ?></select></form>
 	<?php endif; ?>
@@ -466,6 +466,7 @@ class Magen_Cloud_App {
 				</form>
 			<?php endforeach; ?>
 			</div>
+			<p class="mc-note"><a class="mc-link" href="<?php echo esc_url( Magen_Cloud_Analyzers_Page::url() ); ?>">Página Analizadores: carga de documento, videos y casos «antes y después» →</a></p>
 			<p class="mc-note">Abrir el analizador no gasta: se usa un análisis cada vez que cargas un documento, o al meter datos a mano en un caso sin documento. <?php echo 'auto' === Magen_Cloud_Credits::mode( $t ) ? 'El saldo se recarga solo con cada período pagado.' : 'El saldo lo recarga el equipo MAGEN.'; ?></p>
 		</div>
 		<div class="mc-grid">

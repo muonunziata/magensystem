@@ -1,5 +1,10 @@
 # Cambios
 
+## MAGEN Cloud 1.2.0 + MAGEN Hub 1.10.2 (21-dic-2026): página «Analizadores» en magenfold.com
+- Pedido de muo: «crea en magenfold.com una página exacta a Analizadores y agrega una pestaña que sea carga de documento, coloca videos y da la opción para descargarlos».
+- **Cloud:** nueva página `magenfold.com/analizadores/` (solo con usuario de un laboratorio), igual a la del hub: Analizadores, **Carga de documento** (nueva), Antes y después, Demo MAGEN Fit y Videos. En «Carga de documento» se elige NGS o cariotipo, se suelta el informe o las fotos y se entra al analizador con el documento ya cargado (usa un análisis, como cualquier documento). «Videos» trae los videos de los programas (ES, EN, FR, HE) y los tres del analizador NGS, cada uno con botón **Descargar**. Los analizadores siguen abriéndose por el espejo. Enlace a la página desde `/app/`.
+- **Hub:** el espejo entrega a magenfold.com la lista de casos «Antes y después» y sus páginas como imágenes de solo lectura.
+
 ## MAGEN Cloud 1.1.1 + MAGEN Hub 1.10.1 (21-dic-2026): el análisis se descuenta al cargar el input
 - Pedido de muo: «que sea por carga de input: al cargar un documento o colocar información manual ya descuente un análisis».
 - **Cloud:** abrir el analizador ya no gasta. Un script en la página del espejo pide un análisis al cargar un documento (archivo, arrastre o texto pegado) y con el primer dato manual de un caso sin documento; sin saldo detiene la carga y avisa. La píldora se actualiza al momento.

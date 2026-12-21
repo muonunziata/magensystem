@@ -142,7 +142,10 @@ class Magen_Hub_Mirror {
 
 	/** The hub's own pages (console, «Analizadores», MKT Fit…) never open through the mirror. */
 	public static function no_internal() {
-		$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore
+		if ( isset( $_GET['magen_mirror_cases'] ) ) { // phpcs:ignore -- «Antes y después» for magenfold.com/analizadores (signed permit).
+			self::cases();
+		}
+		$path =trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore
 		$home = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
 		$path = $home && 0 === strpos( $path, $home ) ? trim( substr( $path, strlen( $home ) ), '/' ) : $path;
 		$slugs = array_filter( array( Magen_Hub::setting( 'console_slug' ), Magen_Hub::setting( 'analyzers_slug' ), Magen_Hub::setting( 'mktfit_slug' ), 'analizadores', 'hub', 'mkt-fit' ) );
@@ -159,6 +162,24 @@ class Magen_Hub_Mirror {
 			exit;
 		}
 		wp_die( 'No disponible.', 'MAGEN', array( 'response' => 404 ) );
+	}
+
+	/**
+	 * View-only «Antes y después» cases for the «Analizadores» page of magenfold.com (MAGEN Cloud 1.2.0+): the list
+	 * (JSON) or one page (WebP). The files never leave this site except as the same view-only images.
+	 */
+	private static function cases() {
+		if ( ! class_exists( 'Magen_Hub_Cases' ) ) {
+			status_header( 404 );
+			exit;
+		}
+		$what = sanitize_key( wp_unslash( $_GET['magen_mirror_cases'] ) ); // phpcs:ignore
+		if ( 'img' === $what ) {
+			$_SERVER['HTTP_X_MAGEN_CASE'] = '1';
+			Magen_Hub_Cases::serve(); // Checks the case id and page name, sends the image and stops.
+		}
+		nocache_headers();
+		wp_send_json( array( 'cases' => Magen_Hub_Cases::all() ) );
 	}
 
 	public static function rest_ok( $result ) {

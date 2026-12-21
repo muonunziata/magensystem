@@ -85,6 +85,12 @@ navegador ⇄ magenfold.com/app/m/…  (MAGEN Cloud, en el servidor) ⇄ hub esc
   3. En MAGEN Cloud → Planes, revisa la columna «Análisis».
 - **Límites:** el espejo necesita la extensión curl de PHP (viene en casi todos los hostings). Cada respuesta del analizador pasa por magenfold.com, así que ese servidor necesita algo de ancho de banda; las librerías públicas que el analizador carga de internet (visor 3D, fuentes) siguen viniendo de su CDN y no revelan el hub.
 
+## Página «Analizadores» en magenfold.com (MAGEN Cloud 1.2.0 + MAGEN Hub 1.10.2)
+- Dirección: `magenfold.com/analizadores/` (se cambia en el ajuste `analyzers_slug`). Solo para personas de un laboratorio; sin sesión lleva al portal.
+- Es la misma página que la interna del hub, con una pestaña más: **Carga de documento**. Se elige el analizador, se suelta el informe (NGS) o las fotos (cariotipo) y se entra al analizador con el documento ya cargado. El archivo no sale del navegador hasta que el analizador lo abre, y usa un análisis como cualquier otro documento.
+- **Videos con descarga:** los de los programas (`wp-content/uploads/magen-fold/videos/programa-ngs.<es|en|fr|he>.mp4` y `programa-cariotipo.*`, los mismos de la web) y los tres del analizador NGS en `wp-content/uploads/magen-cloud/videos/` (`ngs-1-cargar-informe`, `ngs-2-resultados-3d`, `ngs-3-informe-final`, cada uno con .jpg y .vtt). Si falta alguno, el equipo ve qué archivo subir.
+- **Antes y después:** los casos siguen en el hub (MAGEN Hub → Analizadores → Casos). magenfold.com los pide por el espejo con el permiso firmado y los muestra como imágenes de solo lectura.
+
 ## Servidores (dos VPS)
 1. **Hub (VPS 1, unos 4 núcleos y 8 GB):** MAGEN Hub, los analizadores y MAGEN Mail. No se enlaza desde ninguna página pública. Lista de IP permitidas en MAGEN Hub → Ajustes (la IP del VPS 2).
 2. **Comercial (VPS 2, más pequeño):** MAGEN Portal, MAGEN Cloud, MAGEN Admin, MAGEN Mail y MAGEN Fit, en `app.magenfold.com` o en magenfold.com.
