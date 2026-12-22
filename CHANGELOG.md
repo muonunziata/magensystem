@@ -1,5 +1,53 @@
 # Cambios
 
+## MAGEN Hub 1.13.0 (21-dic-2026): todos los videos de MAGEN en la página Analizadores
+- muo: «en la página de analizadores coloca en videos todos los videos que tenemos, desde MAGEN Fit, los que están en la página y todo lo demás».
+- La pestaña Videos suma, después de los programas y el analizador NGS: los videos de la web magenfold.com (Quiénes somos y los 4 de «Cómo trabajamos», es/en/fr), los 6 reels de Instagram (es/en), los 3 reels de familias (en), los 5 reels de marketing de MAGEN Fit y los 10 videos guiados de las pacientes demo de MAGEN Fit. Cada uno se ve en la página, cambia de idioma y se descarga.
+- Archivos: zips «videos-biblioteca-*» que se descomprimen en `wp-content/uploads/` (quedan en `magen-hub/videos/<grupo>/`; los reels de MAGEN Fit usan la carpeta de MKT Fit). Un grupo sin archivos no se muestra.
+
+## MAGEN Hub 1.12.0 (21-dic-2026): videos de magenfold.com y documento ya cargado
+- muo: «no cargaste el documento con el membrete, ni el link a los videos de la página… los del home».
+- **Videos:** la pestaña Videos de la página Analizadores trae los videos de los programas de magenfold.com (NGS y cariotipo, en español, inglés, francés y hebreo) con botones para cambiar de idioma y **Descargar**; los tres del analizador NGS también se pueden descargar. Archivos en `wp-content/uploads/magen-hub/videos/`.
+- **Documentos incluidos en el instalador:** si el zip del hub trae la carpeta `documentos-iniciales/`, al instalarlo esos documentos pasan solos a la carpeta privada y aparecen en la pestaña Documentos (una sola vez; la copia del plugin se borra). La copia del repo no trae ningún documento.
+
+## MAGEN Hub 1.11.1 (21-dic-2026): el usuario Interno ya puede entrar
+- muo: al entrar con el usuario nuevo salía «Tu usuario no está asociado a ninguna organización». Lo bloqueaba la opción «Exigir organización» del analizador NGS. Las cuentas Interno (y las del rol Analizadores) ya no necesitan organización para entrar ni para usar el NGS; una cuenta suspendida sigue bloqueada y el resto de usuarios sin organización también.
+
+## MAGEN Hub 1.11.0 (21-dic-2026): rol «Interno» y pestaña «Documentos»
+- Pedidos de muo: «agrégale el membrete de MAGEN a este documento y súbelo en la página de analizadores para poder descargarse»; «esta página de analizadores solo tendrán acceso interno abogados y socios, no es pública»; «crea un rol que se llame interno para que solo ese rol tenga acceso».
+- muo: «el rol Interno es el único rol, además del admin, con acceso a Analizadores».
+- **Rol «Interno»** (`magen_interno`): con los administradores, es el único que entra a la página Analizadores del hub y ve la pestaña **Documentos**. No ve nada más del sitio. Las cuentas con solo el rol anterior «Analizadores MAGEN» (y el equipo del hub que no es administrador) ya no entran; casamen.demo ya no recibe acceso sola. El espejo de magenfold.com sigue igual.
+- **Documentos:** se guardan en la carpeta privada del hub (fuera de la web) y se descargan por la página tras comprobar el rol; cada descarga queda en el registro. El espejo de magenfold.com nunca los alcanza.
+- **`/hub/` → Analizadores → «Rol Interno y documentos»:** crear un usuario Interno, dar el rol a una cuenta existente y subir o quitar documentos; la tabla de abajo muestra quién entra y permite quitar el acceso (.docx, .pdf, .xlsx, .pptx, .odt).
+
+## MAGEN Cloud 1.3.0 (21-dic-2026): dos modalidades, suscripción o detallado por caso
+- Pedido de muo: «ahora tiene dos modalidades, la de suscripción (tantos análisis mensuales) y detallado, que es el que teníamos (más costoso), donde el usuario envía el archivo y nosotros lo analizamos según lo que requiera y entregamos el análisis; crea en el perfil la posibilidad de que el cliente elija la modalidad y forma de pago; de ser unitario, que elija de todo lo que ofrecemos un checklist para el informe».
+- **Perfil → «Modalidad y pago»:** el cliente elige Suscripción o Detallado y su forma de pago preferida (tarjeta, PayPal, Mercado Pago, Binance Pay, Pago Móvil, transferencia o Zelle). Esa forma sale primero al pagar.
+- **Casos → «Análisis detallado»:** estudio (NGS, MLPA/CNV, cariotipo, MAGEN Fit), lista para marcar todo lo que quiere en el informe (lo incluido va marcado; lo demás suma al precio), archivos, total en vivo y «Enviar y pagar». Cada caso detallado tiene su propia factura; al confirmarse el pago entra en la cola y llega al hub con la lista que pidió el cliente (la entrega urgente va primero).
+- **wp-admin → MAGEN Cloud → Servicio detallado:** estudios, opciones del informe y precios (los de fábrica son orientativos).
+
+## MAGEN Cloud 1.2.0 + MAGEN Hub 1.10.2 (21-dic-2026): página «Analizadores» en magenfold.com
+- Pedido de muo: «crea en magenfold.com una página exacta a Analizadores y agrega una pestaña que sea carga de documento, coloca videos y da la opción para descargarlos».
+- **Cloud:** nueva página `magenfold.com/analizadores/` (solo con usuario de un laboratorio), igual a la del hub: Analizadores, **Carga de documento** (nueva), Antes y después, Demo MAGEN Fit y Videos. En «Carga de documento» se elige NGS o cariotipo, se suelta el informe o las fotos y se entra al analizador con el documento ya cargado (usa un análisis, como cualquier documento). «Videos» trae los videos de los programas (ES, EN, FR, HE) y los tres del analizador NGS, cada uno con botón **Descargar**. Los analizadores siguen abriéndose por el espejo. Enlace a la página desde `/app/`.
+- **Hub:** el espejo entrega a magenfold.com la lista de casos «Antes y después» y sus páginas como imágenes de solo lectura.
+
+## MAGEN Cloud 1.1.1 + MAGEN Hub 1.10.1 (21-dic-2026): el análisis se descuenta al cargar el input
+- Pedido de muo: «que sea por carga de input: al cargar un documento o colocar información manual ya descuente un análisis».
+- **Cloud:** abrir el analizador ya no gasta. Un script en la página del espejo pide un análisis al cargar un documento (archivo, arrastre o texto pegado) y con el primer dato manual de un caso sin documento; sin saldo detiene la carga y avisa. La píldora se actualiza al momento.
+- **Hub:** cuenta cada análisis que le avisa magenfold.com (antes contaba sesiones).
+
+## MAGEN Cloud 1.1.0 + MAGEN Hub 1.10.0 (21-dic-2026): analizar desde el perfil, con el hub escondido
+- Pedido de muo: con el SaaS, cada persona entra con su usuario y abre el analizador desde su perfil en magenfold.com, sin que se vea dónde está; contadores de análisis y recarga automática o manual desde el panel administrativo.
+- **MAGEN Cloud 1.1.0:** «Analiza ahora» en la app (`/app/`) con el saldo y los análisis del mes; los analizadores se usan en `magenfold.com/app/m/…` a través de un espejo en el servidor (el navegador nunca ve la dirección del hub). Saldo de análisis por laboratorio con recarga automática (cada período pagado) o manual, recargas a mano con motivo, contadores por mes, analizador y persona en MAGEN Cloud → Análisis. Columna «Análisis» en Planes (Prueba 3, Laboratorio 40, Clínica 150, Empresa 600). Ajustes → «Espejo de los analizadores».
+- **MAGEN Hub 1.10.0:** «Espejo»: acepta los permisos firmados de magenfold.com (HMAC, 2 minutos), crea un usuario propio por persona con el rol «Analizadores MAGEN», abre solo el analizador de la sesión, sin tema ni enlaces al hub; página «Uso desde magenfold.com» con los contadores y la clave.
+- Guía: `docs/SAAS.md` → «Analizar desde el perfil: el espejo».
+
+## MAGEN Cloud 1.0.0 + MAGEN Conector 1.0.0 + MAGEN Portal 1.8.1 (21-dic-2026): MAGEN como SaaS
+- Pedido de muo: preparar la plataforma para venderla como SaaS, con las pasarelas de pago más usadas listas para activar.
+- **MAGEN Cloud 1.0.0 (nuevo):** cuentas por laboratorio o clínica con equipo y roles; planes con casos al mes, casos adicionales, personas, casos a la vez, tamaño de archivo, API y conector; facturas con renovación, gracia de 7 días y suspensión; cola de casos con límite por cliente y reintentos; API con claves y licencias atadas a dominios; app del cliente en `/app/`; pantallas del equipo en wp-admin → MAGEN Cloud. Pasarelas Stripe, PayPal, Mercado Pago y Binance Pay (se activan con las claves de muo; sin claves reales en el código) junto a Pago Móvil, transferencia y Zelle con comprobante. Guía: `docs/SAAS.md`.
+- **MAGEN Conector 1.0.0 (nuevo):** plugin pequeño para la web del cliente, con licencia, formulario de casos y descarga de informes.
+- **MAGEN Portal 1.8.1:** el resumen legal que va al hub ya no falla con personas sin aceptación guardada (miembros del equipo de un laboratorio).
+
 ## MAGEN Portal 1.8.0 + MAGEN Hub 1.9.0 (21-dic-2026): uso legal de AlphaFold DB
 - Pedido de muo: cumplir la licencia CC BY 4.0 de AlphaFold DB para usarla en el servicio.
 - **Portal:** bajo la proteína 3D, el crédito pasa de 8 px casi invisibles a una línea legible con la fuente (AlphaFold DB, EMBL-EBI / Google DeepMind), la licencia CC BY 4.0 enlazada, «MAGEN marcó la variante y aplicó los colores» y las citas. Siempre se muestra, aunque el ajuste quede vacío. La nota del visor dice que el modelo es teórico y no está validado para uso clínico. En es, en, fr y he.

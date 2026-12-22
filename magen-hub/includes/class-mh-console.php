@@ -423,6 +423,7 @@ class Magen_Hub_Console {
 			'an_page'           => 'Analizadores: entró a la página',
 			'an_open'           => 'Analizadores: abrió un analizador',
 			'an_case'           => 'Analizadores: miró un caso antes y después',
+			'an_doc'            => 'Analizadores: descargó un documento interno',
 			'cases_upload'      => 'Antes y después: casos cargados',
 			'cases_clear'       => 'Antes y después: casos borrados',
 			'an_granted'        => 'Analizadores: acceso dado',
@@ -749,15 +750,8 @@ class Magen_Hub_Console {
 		}
 		$feed = Magen_Hub_DB::audit_rows( array( 'action' => 'an_' ), 60 );
 		$week = count( array_filter( $feed, function ( $a ) use ( $now ) { return 'an_login' === $a['action'] && $now - strtotime( $a['at'] . ' UTC' ) < WEEK_IN_SECONDS; } ) );
-		$out  = '<p class="hc-intro">Personas que solo usan los analizadores. Entran con su usuario y ven únicamente la página <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> (analizadores, antes y después, demo de MAGEN Fit y videos); el resto del sitio y el panel les quedan cerrados. Aquí ves cuándo se conectaron.</p>';
+		$out  = '<p class="hc-intro">La página <a href="' . esc_url( Magen_Hub_Analyzers::url() ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Magen_Hub_Analyzers::url(), PHP_URL_PATH ) ) . '</a> (analizadores, antes y después, demo de MAGEN Fit, videos y documentos internos) es solo para el rol <b>Interno</b> (socios y abogados) y los administradores. Las cuentas Interno no ven nada más del sitio. Aquí las creas y ves cuándo se conectaron. Las cuentas del espejo de magenfold.com se cuentan aparte, en «Uso desde magenfold.com».</p>';
 		$out .= '<section class="hc-kpis hc-kpis-3"><div class="hc-kpi hc-green"><span class="hc-kpi-n">' . count( $users ) . '</span><span class="hc-kpi-l">Con acceso</span></div><div class="hc-kpi hc-amber"><span class="hc-kpi-n">' . (int) $day . '</span><span class="hc-kpi-l">Conectados en las últimas 24 h</span></div><div class="hc-kpi"><span class="hc-kpi-n">' . (int) $week . '</span><span class="hc-kpi-l">Inicios de sesión en 7 días</span></div></section>';
-		if ( $admin && ! get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ) {
-			$out .= '<div class="hc-toast is-err" role="status">La cuenta <b>' . esc_html( Magen_Hub_Analyzers::SEED ) . '</b> todavía no existe en este sitio. Créala abajo y tendrá el rol Analizadores (en cuanto exista, lo recibe sola).</div>';
-		}
-		if ( $admin ) {
-			$out .= '<section class="hc-grid2"><div class="hc-card"><div class="hc-card-h"><h2>Dar acceso a una cuenta existente</h2></div>' . self::form( 'magen_hub_an_grant', null, '<p class="hc-muted">Usuario o correo. Si es del equipo conserva sus permisos; si no, queda solo con los analizadores.</p><p><input type="text" name="who" required placeholder="usuario o correo" style="width:100%"></p><button class="hc-btn">Dar acceso</button>' ) . '</div>';
-			$out .= '<div class="hc-card"><div class="hc-card-h"><h2>Crear un usuario Analizadores</h2></div>' . self::form( 'magen_hub_an_create', null, '<p class="hc-muted">Solo tendrá acceso a la página Analizadores. Si dejas la contraseña vacía, le llega un correo para crearla.</p><p><input type="text" name="login" required placeholder="usuario" value="' . esc_attr( get_user_by( 'login', Magen_Hub_Analyzers::SEED ) ? '' : Magen_Hub_Analyzers::SEED ) . '" style="width:100%"></p><p><input type="email" name="email" required placeholder="correo" style="width:100%"></p><p><input type="text" name="name" placeholder="nombre (opcional)" style="width:100%"></p><p><input type="text" name="pass" autocomplete="new-password" minlength="10" placeholder="contraseña (opcional: 10 caracteres o más, con letras y números)" style="width:100%"></p><button class="hc-btn">Crear usuario Analizadores</button>' ) . '</div></section>';
-		}
 		if ( $admin ) {
 			$cases = Magen_Hub_Cases::all();
 			$out  .= '<div class="hc-card"><div class="hc-card-h"><h2>Casos «Antes y después» (' . count( $cases ) . ')</h2></div>'
@@ -769,17 +763,20 @@ class Magen_Hub_Console {
 				. ( $cases ? self::form( 'magen_hub_cases_clear', null, '<button class="hc-btn hc-btn-sm hc-btn-danger">Borrar todos los casos</button>', '¿Borrar los ' . count( $cases ) . ' casos de «Antes y después»?', false, 'hc-inline' ) : '' )
 				. '</div>';
 		}
+		if ( $admin ) {
+			$out .= Magen_Hub_Docs::console_card( function () { return call_user_func_array( array( __CLASS__, 'form' ), func_get_args() ); } );
+		}
 		$tools = Magen_Hub_Analyzers::analyzers();
-		$out  .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Usuarios con acceso (' . count( $users ) . ')</h2></div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Usuario</th><th>Última conexión</th><th>Última actividad</th><th>Conexiones</th>' . ( $admin ? '<th></th>' : '' ) . '</tr></thead><tbody>';
+		$out  .= '<div class="hc-card hc-card-flush"><div class="hc-card-h hc-pad"><h2>Cuentas Interno y del rol anterior Analizadores (' . count( $users ) . ')</h2><p class="hc-muted">Desde la versión 1.11.0 solo entran las cuentas Interno. Las que tienen solo el rol anterior «Analizadores MAGEN» ya no entran: dales el rol Interno si deben seguir entrando.</p></div><div class="hc-table-wrap"><table class="hc-table"><thead><tr><th>Usuario</th><th>Última conexión</th><th>Última actividad</th><th>Conexiones</th>' . ( $admin ? '<th></th>' : '' ) . '</tr></thead><tbody>';
 		if ( ! $users ) {
-			$out .= '<tr><td colspan="5" class="hc-muted">Nadie tiene todavía el rol Analizadores.</td></tr>';
+			$out .= '<tr><td colspan="5" class="hc-muted">Nadie tiene todavía el rol Interno.</td></tr>';
 		}
 		foreach ( $users as $x ) {
 			$login = (int) get_user_meta( $x->ID, 'magen_an_last_login', true );
 			$seen  = (int) get_user_meta( $x->ID, 'magen_an_last_seen', true );
 			$tool  = (string) get_user_meta( $x->ID, 'magen_an_last_tool', true );
 			$ip    = (string) get_user_meta( $x->ID, 'magen_an_last_ip', true );
-			$out  .= '<tr><td><strong>' . esc_html( $x->display_name ) . '</strong><small>' . esc_html( $x->user_login . ' · ' . $x->user_email ) . '</small></td>'
+			$out  .= '<tr><td><strong>' . esc_html( $x->display_name ) . '</strong><small>' . esc_html( $x->user_login . ' · ' . $x->user_email . ' · ' . ( in_array( Magen_Hub_Docs::ROLE, (array) $x->roles, true ) ? 'Interno' : 'rol anterior, sin acceso' ) ) . '</small></td>'
 				. '<td>' . ( $login ? esc_html( wp_date( 'd/m/Y H:i', $login ) ) . '<small>hace ' . esc_html( human_time_diff( $login, $now ) ) . ( $ip ? ' · IP ' . esc_html( $ip ) : '' ) . '</small>' : '<span class="hc-muted">Nunca</span>' ) . '</td>'
 				. '<td>' . ( $seen ? esc_html( wp_date( 'd/m/Y H:i', $seen ) ) . '<small>' . esc_html( isset( $tools[ $tool ] ) ? $tools[ $tool ]['name'] : 'Página Analizadores' ) . '</small>' : '—' ) . '</td>'
 				. '<td>' . (int) get_user_meta( $x->ID, 'magen_an_logins', true ) . '</td>';
@@ -797,7 +794,7 @@ class Magen_Hub_Console {
 		}
 		foreach ( $feed as $a ) {
 			$u    = $a['user_id'] ? get_userdata( $a['user_id'] ) : null;
-			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_case', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
+			$out .= '<tr><td>' . esc_html( self::dt( $a['at'], 'd/m/Y H:i' ) ) . '<small>' . esc_html( self::ago( $a['at'] ) ) . '</small></td><td>' . esc_html( $u ? $u->display_name : '—' ) . '</td><td>' . esc_html( self::action_label( $a['action'] ) ) . ( in_array( $a['action'], array( 'an_open', 'an_case', 'an_doc', 'an_granted', 'an_revoked', 'an_reset' ), true ) ? '<small>' . esc_html( $a['detail'] ) . '</small>' : '' ) . '</td><td>' . esc_html( $a['ip'] ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div>';
 	}

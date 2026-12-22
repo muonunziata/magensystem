@@ -1,0 +1,1 @@
+Copia estática de la demo de MAGEN Fit (pacientes ficticias). Generada con herramientas/demo-fit/capturar.js. No se conecta a nada.

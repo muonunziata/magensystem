@@ -33,6 +33,9 @@ class Magen_Hub_Analyzers {
 		add_filter( 'option_ngs_analyzer_allowed_roles', array( __CLASS__, 'ngs_roles' ) );
 		add_filter( 'default_option_ngs_analyzer_allowed_roles', array( __CLASS__, 'ngs_roles' ) );
 		add_filter( 'ngs_relay_allow_user', array( __CLASS__, 'ngs_relay' ), 10, 2 );
+		// «Exigir organización» of the NGS hub: Interno and analyzer people belong to no NGS organization.
+		add_filter( 'wp_authenticate_user', array( __CLASS__, 'auth_remember' ), 9, 2 );
+		add_filter( 'option_ngs_hub_require_tenant', array( __CLASS__, 'no_tenant_needed' ) );
 		foreach ( array( 'grant', 'create', 'revoke', 'reset' ) as $a ) {
 			add_action( 'admin_post_magen_hub_an_' . $a, array( __CLASS__, 'do_' . $a ) );
 		}
@@ -53,7 +56,8 @@ class Magen_Hub_Analyzers {
 
 	/** First user of the page (pedido de muo): casamen.demo gets the role as soon as the account exists on this site. */
 	public static function seed() {
-		if ( get_option( 'magen_hub_an_seeded' ) ) {
+		// Since 1.11.0 the page is only for «Interno» and administrators: no account gets access on its own.
+		if ( true || get_option( 'magen_hub_an_seeded' ) ) {
 			return;
 		}
 		$u = get_user_by( 'login', self::SEED );
@@ -86,12 +90,14 @@ class Magen_Hub_Analyzers {
 	public static function only( $u = null ) {
 		$u = $u ? $u : wp_get_current_user();
 		$u = $u instanceof WP_User ? $u : get_userdata( (int) $u );
-		return $u && $u->exists() && in_array( self::ROLE, (array) $u->roles, true ) && ! self::is_staff( $u );
+		$roles = array( self::ROLE, Magen_Hub_Docs::ROLE ); // «Interno» people are locked to this page too.
+		return $u && $u->exists() && array_intersect( $roles, (array) $u->roles ) && ! self::is_staff( $u );
 	}
 
 	public static function can_enter( $u = null ) {
 		$u = $u ? $u : wp_get_current_user();
-		return $u && $u->exists() && ( user_can( $u, self::CAP ) || user_can( $u, 'manage_options' ) || user_can( $u, Magen_Hub::CAP ) );
+		// muo (21-dic): «el rol Interno es el único rol, además del admin, con acceso a Analizadores».
+		return $u && $u->exists() && ( user_can( $u, 'manage_options' ) || in_array( Magen_Hub_Docs::ROLE, (array) $u->roles, true ) );
 	}
 
 	public static function slug() {
@@ -140,10 +146,28 @@ class Magen_Hub_Analyzers {
 
 	public static function ngs_roles( $roles ) {
 		$roles = is_array( $roles ) ? $roles : array( 'subscriber', 'contributor', 'author', 'editor', 'administrator', 'ngs_tenant', 'ngs_user' );
-		if ( ! in_array( self::ROLE, $roles, true ) ) {
-			$roles[] = self::ROLE;
+		foreach ( array( self::ROLE, Magen_Hub_Docs::ROLE ) as $r ) {
+			if ( ! in_array( $r, $roles, true ) ) {
+				$roles[] = $r;
+			}
 		}
 		return $roles;
+	}
+
+	private static $auth_user = null;
+
+	public static function auth_remember( $user, $password ) {
+		self::$auth_user = $user instanceof WP_User ? $user : null;
+		return $user;
+	}
+
+	/** Off for the person signing in or using the site when they have the role Interno or Analizadores (suspensions still apply). */
+	public static function no_tenant_needed( $value ) {
+		$u = self::$auth_user ? self::$auth_user : ( did_action( 'set_current_user' ) ? wp_get_current_user() : null );
+		if ( $u && $u->exists() && array_intersect( array( self::ROLE, Magen_Hub_Docs::ROLE ), (array) $u->roles ) ) {
+			return 0;
+		}
+		return $value;
 	}
 
 	public static function ngs_relay( $ok, $user ) {
@@ -286,8 +310,10 @@ class Magen_Hub_Analyzers {
 		self::audit( $action, isset( $a[ $what ] ) ? $a[ $what ]['name'] : $what );
 	}
 
+	/** People with a page role: «Interno» (the only one that enters now) and the old «Analizadores» accounts. Mirror users (mc_*) are counted apart. */
 	public static function users() {
-		return get_users( array( 'role' => self::ROLE, 'orderby' => 'login', 'number' => 500 ) );
+		$all = get_users( array( 'role__in' => array( Magen_Hub_Docs::ROLE, self::ROLE ), 'orderby' => 'login', 'number' => 500 ) );
+		return array_values( array_filter( $all, function ( $u ) { return 0 !== strpos( $u->user_login, 'mc_' ); } ) );
 	}
 
 	/* ---------- admin actions (from the hub console) ---------- */
@@ -357,11 +383,12 @@ class Magen_Hub_Analyzers {
 	public static function do_revoke() {
 		self::guard( 'magen_hub_an_revoke' );
 		$u = get_userdata( (int) ( $_POST['user_id'] ?? 0 ) ); // phpcs:ignore
-		if ( ! $u || ! in_array( self::ROLE, (array) $u->roles, true ) ) {
-			self::back( 'Esa cuenta no tiene el rol Analizadores.', false );
+		if ( ! $u || ! array_intersect( array( self::ROLE, Magen_Hub_Docs::ROLE ), (array) $u->roles ) ) {
+			self::back( 'Esa cuenta no tiene acceso a la página Analizadores.', false );
 		}
 		$only = self::only( $u );
 		$u->remove_role( self::ROLE );
+		$u->remove_role( Magen_Hub_Docs::ROLE );
 		if ( $only && class_exists( 'WP_Session_Tokens' ) ) {
 			WP_Session_Tokens::get_instance( $u->ID )->destroy_all();
 		}
@@ -404,6 +431,9 @@ class Magen_Hub_Analyzers {
 		}
 		if ( isset( $_GET['caso'], $_GET['pag'] ) ) { // phpcs:ignore
 			Magen_Hub_Cases::serve();
+		}
+		if ( isset( $_GET['doc'] ) ) { // phpcs:ignore
+			Magen_Hub_Docs::serve();
 		}
 		self::touch( 'an_page', 'page' );
 		Magen_Hub_Analyzers_Page::render();
