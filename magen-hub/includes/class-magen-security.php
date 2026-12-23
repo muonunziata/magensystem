@@ -25,7 +25,7 @@ if ( ! class_exists( 'Magen_Security' ) ) :
 
 class Magen_Security {
 
-	const VERSION = '1.0.0';
+	const VERSION = '1.0.1';
 	const OPT     = 'magen_security';
 	const COOKIE  = 'magen_2fa';
 
@@ -233,7 +233,8 @@ class Magen_Security {
 	/** Returns the matched time step, or 0. A window of ±1 step (30 s) absorbs clock drift. */
 	private static function totp_match( $secret_b32, $code, $last_step = 0 ) {
 		$code = preg_replace( '/\D/', '', (string) $code );
-		if ( 6 !== strlen( $code ) ) {
+		// Without a readable secret nothing may match: the code of an empty key can be computed by anyone.
+		if ( 6 !== strlen( $code ) || '' === (string) $secret_b32 || strlen( self::b32_decode( $secret_b32 ) ) < 16 ) {
 			return 0;
 		}
 		$now = (int) floor( time() / 30 );
@@ -413,7 +414,8 @@ class Magen_Security {
 						$error = self::t( 'El código no es correcto. Revisa que la hora de tu teléfono sea automática.' );
 					}
 				} else {
-					$step = self::totp_match( self::open( get_user_meta( $user->ID, 'magen_2fa_secret', true ) ), $code, (int) get_user_meta( $user->ID, 'magen_2fa_last', true ) );
+					$secret = self::open( get_user_meta( $user->ID, 'magen_2fa_secret', true ) ); // '' if the site keys changed.
+					$step   = self::totp_match( $secret, $code, (int) get_user_meta( $user->ID, 'magen_2fa_last', true ) );
 					if ( $step ) {
 						update_user_meta( $user->ID, 'magen_2fa_last', $step );
 						return self::finish( $user, $p, $token, 'sec_2fa_ok' );
@@ -424,7 +426,9 @@ class Magen_Security {
 						self::alert( 'Se usó un código de recuperación', sprintf( "%s entró con un código de recuperación (quedan %d).\nIP: %s\nSitio: %s", $user->user_login, $left, self::ip(), home_url() ), $user->user_email );
 						return self::finish( $user, $p, $token, 'sec_2fa_ok' );
 					}
-					$error = self::t( 'El código no es correcto.' );
+					$error = '' === $secret
+						? self::t( 'Las claves del sitio cambiaron y tu app ya no sirve. Usa un código de recuperación o pide al administrador que restablezca tu verificación.' )
+						: self::t( 'El código no es correcto.' );
 				}
 				if ( $error ) {
 					$p['tries']++;

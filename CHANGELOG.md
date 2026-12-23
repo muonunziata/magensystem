@@ -1,5 +1,9 @@
 # Cambios
 
+## Portal 1.8.2 + Hub 1.13.1 + Fit Hub 1.6.2 (22-dic-2026): arreglo de la verificación en dos pasos
+- Si cambiaban las claves de seguridad de `wp-config.php` (`AUTH_KEY` o `MAGEN_PORTAL_KEY`), la clave guardada de cada cuenta quedaba ilegible y se aceptaba el código de una clave vacía, que cualquiera puede calcular. Hacía falta además la contraseña. Ahora ningún código entra sin una clave legible.
+- En ese caso la pantalla lo explica: se entra con un código de recuperación o el administrador restablece la cuenta.
+
 ## MAGEN Hub 1.13.0 (21-dic-2026): todos los videos de MAGEN en la página Analizadores
 - muo: «en la página de analizadores coloca en videos todos los videos que tenemos, desde MAGEN Fit, los que están en la página y todo lo demás».
 - La pestaña Videos suma, después de los programas y el analizador NGS: los videos de la web magenfold.com (Quiénes somos y los 4 de «Cómo trabajamos», es/en/fr), los 6 reels de Instagram (es/en), los 3 reels de familias (en), los 5 reels de marketing de MAGEN Fit y los 10 videos guiados de las pacientes demo de MAGEN Fit. Cada uno se ve en la página, cambia de idioma y se descarga.

@@ -7,7 +7,7 @@ Novedad: todas las páginas (perfil de MAGEN Fit, `/hub/`, `/fit-hub/`, `/admini
 En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip → **Reemplazar el actual** si ya estaba → Activar. Sigue el orden de los números.
 
 ## Sitio 1: magenfold.com (portal, administración y perfil de MAGEN Fit)
-1. `1-magen-portal-1.8.1.zip`: portal de clientes, con «Ver resultado» y la proteína 3D, en 4 idiomas. Desde 1.8.0 el crédito de AlphaFold DB bajo la proteína 3D se lee bien y lleva la licencia, los cambios y las citas.
+1. `1-magen-portal-1.8.2.zip`: portal de clientes, con «Ver resultado» y la proteína 3D, en 4 idiomas. Desde 1.8.0 el crédito de AlphaFold DB bajo la proteína 3D se lee bien y lleva la licencia, los cambios y las citas.
 2. `2-magen-admin-1.0.3.zip`: administración (clientes, pagos, contabilidad, RRHH) en `/administracion/`.
 3. `3-magen-mail-1.0.1.zip`: correo con la marca y firma DKIM propia.
 4. `4-magen-fit-1.4.1.zip`: MAGEN Fit (perfil `/mi-fit/` simple, demos abiertas en `/mi-fit/?demo=1` y `/mi-fit/?demo=2` sin genética, 5 videos guiados por paciente que se ven desde «Hoy» y desde Mi plan, audios con voz cálida y sonido envolvente, y botón «MAGEN FIT» en la portada).
@@ -19,9 +19,9 @@ En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip →
 ## Sitio 2: sitio escondido (analizador NGS y analizador de MAGEN Fit)
 1. `1-analizador-ngs-alpha004.zip`: el analizador NGS Alpha004 (trae lo de Alpha002 y Alpha003, más el uso legal de AlphaFold DB, el 3D de todas las variantes en el informe y el botón «Foto» del visor; versión 1.87.7: el informe lleva las fotos del usuario o, si no hay, una por gen).
 2. `2-datos-idiomas-alpha004.zip`: NO es un plugin. Descomprímelo y sube su contenido a `wp-content/uploads/magen-fold/data/` (por el administrador de archivos del hosting).
-3. `3-magen-hub-1.13.0.zip`: el hub que recibe los casos pagados y envía el informe y la proteína 3D al portal. Desde 1.6.0 trae la página interna **Analizadores** (`/analizadores/`): analizadores NGS y de cariotipo, demo de MAGEN Fit y videos. Desde 1.11.0 solo entran los administradores y el rol **Interno** (socios y abogados), que no ve nada más del sitio; se crean y se ven sus conexiones en `/hub/` → Analizadores. Desde 1.8.0 trae también la página **MKT Fit** (`/mkt-fit/`) y el rol mktfit. Desde 1.10.0, el **Espejo**: sirve los analizadores a magenfold.com/app/ (clave en MAGEN Hub → «Uso desde magenfold.com», donde también están los contadores). Desde 1.11.0, el rol **Interno** (socios y abogados) y la pestaña **Documentos**: se crean y se suben en `/hub/` → Analizadores → «Rol Interno y documentos».
+3. `3-magen-hub-1.13.1.zip`: el hub que recibe los casos pagados y envía el informe y la proteína 3D al portal. Desde 1.6.0 trae la página interna **Analizadores** (`/analizadores/`): analizadores NGS y de cariotipo, demo de MAGEN Fit y videos. Desde 1.11.0 solo entran los administradores y el rol **Interno** (socios y abogados), que no ve nada más del sitio; se crean y se ven sus conexiones en `/hub/` → Analizadores. Desde 1.8.0 trae también la página **MKT Fit** (`/mkt-fit/`) y el rol mktfit. Desde 1.10.0, el **Espejo**: sirve los analizadores a magenfold.com/app/ (clave en MAGEN Hub → «Uso desde magenfold.com», donde también están los contadores). Desde 1.11.0, el rol **Interno** (socios y abogados) y la pestaña **Documentos**: se crean y se suben en `/hub/` → Analizadores → «Rol Interno y documentos».
 4. `4-magen-mail-1.0.1.zip`: el mismo plugin de correo que en el sitio 1.
-5. `5-magen-fit-hub-1.6.1.zip`: el analizador de MAGEN Fit, en `/fit-hub/` del sitio escondido, con pestañas por factor, plan completo, órdenes de laboratorio y genética, lectura automática de los PDF de los estudios, opción de analizar sin estudio genético y dos pacientes demo.
+5. `5-magen-fit-hub-1.6.2.zip`: el analizador de MAGEN Fit, en `/fit-hub/` del sitio escondido, con pestañas por factor, plan completo, órdenes de laboratorio y genética, lectura automática de los PDF de los estudios, opción de analizar sin estudio genético y dos pacientes demo.
 6. `6-analizador-cariotipo-0.1.28.zip`: el analizador de cariotipo (Sinapsa 0.1.28, repo wakoo). Instálalo aquí para que aparezca en `/analizadores/` (también vale poner su dirección en MAGEN Hub → Ajustes si está en otro sitio).
 7. Ajustes → Enlaces permanentes → Guardar (una vez).
 8. Videos de Analizadores: van aparte, en `videos-analizadores.zip`, cuando estén listos.
@@ -29,7 +29,7 @@ En cada plugin: Plugins → Añadir nuevo → Subir plugin → elegir el zip →
 
 ## Conectar MAGEN Fit con su hub (una sola vez)
 1. En el sitio escondido abre `/fit-hub/?v=ajustes`: pon la dirección de magenfold.com y copia la **clave compartida** (se genera sola al activar).
-2. En magenfold.com: Ajustes → MAGEN Fit → pon la dirección del sitio escondido y pega la misma clave → **Probar conexión**. Debe decir «Conexión correcta con MAGEN Fit Hub 1.6.1».
+2. En magenfold.com: Ajustes → MAGEN Fit → pon la dirección del sitio escondido y pega la misma clave → **Probar conexión**. Debe decir «Conexión correcta con MAGEN Fit Hub 1.6.2».
 3. La conexión del hub NGS con el portal no cambia: sigue con su propia clave.
 
 ## Web del cliente (opcional)

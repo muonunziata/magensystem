@@ -4,14 +4,14 @@ Plugins de WordPress de Magen Fold: el portal de clientes (MAGEN Portal), el hub
 
 | Plugin | Carpeta | Versión en `main` | Zip listo para instalar |
 |---|---|---|---|
-| MAGEN Portal (sitio de clientes) | [`magen-portal/`](magen-portal/) | 1.7.1 | `instalar/1-magenfold.com/1-magen-portal-1.7.1.zip` |
+| MAGEN Portal (sitio de clientes) | [`magen-portal/`](magen-portal/) | 1.8.2 | `instalar/1-magenfold.com/1-magen-portal-1.8.2.zip` |
 | MAGEN Admin (hub administrativo) | [`magen-admin/`](magen-admin/) | 1.0.3 | `instalar/1-magenfold.com/2-magen-admin-1.0.3.zip` |
 | MAGEN Mail (correo con DKIM) | [`magen-mail/`](magen-mail/) | 1.0.1 | `instalar/1-magenfold.com/3-magen-mail-1.0.1.zip` |
 | MAGEN Fit (perfil del paciente) | [`magen-fit/`](magen-fit/) | 1.4.1 | `instalar/1-magenfold.com/4-magen-fit-1.4.1.zip` |
 | MAGEN Cloud (capa SaaS, rama claude/project-thread-ohv5o0) | [`magen-cloud/`](magen-cloud/) | 1.3.0 | `instalar/1-magenfold.com/5-magen-cloud-1.3.0.zip` |
 | MAGEN Conector (web del cliente) | [`magen-conector/`](magen-conector/) | 1.0.0 | `instalar/web-del-cliente/magen-conector-1.0.0.zip` |
-| MAGEN Hub (sitio del analizador) | [`magen-hub/`](magen-hub/) | 1.10.2 | `instalar/2-hub-ngs-escondido/3-magen-hub-1.10.2.zip` |
-| MAGEN Fit Hub (sitio del especialista) | [`magen-fit-hub/`](magen-fit-hub/) | 1.6.1 | `instalar/2-hub-ngs-escondido/5-magen-fit-hub-1.6.1.zip` |
+| MAGEN Hub (sitio del analizador) | [`magen-hub/`](magen-hub/) | 1.13.1 | `instalar/2-hub-ngs-escondido/3-magen-hub-1.13.1.zip` |
+| MAGEN Fit Hub (sitio del especialista) | [`magen-fit-hub/`](magen-fit-hub/) | 1.6.2 | `instalar/2-hub-ngs-escondido/5-magen-fit-hub-1.6.2.zip` |
 
 El repositorio [`magenmail`](https://github.com/muonunziata/magenmail) tiene una copia más vieja de MAGEN Mail (1.0.0); la vigente es la de aquí.
 
