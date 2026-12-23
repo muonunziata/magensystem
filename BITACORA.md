@@ -1,5 +1,15 @@
 # Bitácora
 
+## 22-dic-2026 · Todo a main: PR 9, 10 y 11
+**Qué:** se unen en `main` MAGEN Cloud 1.3.0, el conector 1.0.0, Hub 1.13.1, Portal 1.8.2, Fit Hub 1.6.2 y el cariotipo 0.1.28. `instalar/opcional/paginas-magen-fold-blanco.zip` pasa a la versión de wakoo del 21-dic (portada de marketing, páginas de los programas y cuatro idiomas); la anterior era del 13-dic.
+**Por qué:** muo pidió pasar todo a main y actualizar los instaladores.
+**Probado:** cada zip de `instalar/` contiene lo mismo que la carpeta de su plugin; `herramientas/empaquetar.sh` sin errores (sintaxis PHP y archivos compartidos iguales).
+
+## 22-dic-2026 · Portal 1.8.2 + Hub 1.13.1 + Fit Hub 1.6.2: segundo paso con clave ilegible
+**Qué:** `class-magen-security.php` 1.0.1 (igual en los tres plugins): `totp_match()` devuelve 0 si la clave está vacía o tiene menos de 16 bytes, y mensaje propio en `screen_2fa()`.
+**Por qué:** visto al llevar el mismo diseño a Wakoo (Legal.com.ve). muo pidió corregirlo.
+**Probado:** WordPress 7.1.3 con el Portal, en navegador, cambiando `MAGEN_PORTAL_KEY` después del alta: con la versión anterior el código de la clave vacía entra; con la nueva no. El código normal de la app y los de recuperación siguen entrando. Hub y Fit Hub no se probaron aparte: llevan el mismo archivo (lo comprueba `empaquetar.sh`).
+
 ## 21-dic-2026 · MAGEN Hub 1.13.0: biblioteca de videos en Analizadores
 - Qué: `Magen_Hub_Analyzers_Page::library()` (grupos web, instagram, familias, mktfit, fit) y `video_card()` (idiomas `<file>.<lang>.mp4` o `<file>.mp4`, póster `<file>.jpg` o `<file>.<lang>.jpg`, subtítulos .vtt, descarga). Filtro `magen_hub_video_library` para sumar grupos.
 - Por qué: muo quiere en la pestaña Videos «todos los videos que tenemos».
